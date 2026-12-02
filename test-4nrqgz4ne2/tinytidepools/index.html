@@ -1,0 +1,2808 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F3C7A6">
+<title>Tiny Tide Pools</title>
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js">
+<style>
+  :root {
+    --ink: #2c3a44;
+    --ink-soft: #5d6b76;
+    --foam: #f6fffb;
+    --paper: rgba(255, 248, 242, 0.8);
+    --paper-solid: #fff8f2;
+    --line: rgba(255, 255, 255, 0.72);
+    --lagoon: #2f6d80;
+    --lagoon-deep: #245868;
+    --peach: #f3c7a6;
+    --mint: #cfeedd;
+    --mint-ink: #1d4e40;
+    --lav: #c5b4e3;
+    --sky: #9fd0ea;
+    --shadow: 0 16px 40px rgba(72, 46, 38, 0.16);
+    --font-display: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+    --font-ui: "Avenir Next", "Segoe UI", "Gill Sans", "Trebuchet MS", sans-serif;
+    --radius: 22px;
+    --safe-b: env(safe-area-inset-bottom, 0px);
+    --safe-t: env(safe-area-inset-top, 0px);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  [hidden] { display: none !important; }
+  html, body {
+    margin: 0; height: 100%; overflow: hidden;
+    background: #f3d5c4; color: var(--ink);
+    font-family: var(--font-ui); font-size: 16px; line-height: 1.45;
+    user-select: none; touch-action: none;
+  }
+  button, [role="button"] { cursor: pointer; font: inherit; color: inherit; }
+  button:focus-visible { outline: 2px solid var(--lagoon); outline-offset: 3px; }
+  #view {
+    position: fixed; inset: 0;
+    background:
+      radial-gradient(ellipse at 50% 38%, #fbe8da 0%, #f3cbb6 46%, #e7c4d4 78%, #d9c8ea 100%);
+  }
+  #c { width: 100%; height: 100%; display: block; opacity: 0; touch-action: none; }
+  #c.ready { opacity: 1; }
+  #boot {
+    position: fixed; left: 50%; top: 22%;
+    transform: translateX(-50%);
+    margin: 0; padding: 8px 14px;
+    border-radius: 999px;
+    background: var(--paper);
+    color: var(--ink-soft);
+    letter-spacing: 0.04em;
+    pointer-events: none;
+  }
+
+  .cardish {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    backdrop-filter: blur(16px);
+  }
+  .btn {
+    min-height: 48px; padding: 0 16px;
+    border: 0; border-radius: 999px;
+    background: var(--lagoon); color: var(--foam);
+    font-weight: 650; letter-spacing: 0.01em;
+  }
+  .btn:disabled { opacity: 0.45; }
+  .btn:active { transform: translateY(1px); }
+  .btn.ghost {
+    background: transparent; color: var(--ink);
+    box-shadow: inset 0 0 0 1.5px rgba(44, 58, 68, 0.22);
+  }
+  .btn.mint { background: var(--mint); color: var(--mint-ink); }
+  .btn.block { width: 100%; }
+  .row { display: flex; gap: 8px; }
+  .row > * { flex: 1; }
+
+  #title {
+    position: fixed; left: 16px; right: 16px; bottom: calc(16px + var(--safe-b));
+    padding: 20px 18px 16px; z-index: 6;
+    max-width: 460px; margin: 0 auto;
+  }
+  .kicker {
+    margin: 0; letter-spacing: 0.18em; text-transform: uppercase;
+    font-size: 0.72rem; color: var(--ink-soft);
+  }
+  #title h1 {
+    margin: 4px 0 0; font-family: var(--font-display);
+    font-size: clamp(2.1rem, 8vw, 3.1rem); font-weight: 600;
+    letter-spacing: -0.03em; line-height: 0.95;
+  }
+  .by { margin: 8px 0 0; color: var(--ink-soft); font-size: 0.95rem; }
+  .lede { margin: 10px 0 14px; max-width: 34ch; }
+  #title .stack { display: flex; flex-direction: column; gap: 8px; }
+
+  #hud {
+    position: fixed; top: calc(8px + var(--safe-t)); left: 10px; right: 10px;
+    z-index: 3; display: flex; flex-direction: column; gap: 8px;
+    pointer-events: none;
+  }
+  .hud-main, .meters { pointer-events: none; display: flex; gap: 8px; align-items: stretch; }
+  .hud-main { justify-content: space-between; }
+  .titles {
+    pointer-events: none; min-width: 0; padding: 8px 12px;
+    max-width: min(68vw, 460px);
+  }
+  .titles h1 {
+    margin: 0; font-family: var(--font-display); font-size: 1.25rem;
+    line-height: 1.1; font-weight: 600;
+  }
+  #hud-goal {
+    margin: 2px 0 0; color: var(--ink-soft); font-size: 0.82rem;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .hud-actions { display: flex; gap: 6px; pointer-events: auto; }
+  .icon-btn {
+    width: 48px; height: 48px; border: 0; border-radius: 16px;
+    background: var(--paper); box-shadow: var(--shadow);
+    display: grid; place-items: center; backdrop-filter: blur(12px);
+  }
+  .icon-btn svg { width: 22px; height: 22px; display: block; }
+  .meters { align-items: center; }
+  .meter {
+    pointer-events: none; flex: 1; min-width: 0;
+    display: grid; grid-template-columns: auto 1fr auto;
+    gap: 8px; align-items: center;
+    padding: 8px 12px;
+  }
+  .meter span, .meter em { font-style: normal; font-size: 0.75rem; letter-spacing: 0.04em; }
+  .bar {
+    height: 8px; border-radius: 99px; background: rgba(44, 58, 68, 0.12); overflow: hidden;
+  }
+  #tide-fill {
+    height: 100%; width: 100%; transform-origin: left center;
+    background: linear-gradient(90deg, var(--lav), var(--sky));
+    border-radius: inherit;
+  }
+  .glass {
+    pointer-events: none; width: 46px; height: 72px; position: relative;
+    border-radius: 18px; padding: 4px;
+    background: var(--paper); box-shadow: var(--shadow); backdrop-filter: blur(12px);
+  }
+  #balance-liquid {
+    position: absolute; left: 4px; right: 4px; bottom: 4px;
+    border-radius: 14px; height: 40%;
+    background: linear-gradient(to top, var(--liq-deep, #7eb8cc), var(--liq-top, #d9f4fb));
+  }
+  #balance-label {
+    position: absolute; left: 0; right: 0; bottom: 8px;
+    text-align: center; font-size: 0.62rem; letter-spacing: 0.04em;
+    color: var(--ink);
+  }
+
+  #toast {
+    position: fixed; left: 50%; top: calc(108px + var(--safe-t));
+    transform: translateX(-50%) translateY(-6px);
+    z-index: 5; max-width: min(88vw, 420px);
+    padding: 10px 14px; text-align: center;
+    opacity: 0; pointer-events: none; transition: opacity 0.2s ease, transform 0.2s ease;
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  #palette {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 4;
+    display: flex; gap: 8px; overflow-x: auto; overflow-y: hidden;
+    padding: 8px 12px calc(10px + var(--safe-b));
+    scrollbar-width: none;
+  }
+  #palette::-webkit-scrollbar { display: none; }
+  .tool {
+    flex: 0 0 auto; width: 68px; min-height: 68px;
+    border: 0; border-radius: 18px;
+    background: var(--paper); color: var(--ink);
+    box-shadow: var(--shadow); backdrop-filter: blur(12px);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 2px; position: relative;
+  }
+  .tool small { font-size: 0.68rem; letter-spacing: 0.01em; }
+  .tool.is-on { background: var(--lagoon); color: var(--foam); }
+  .tool.is-locked { opacity: 0.42; }
+  .tool .dot {
+    position: absolute; top: 6px; right: 6px; width: 8px; height: 8px;
+    border-radius: 99px; background: var(--peach-deep, #e39a78); background: #e39a78;
+  }
+  .ico { width: 26px; height: 26px; display: block; position: relative; }
+  .ico i, .ico b, .ico em { position: absolute; display: block; font-style: normal; background: currentColor; }
+
+  .ico-look i { left: 2px; top: 8px; width: 22px; height: 10px; border-radius: 10px 10px 10px 10px; background: transparent; box-shadow: inset 0 0 0 2px currentColor; }
+  .ico-look b { left: 10px; top: 10px; width: 6px; height: 6px; border-radius: 99px; }
+  .ico-lift i { left: 6px; top: 4px; width: 12px; height: 10px; border-radius: 6px 6px 2px 2px; }
+  .ico-lift b { left: 4px; top: 16px; width: 18px; height: 3px; border-radius: 2px; }
+  .ico-rock i { left: 3px; top: 8px; width: 20px; height: 13px; border-radius: 8px 10px 7px 9px; transform: rotate(-8deg); }
+  .ico-weed i, .ico-weed b, .ico-weed em { width: 4px; border-radius: 4px; bottom: 4px; }
+  .ico-weed i { left: 5px; height: 16px; transform: rotate(-12deg); }
+  .ico-weed b { left: 11px; height: 18px; }
+  .ico-weed em { left: 17px; height: 14px; transform: rotate(12deg); }
+  .ico-sand i, .ico-sand b, .ico-sand em { width: 6px; height: 6px; border-radius: 99px; }
+  .ico-sand i { left: 3px; top: 14px; } .ico-sand b { left: 11px; top: 8px; } .ico-sand em { left: 18px; top: 15px; }
+  .ico-anemone i { left: 7px; top: 10px; width: 12px; height: 12px; border-radius: 99px; }
+  .ico-anemone b { left: 4px; top: 4px; width: 6px; height: 8px; border-radius: 6px; transform: rotate(-20deg); }
+  .ico-anemone em { right: 4px; top: 4px; width: 6px; height: 8px; border-radius: 6px; transform: rotate(20deg); }
+  .ico-shell i { left: 6px; top: 6px; width: 16px; height: 16px; border-radius: 50% 50% 45% 55%; background: transparent; box-shadow: inset 0 0 0 3px currentColor; }
+  .ico-snail i { left: 8px; top: 5px; width: 14px; height: 14px; border-radius: 50%; }
+  .ico-snail b { left: 3px; top: 16px; width: 12px; height: 5px; border-radius: 5px; }
+  .ico-crab i { left: 7px; top: 10px; width: 16px; height: 10px; border-radius: 8px; }
+  .ico-crab b { left: 3px; top: 8px; width: 7px; height: 7px; border-radius: 2px 6px 2px 6px; transform: rotate(-20deg); }
+  .ico-star i { left: 11px; top: 3px; width: 4px; height: 20px; border-radius: 2px; }
+  .ico-star b { left: 6px; top: 11px; width: 20px; height: 4px; border-radius: 2px; }
+  .ico-fish i { left: 4px; top: 10px; width: 18px; height: 8px; border-radius: 8px 4px 4px 8px; }
+  .ico-fish b { left: 20px; top: 9px; width: 0; height: 0; background: transparent; border-left: 6px solid currentColor; border-top: 5px solid transparent; border-bottom: 5px solid transparent; }
+  .ico-hermit i { left: 8px; top: 6px; width: 14px; height: 14px; border-radius: 50% 55% 40% 50%; }
+  .ico-hermit b { left: 5px; top: 16px; width: 8px; height: 4px; border-radius: 3px; }
+  .ico-octo i { left: 8px; top: 4px; width: 14px; height: 12px; border-radius: 50%; }
+  .ico-octo b { left: 6px; top: 16px; width: 18px; height: 3px; border-radius: 2px; box-shadow: 0 4px 0 currentColor, 6px 4px 0 currentColor; }
+
+  #card {
+    position: fixed; left: 12px; right: 12px; bottom: calc(92px + var(--safe-b));
+    z-index: 4; padding: 14px 14px 12px; max-width: 440px; margin: 0 auto;
+  }
+  .card-top { display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; }
+  #card h2 { margin: 0; font-family: var(--font-display); font-size: 1.55rem; line-height: 1; font-weight: 600; }
+  #card-species { margin: 4px 0 0; color: var(--ink-soft); font-size: 0.85rem; }
+  #card-mood { margin: 8px 0; font-weight: 650; }
+  .needs { display: flex; gap: 6px; flex-wrap: wrap; }
+  .need {
+    min-height: 32px; padding: 4px 10px; border-radius: 999px;
+    background: rgba(44, 58, 68, 0.06); color: var(--ink-soft); font-size: 0.8rem;
+  }
+  .need.on { background: var(--mint); color: var(--mint-ink); }
+  #card-fact { margin: 10px 0; }
+  .x {
+    width: 40px; height: 40px; border: 0; border-radius: 12px;
+    background: rgba(44, 58, 68, 0.06);
+  }
+
+  #sheet, #interstitial, #rewarded {
+    position: fixed; inset: 0; z-index: 8;
+    display: flex; align-items: flex-end; justify-content: center;
+    padding: 16px; padding-bottom: calc(16px + var(--safe-b));
+    background: rgba(44, 42, 56, 0.28);
+  }
+  .sheet-card, .ad-card {
+    width: min(520px, 100%); max-height: min(86vh, 720px);
+    overflow: auto; padding: 18px 16px 14px;
+  }
+  .sheet-card h2, .ad-card h2 {
+    margin: 0 0 8px; font-family: var(--font-display);
+    font-size: 1.8rem; line-height: 1.05; font-weight: 600;
+  }
+  #sheet-body p, .ad-card p { margin: 0 0 10px; }
+  #sheet-actions, .ad-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+  .beach, .book-cell, .q-btn {
+    width: 100%; text-align: left; border: 0; border-radius: 16px;
+    background: rgba(255, 255, 255, 0.55); color: var(--ink);
+    min-height: 56px; padding: 8px 10px; display: flex; gap: 10px; align-items: center;
+  }
+  .beach + .beach, .book-grid .book-cell { margin-top: 0; }
+  .beach-list, .book-grid { display: flex; flex-direction: column; gap: 8px; }
+  .swatch { width: 36px; height: 36px; border-radius: 12px; flex: 0 0 auto; }
+  .beach strong, .book-cell strong { display: block; font-size: 0.98rem; }
+  .beach small, .book-cell small { display: block; color: var(--ink-soft); font-size: 0.78rem; }
+  .beach em { margin-left: auto; font-style: normal; font-size: 0.75rem; letter-spacing: 0.04em; color: var(--lagoon-deep); }
+  .beach:disabled { opacity: 0.55; }
+  .book-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .book-cell { min-height: 92px; align-items: flex-start; flex-direction: column; }
+  .book-cell.is-unknown { opacity: 0.55; }
+  .seg { display: flex; gap: 6px; }
+  .seg button { flex: 1; }
+  .q-btn.is-on { background: var(--lagoon); color: var(--foam); }
+  .steps { display: flex; gap: 6px; margin: 4px 0 10px; }
+  .steps i { width: 8px; height: 8px; border-radius: 99px; background: rgba(44,58,68,0.2); display: block; }
+  .steps i.on { background: var(--lagoon); }
+  .fine { margin: 8px 0 0; color: var(--ink-soft); font-size: 0.78rem; text-align: center; }
+  .ad-bar { height: 8px; border-radius: 99px; background: rgba(44,58,68,0.12); overflow: hidden; margin: 8px 0 12px; }
+  #inter-fill, #reward-fill { height: 100%; width: 0; background: linear-gradient(90deg, var(--mint), var(--sky)); border-radius: inherit; }
+
+  #photo-ui {
+    position: fixed; inset: 0; z-index: 7; pointer-events: none;
+  }
+  .brackets {
+    position: absolute; inset: 18px 18px 86px;
+    border: 1px solid rgba(255,255,255,0.7);
+    box-shadow: inset 0 0 0 1px rgba(44,58,68,0.15);
+    border-radius: 18px;
+  }
+  .photo-bar {
+    pointer-events: auto; position: absolute; left: 12px; right: 12px;
+    bottom: calc(12px + var(--safe-b));
+    display: flex; gap: 8px; padding: 10px;
+  }
+  .photo-bar .btn { flex: 1; }
+  #photo-tag {
+    position: absolute; top: calc(12px + var(--safe-t)); left: 50%; transform: translateX(-50%);
+    padding: 6px 12px; border-radius: 999px; background: var(--paper);
+  }
+
+  @media (orientation: landscape) and (max-height: 520px) {
+    #title { top: 12px; bottom: 12px; left: auto; width: min(360px, 46vw); margin: 0; overflow: auto; }
+    #hud { left: 88px; right: 12px; }
+    #palette {
+      top: 8px; bottom: 8px; left: 8px; right: auto; width: 76px;
+      flex-direction: column; overflow-y: auto; overflow-x: hidden;
+      padding: 8px;
+    }
+    #card { left: auto; right: 12px; width: min(360px, 44vw); bottom: 12px; }
+    #toast { top: 72px; }
+  }
+  @media (min-width: 900px) and (orientation: landscape) {
+    #title { right: 28px; bottom: 28px; }
+    #palette { left: auto; right: 0; top: auto; width: auto; flex-direction: row; bottom: 0; padding-left: 24px; padding-right: 24px; justify-content: center; }
+    #hud { left: 20px; right: 20px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #toast { transition: none; }
+    #c { transition: none; }
+  }
+</style>
+</head>
+<body>
+  <div id="view"><canvas id="c"></canvas></div>
+  <p id="boot">Gathering the tide…</p>
+
+  <section id="title" class="cardish">
+    <p class="kicker">A little shore</p>
+    <h1>Tiny Tide Pools</h1>
+    <p class="by">by Retro Gaming Dad</p>
+    <p class="lede">Build a living pool. Rocks for shade, weeds for the pantry, and a tide that brings company.</p>
+    <div class="stack">
+      <button type="button" class="btn block" id="btn-begin">Begin</button>
+      <div class="row">
+        <button type="button" class="btn ghost" id="btn-beaches">Beaches</button>
+        <button type="button" class="btn ghost" id="btn-zen">Zen pool</button>
+      </div>
+      <button type="button" class="btn ghost block" id="btn-howto">How to play</button>
+    </div>
+  </section>
+
+  <header id="hud" hidden>
+    <div class="hud-main">
+      <div class="titles cardish">
+        <h1 id="hud-name">Peach Cove</h1>
+        <p id="hud-goal"></p>
+      </div>
+      <div class="hud-actions">
+        <button type="button" class="icon-btn" id="btn-book" aria-label="Collection book"></button>
+        <button type="button" class="icon-btn" id="btn-mute" aria-label="Mute"></button>
+        <button type="button" class="icon-btn" id="btn-pause" aria-label="Pause"></button>
+      </div>
+    </div>
+    <div class="meters">
+      <div class="meter cardish" id="tide-meter">
+        <span id="tide-word">Tide</span>
+        <div class="bar"><div id="tide-fill"></div></div>
+        <em id="tide-time">2:00</em>
+      </div>
+      <div class="glass" id="balance-glass">
+        <div id="balance-liquid"></div>
+        <span id="balance-label">Clear</span>
+      </div>
+    </div>
+  </header>
+
+  <div id="toast" class="cardish" role="status"></div>
+  <aside id="card" class="cardish" hidden>
+    <div class="card-top">
+      <div>
+        <h2 id="card-name">Pip</h2>
+        <p id="card-species">Shore crab</p>
+      </div>
+      <button type="button" class="x" id="card-close" aria-label="Close">×</button>
+    </div>
+    <p id="card-mood">Cozy</p>
+    <div class="needs" id="card-needs"></div>
+    <p id="card-fact"></p>
+    <button type="button" class="btn ghost block" id="card-lift">Lift away</button>
+  </aside>
+  <nav id="palette" hidden aria-label="Tools"></nav>
+
+  <div id="sheet" hidden>
+    <div class="sheet-card cardish" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+      <h2 id="sheet-title"></h2>
+      <div id="sheet-body"></div>
+      <div id="sheet-actions"></div>
+    </div>
+  </div>
+
+  <div id="interstitial" hidden>
+    <div class="ad-card cardish" role="dialog" aria-modal="true" aria-labelledby="ad-title">
+      <p class="kicker">Between beaches</p>
+      <h2 id="ad-title">A short tide message</h2>
+      <p>The water carries a quiet note from shore to shore, then lets you go. Nothing leaves this pool.</p>
+      <div class="ad-bar"><div id="inter-fill"></div></div>
+      <div class="ad-actions">
+        <button type="button" class="btn block" id="inter-go" disabled>Continue</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="rewarded" hidden>
+    <div class="ad-card cardish" role="dialog" aria-modal="true" aria-labelledby="reward-title">
+      <p class="kicker">A favor from the tide</p>
+      <h2 id="reward-title">Stay with the swell</h2>
+      <p id="reward-copy">Remain a moment. The tide will answer.</p>
+      <div class="ad-bar"><div id="reward-fill"></div></div>
+      <div class="ad-actions">
+        <button type="button" class="btn block" id="reward-stay">Stay</button>
+        <button type="button" class="btn ghost block" id="reward-skip">Not now</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="photo-ui" hidden>
+    <div class="brackets"></div>
+    <div id="photo-tag">Photo mode · drag to frame</div>
+    <div class="photo-bar cardish">
+      <button type="button" class="btn ghost" id="photo-close">Done</button>
+      <button type="button" class="btn" id="photo-save">Save PNG</button>
+    </div>
+  </div>
+
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js" } }
+</script>
+<script type="module">
+import * as THREE from "three";
+
+const SAVE_KEY = "tiny-tide-pools-v1";
+const TIDE_PERIOD = 120;
+const ORDER = ["peach-cove", "mint-lagoon", "lavender-shelf", "sky-basin", "moon-grotto"];
+const NAMES = ["Nib","Pip","Lumen","Miso","Button","Puddle","Clover","Wren","Fig","Salt","Plum","Ink","Dune","Pearl","Kelp","Nova","Crumb","Pebble","Moss","Brine","Sunny","Minnow","Pinch","Starling","Goby","Inky","Moon","Glass","Nori","Lark","Cove","Dew","Poppy","Shellby","Otto","Mallow","Robin","Sandy","Wisp","Berry","Harbor","Poe","Juniper","Tickle","Fennel","Chip","Tad","Bim"];
+
+const BEACH_SRC = [
+  { id: "peach-cove", name: "Peach Cove", blurb: "A warm pocket where a pool learns your hands.", goal: "Set three rocks and a ribbon of seaweed.", sky: 0xf6d7c8, fog: 0xf7e3d6, sand: 0xf0c2a4, wet: 0xd7a888, shallow: 0xb7e4ef, deep: 0x6eb4cc, swatch: "#f3c7a6" },
+  { id: "mint-lagoon", name: "Mint Lagoon", blurb: "Cool weeds, and a crab who wants shade.", goal: "Attract a crab and keep it cozy through one high tide.", sky: 0xd9f0e4, fog: 0xe5f6ee, sand: 0xe7d3b4, wet: 0xc9bea0, shallow: 0xb6ead8, deep: 0x67b89a, swatch: "#8ed4b4" },
+  { id: "lavender-shelf", name: "Lavender Shelf", blurb: "Shells arrive like coats left on the sand.", goal: "Attract a hermit crab.", sky: 0xe6dcf3, fog: 0xefe8f8, sand: 0xe4d0c4, wet: 0xcbb4c8, shallow: 0xd5c6ef, deep: 0x9a86c4, swatch: "#c5b4e3" },
+  { id: "sky-basin", name: "Sky Basin", blurb: "Wide water, with room for a little crowd.", goal: "Keep 10 creatures cozy for 3 high tides.", sky: 0xd5ecf8, fog: 0xe7f4fb, sand: 0xf0d2b8, wet: 0xd3c0a4, shallow: 0xb7def2, deep: 0x6aaed0, swatch: "#9fd0ea" },
+  { id: "moon-grotto", name: "Moon Grotto", blurb: "Dusk-colored water. Something waits between rocks.", goal: "Welcome an octopus and hold clear water through one high tide.", sky: 0xddd4ee, fog: 0xe6e0f2, sand: 0xd9c6d4, wet: 0xb9a8c4, shallow: 0xc9c4ea, deep: 0x7d78b0, swatch: "#b7a6d6" },
+  { id: "zen", name: "Zen Pool", blurb: "No goals. The tide minds itself.", goal: "Free build. Nothing to finish.", sky: 0xf6e7da, fog: 0xf8efe8, sand: 0xf0d0b6, wet: 0xd7b496, shallow: 0xc5e6ef, deep: 0x7eb8c8, swatch: "linear-gradient(135deg,#f3c7a6,#8ed4b4,#c5b4e3)" },
+];
+
+const SPECIES = {
+  snail: { name: "Sand snail", fact: "Sand snails garden the algae so the rocks stay polite.", speed: 0.22, drain: 0.02, eat: 0.9, hide: 1.15, minWater: 0.28, wF: 0.45, wH: 0.3, wW: 0.25, cap: 6, weight: 0.7 },
+  crab: { name: "Shore crab", fact: "Shore crabs walk sideways because the whole ocean is the front door.", speed: 0.48, drain: 0.024, eat: 0.95, hide: 1.25, minWater: 0.3, wF: 0.38, wH: 0.42, wW: 0.2, cap: 4, weight: 1 },
+  starfish: { name: "Ochre star", fact: "Ochre stars move so slowly the tide mistakes them for stones.", speed: 0.12, drain: 0.016, eat: 1.05, hide: 1.3, minWater: 0.32, wF: 0.4, wH: 0.4, wW: 0.2, cap: 3, weight: 0.85 },
+  hermit: { name: "Hermit crab", fact: "Hermit crabs try on shells like coats, and get shy without one.", speed: 0.34, drain: 0.022, eat: 0.9, hide: 0.8, minWater: 0.3, wF: 0.3, wH: 0.5, wW: 0.2, cap: 3, weight: 1 },
+  fish: { name: "Pool goby", fact: "Pool gobies stitch silver lines, then vanish into the weed.", speed: 0.72, drain: 0.026, eat: 1.4, hide: 1.3, minWater: 0.42, wF: 0.34, wH: 0.22, wW: 0.44, cap: 6, weight: 0.75 },
+  octopus: { name: "Moon octopus", fact: "A moon octopus keeps one arm on a rock, just in case.", speed: 0.3, drain: 0.02, eat: 1.3, hide: 1.4, minWater: 0.5, wF: 0.3, wH: 0.35, wW: 0.35, cap: 1, weight: 2.1 },
+  shrimp: { name: "Glass shrimp", fact: "Glass shrimp only visit when the water is telling the truth.", speed: 0.6, drain: 0.02, eat: 1.2, hide: 1.1, minWater: 0.55, wF: 0.3, wH: 0.25, wW: 0.45, cap: 3, weight: 0.4 },
+};
+
+const BOOK = [
+  { id: "rock", name: "Pocket rock", fact: "A rock is shade, a chair, and a story the crab can hide under." },
+  { id: "seaweed", name: "Ribbon weed", fact: "Seaweed is the pantry and the forest. Fish sew through it." },
+  { id: "sand", name: "Soft sand", fact: "A patted patch of sand keeps detritus for snails and crabs." },
+  { id: "anemone", name: "Blush anemone", fact: "Anemones are flowers that learned to be animals, and still wave." },
+  { id: "shell", name: "Coat shell", fact: "An empty shell is a coat waiting on the shore." },
+  { id: "snail", name: "Sand snail", fact: SPECIES.snail.fact },
+  { id: "crab", name: "Shore crab", fact: SPECIES.crab.fact },
+  { id: "hermit", name: "Hermit crab", fact: SPECIES.hermit.fact },
+  { id: "starfish", name: "Ochre star", fact: SPECIES.starfish.fact },
+  { id: "fish", name: "Pool goby", fact: SPECIES.fish.fact },
+  { id: "octopus", name: "Moon octopus", fact: SPECIES.octopus.fact },
+  { id: "shrimp", name: "Glass shrimp", fact: SPECIES.shrimp.fact },
+];
+
+const TOOLS = [
+  { id: "look", name: "Look", lock: -1 },
+  { id: "rock", name: "Rock", lock: 0 },
+  { id: "seaweed", name: "Weed", lock: 0 },
+  { id: "sand", name: "Sand", lock: 0 },
+  { id: "snail", name: "Snail", lock: 0 },
+  { id: "anemone", name: "Anemone", lock: 1 },
+  { id: "crab", name: "Crab", lock: 1 },
+  { id: "shell", name: "Shell", lock: 2 },
+  { id: "hermit", name: "Hermit", lock: 2 },
+  { id: "starfish", name: "Star", lock: 2 },
+  { id: "fish", name: "Fish", lock: 3 },
+  { id: "octopus", name: "Octopus", lock: 4 },
+  { id: "tidy", name: "Lift", lock: -1 },
+];
+
+const LOCK_HINT = {
+  1: "Opens when Peach Cove is content.",
+  2: "Opens with Lavender Shelf.",
+  3: "Opens with Sky Basin.",
+  4: "Opens with Moon Grotto.",
+};
+
+const UNLOCK_COPY = {
+  "mint-lagoon": "Anemones and shore crabs can join you now.",
+  "lavender-shelf": "Shells, hermit crabs, and ochre stars are awake.",
+  "sky-basin": "Little fish will stitch the open water.",
+  "moon-grotto": "A moon octopus may answer if two rocks lean together.",
+};
+
+const HOWTO = [
+  { t: "Look around", d: "Drag to orbit the little shore. Pinch or scroll to lean in. It is a diorama on a table, and you are only visiting." },
+  { t: "Set the shore", d: "Pick a rock, weed, shell, anemone, or sand, then tap inside the pool. Rocks hide. Weeds and sand feed. Shells are coats." },
+  { t: "Company", d: "Invite a creature when the shore can hold them. Tap anyone for a card. They want food, a hiding place, and clear water." },
+  { t: "The tide", d: "Every couple of minutes the tide turns. It may bring a visitor and wash the murk. Too many mouths, or an empty pantry, and the pool clouds. Five beaches, plus a zen pool with no goals." },
+];
+
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const dist2 = (a, b) => { const dx = a.x - b.x, dz = a.z - b.z; return Math.hypot(dx, dz); };
+
+function terrainY(x, z) {
+  const r = Math.hypot(x, z);
+  const dune = Math.sin(x * 0.62 + 0.4) * Math.cos(z * 0.51) * 0.055;
+  if (r > 6.5) return 0.2 + dune * 0.35 + (r - 6.5) * 0.015;
+  if (r > 5.25) {
+    const u = (r - 5.25) / 1.25;
+    return (-0.02 + u * 0.24) + dune * u;
+  }
+  const t = r / 5.25;
+  return -0.58 + t * t * 0.56 + dune * 0.12;
+}
+function shoreRadius(y) {
+  if (y <= -0.02) {
+    const t2 = (y + 0.58) / 0.56;
+    if (t2 <= 0.02) return 0.6;
+    return 5.25 * Math.sqrt(Math.min(1, t2));
+  }
+  const u = clamp((y + 0.02) / 0.24, 0, 1);
+  return 5.25 + u * 1.25;
+}
+
+function freshSave() {
+  return {
+    v: 1,
+    unlocked: ["peach-cove"],
+    completed: [],
+    discovered: [],
+    lastBeach: "peach-cove",
+    names: [],
+    newTools: [],
+    settings: { mute: false, quality: "med", seenHowTo: false },
+    beaches: {},
+  };
+}
+function defaultBeach() {
+  return { props: [], creatures: [], water: 0.84, tideTime: 8, junk: 0, streak: 0, crabTides: 0, octopusClear: 0, announced: false };
+}
+function loadSave() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return freshSave();
+    const data = JSON.parse(raw);
+    if (!data || data.v !== 1) return freshSave();
+    data.settings = Object.assign({ mute: false, quality: "med", seenHowTo: false }, data.settings);
+    data.unlocked = data.unlocked || ["peach-cove"];
+    data.completed = data.completed || [];
+    data.discovered = data.discovered || [];
+    data.names = data.names || [];
+    data.newTools = data.newTools || [];
+    data.beaches = data.beaches || {};
+    return data;
+  } catch {
+    return freshSave();
+  }
+}
+
+const save = loadSave();
+const beaches = BEACH_SRC.map((b) => ({
+  ...b,
+  skyC: new THREE.Color(b.sky),
+  fogC: new THREE.Color(b.fog),
+  sandC: new THREE.Color(b.sand),
+  wetC: new THREE.Color(b.wet),
+  shallowC: new THREE.Color(b.shallow),
+  deepC: new THREE.Color(b.deep),
+}));
+const beachById = (id) => beaches.find((b) => b.id === id) || beaches[0];
+
+const state = {
+  mode: "title",
+  beachId: "peach-cove",
+  demo: true,
+  paused: false,
+  sheetPause: false,
+  tool: "look",
+  quality: save.settings.quality || "med",
+  muted: !!save.settings.mute,
+  water: 0.84,
+  tideTime: 8,
+  time: 0,
+  easeCam: false,
+  userOrbitUntil: 0,
+  gotoLock: false,
+  cardId: null,
+  bubbleT: 1.4,
+  junkAcc: 0,
+  saveAcc: 0,
+  murkWarned: false,
+};
+
+const props = [];
+const creatures = [];
+const junk = [];
+const pickables = [];
+let nextId = 1;
+let prevTideP = 0;
+let ready = false;
+
+const ui = {
+  boot: document.getElementById("boot"),
+  title: document.getElementById("title"),
+  hud: document.getElementById("hud"),
+  hudName: document.getElementById("hud-name"),
+  hudGoal: document.getElementById("hud-goal"),
+  tideWord: document.getElementById("tide-word"),
+  tideFill: document.getElementById("tide-fill"),
+  tideTime: document.getElementById("tide-time"),
+  liquid: document.getElementById("balance-liquid"),
+  balLabel: document.getElementById("balance-label"),
+  toast: document.getElementById("toast"),
+  card: document.getElementById("card"),
+  palette: document.getElementById("palette"),
+  sheet: document.getElementById("sheet"),
+  sheetTitle: document.getElementById("sheet-title"),
+  sheetBody: document.getElementById("sheet-body"),
+  sheetActions: document.getElementById("sheet-actions"),
+  photo: document.getElementById("photo-ui"),
+  begin: document.getElementById("btn-begin"),
+};
+
+let toastTimer = 0;
+function toast(msg) {
+  ui.toast.textContent = msg;
+  ui.toast.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => ui.toast.classList.remove("show"), 2800);
+}
+
+function progressIndex() {
+  if (state.beachId === "zen") return 4;
+  let m = 0;
+  for (const id of save.unlocked) {
+    const i = ORDER.indexOf(id);
+    if (i > m) m = i;
+  }
+  return m;
+}
+function toolUnlocked(tool) {
+  if (state.beachId === "zen") return true;
+  if (tool.lock < 0) return true;
+  return progressIndex() >= tool.lock;
+}
+function beachData() {
+  if (!save.beaches[state.beachId]) save.beaches[state.beachId] = defaultBeach();
+  return save.beaches[state.beachId];
+}
+function countType(type) { return props.filter((p) => p.type === type && !p.hidden).length + props.filter((p) => p.type === type && p.hidden).length; }
+function countSpecies(sp) { return creatures.filter((c) => c.species === sp).length; }
+
+let audioCtx = null;
+let master = null;
+function ensureAudio() {
+  if (audioCtx) {
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    return;
+  }
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return;
+  audioCtx = new AC();
+  master = audioCtx.createGain();
+  master.gain.value = state.muted ? 0 : 0.42;
+  master.connect(audioCtx.destination);
+
+  const len = audioCtx.sampleRate * 2;
+  const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+  const data = buf.getChannelData(0);
+  let b0 = 0, b1 = 0;
+  for (let i = 0; i < len; i++) {
+    const white = Math.random() * 2 - 1;
+    b0 = 0.985 * b0 + white * 0.02;
+    b1 = 0.94 * b1 + white * 0.06;
+    data[i] = b0 * 0.75 + b1 * 0.25;
+  }
+  const noise = audioCtx.createBufferSource();
+  noise.buffer = buf;
+  noise.loop = true;
+  const lp = audioCtx.createBiquadFilter();
+  lp.type = "lowpass";
+  lp.frequency.value = 380;
+  const waveGain = audioCtx.createGain();
+  waveGain.gain.value = 0.22;
+  noise.connect(lp); lp.connect(waveGain); waveGain.connect(master);
+  noise.start();
+  const lfo = audioCtx.createOscillator();
+  const lfoG = audioCtx.createGain();
+  lfo.frequency.value = 0.07;
+  lfoG.gain.value = 0.07;
+  lfo.connect(lfoG); lfoG.connect(waveGain.gain);
+  lfo.start();
+
+  const pad = audioCtx.createGain();
+  pad.gain.value = 0.045;
+  pad.connect(master);
+  [196, 246.94, 329.63, 392].forEach((freq, i) => {
+    const o = audioCtx.createOscillator();
+    o.type = i === 3 ? "triangle" : "sine";
+    o.frequency.value = freq;
+    const g = audioCtx.createGain();
+    g.gain.value = 0.22 - i * 0.035;
+    o.connect(g); g.connect(pad);
+    o.start();
+  });
+}
+function setMuted(m) {
+  state.muted = m;
+  save.settings.mute = m;
+  if (master) master.gain.value = m ? 0 : 0.42;
+  paintMute();
+  saveGame();
+}
+function playBubble() {
+  if (!audioCtx || state.muted) return;
+  const t = audioCtx.currentTime;
+  const o = audioCtx.createOscillator();
+  const g = audioCtx.createGain();
+  const f = audioCtx.createBiquadFilter();
+  o.type = "sine";
+  const f0 = 520 + Math.random() * 640;
+  o.frequency.setValueAtTime(f0, t);
+  o.frequency.exponentialRampToValueAtTime(Math.max(80, f0 * 0.25), t + 0.22);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(0.07, t + 0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.26);
+  f.type = "bandpass";
+  f.frequency.value = 900;
+  f.Q.value = 0.7;
+  o.connect(f); f.connect(g); g.connect(master);
+  o.start(t); o.stop(t + 0.28);
+}
+function blip(freq) {
+  if (!audioCtx || state.muted) return;
+  const t = audioCtx.currentTime;
+  const o = audioCtx.createOscillator();
+  const g = audioCtx.createGain();
+  o.type = "sine";
+  o.frequency.setValueAtTime(freq, t);
+  o.frequency.exponentialRampToValueAtTime(freq * 1.45, t + 0.09);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(0.05, t + 0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
+  o.connect(g); g.connect(master);
+  o.start(t); o.stop(t + 0.18);
+}
+
+const canvas = document.getElementById("c");
+const renderer = new THREE.WebGLRenderer({
+  canvas,
+  antialias: true,
+  alpha: false,
+  preserveDrawingBuffer: true,
+  powerPreference: "high-performance",
+});
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.setClearColor(0xf6d7c8, 1);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xf6d7c8);
+scene.fog = new THREE.FogExp2(0xf7e3d6, 0.02);
+const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 80);
+const cam = { theta: 0.55, phi: 0.78, radius: 13.2 };
+const playCam = { phi: 0.98, radius: 11.4 };
+
+const hemi = new THREE.HemisphereLight(0xfff4ea, 0xd9c2ae, 0.9);
+scene.add(hemi);
+const amb = new THREE.AmbientLight(0xffe8da, 0.28);
+scene.add(amb);
+const sun = new THREE.DirectionalLight(0xfff7ee, 1.35);
+sun.position.set(7, 12, 5);
+sun.castShadow = true;
+sun.shadow.mapSize.set(1024, 1024);
+sun.shadow.camera.near = 2;
+sun.shadow.camera.far = 36;
+sun.shadow.camera.left = -12;
+sun.shadow.camera.right = 12;
+sun.shadow.camera.top = 12;
+sun.shadow.camera.bottom = -12;
+sun.shadow.bias = -0.0015;
+scene.add(sun);
+const fill = new THREE.DirectionalLight(0xc5e7f6, 0.38);
+fill.position.set(-6, 4, -5);
+scene.add(fill);
+
+const lamberts = new Map();
+function lambert(hex) {
+  let m = lamberts.get(hex);
+  if (!m) {
+    m = new THREE.MeshLambertMaterial({ color: hex, flatShading: true });
+    lamberts.set(hex, m);
+  }
+  return m;
+}
+const vcMat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+const aoCanvas = document.createElement("canvas");
+aoCanvas.width = aoCanvas.height = 64;
+{
+  const g = aoCanvas.getContext("2d");
+  const grd = g.createRadialGradient(32, 32, 4, 32, 32, 32);
+  grd.addColorStop(0, "rgba(70,48,42,0.42)");
+  grd.addColorStop(1, "rgba(70,48,42,0)");
+  g.fillStyle = grd;
+  g.fillRect(0, 0, 64, 64);
+}
+const aoTex = new THREE.CanvasTexture(aoCanvas);
+aoTex.colorSpace = THREE.SRGBColorSpace;
+const aoMat = new THREE.MeshBasicMaterial({ map: aoTex, transparent: true, depthWrite: false, toneMapped: false });
+const aoGeo = new THREE.PlaneGeometry(1, 1);
+
+const sphere = new THREE.SphereGeometry(1, 8, 6);
+const ico = new THREE.IcosahedronGeometry(1, 0);
+const dodeca = new THREE.DodecahedronGeometry(1, 0);
+const cone = new THREE.ConeGeometry(1, 1, 5);
+const cyl = new THREE.CylinderGeometry(1, 1, 1, 6);
+const box = new THREE.BoxGeometry(1, 1, 1);
+const pickGeo = new THREE.SphereGeometry(0.62, 6, 4);
+const pickMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false });
+
+const _c = new THREE.Color();
+const _v = new THREE.Vector3();
+const _n = new THREE.Vector3();
+const _m = new THREE.Matrix4();
+const _q = new THREE.Quaternion();
+const _e = new THREE.Euler();
+const _nm = new THREE.Matrix3();
+function mergeParts(parts) {
+  const positions = [];
+  const normals = [];
+  const colors = [];
+  for (const p of parts) {
+    _c.set(p.color);
+    _e.set(p.rx || 0, p.ry || 0, p.rz || 0);
+    _q.setFromEuler(_e);
+    _m.compose(
+      _v.set(p.x || 0, p.y || 0, p.z || 0),
+      _q,
+      new THREE.Vector3(p.sx || 1, p.sy || 1, p.sz || 1),
+    );
+    _nm.getNormalMatrix(_m);
+    const src = p.geo.index ? p.geo.toNonIndexed() : p.geo;
+    const pos = src.attributes.position;
+    const nor = src.attributes.normal;
+    for (let i = 0; i < pos.count; i++) {
+      _v.fromBufferAttribute(pos, i).applyMatrix4(_m);
+      positions.push(_v.x, _v.y, _v.z);
+      _n.fromBufferAttribute(nor, i).applyMatrix3(_nm).normalize();
+      normals.push(_n.x, _n.y, _n.z);
+      colors.push(_c.r, _c.g, _c.b);
+    }
+    if (p.geo.index) src.dispose();
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  g.setAttribute("normal", new THREE.Float32BufferAttribute(normals, 3));
+  g.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
+  return g;
+}
+
+function addAO(group, s) {
+  const ao = new THREE.Mesh(aoGeo, aoMat);
+  ao.rotation.x = -Math.PI / 2;
+  ao.position.y = 0.03;
+  ao.scale.set(s, s, s);
+  ao.raycast = () => {};
+  group.add(ao);
+}
+function mergedMesh(parts, eid) {
+  const mesh = new THREE.Mesh(mergeParts(parts), vcMat);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  mesh.userData.disposeGeo = true;
+  if (eid != null) {
+    mesh.userData.eid = eid;
+    pickables.push(mesh);
+  }
+  return mesh;
+}
+
+const rockCols = [0xc5b4e3, 0xe7b39a, 0xb7c5d6, 0xd8c4ea, 0xefc7b4];
+function rockParts(variant, sc) {
+  const c1 = rockCols[variant % rockCols.length];
+  const c2 = rockCols[(variant + 2) % rockCols.length];
+  return [
+    { geo: ico, color: c1, y: 0.22 * sc, sx: 0.46 * sc, sy: 0.34 * sc, sz: 0.4 * sc, ry: variant },
+    { geo: dodeca, color: c2, x: 0.2 * sc, y: 0.12 * sc, z: 0.05 * sc, sx: 0.28 * sc, sy: 0.22 * sc, sz: 0.26 * sc },
+    { geo: ico, color: c1, x: -0.18 * sc, y: 0.1 * sc, z: -0.04, sx: 0.22 * sc, sy: 0.16 * sc, sz: 0.2 * sc },
+  ];
+}
+function weedParts(variant) {
+  const cols = [0x8ed4b4, 0x69c6a0, 0xc6efdc, 0x5aaa88];
+  const parts = [{ geo: sphere, color: 0x3f8f6e, y: 0.04, sx: 0.12, sy: 0.06, sz: 0.12 }];
+  for (let i = 0; i < 4; i++) {
+    const a = i * 1.3 + variant;
+    parts.push({
+      geo: cone, color: cols[i % cols.length],
+      x: Math.sin(a) * 0.05, y: 0.32, z: Math.cos(a) * 0.05,
+      sx: 0.055, sy: 0.58 + (i % 2) * 0.14, sz: 0.055,
+      rz: Math.sin(a) * 0.4, rx: Math.cos(a) * 0.28,
+    });
+  }
+  return parts;
+}
+function anemoneParts(variant) {
+  const cols = [0xf4a48a, 0xf3c1b8, 0xe7b0c8, 0xf7c8a4];
+  const parts = [
+    { geo: cyl, color: 0xe39a78, y: 0.08, sx: 0.16, sy: 0.14, sz: 0.16 },
+    { geo: sphere, color: cols[variant % cols.length], y: 0.2, sx: 0.2, sy: 0.16, sz: 0.2 },
+  ];
+  return parts;
+}
+function shellParts(variant) {
+  const cols = [0xf6e2c4, 0xf3c1b0, 0xf7d7c4, 0xefe0ea];
+  const c = cols[variant % cols.length];
+  const parts = [];
+  for (let i = 0; i < 5; i++) {
+    const a = i * 0.9;
+    parts.push({
+      geo: sphere, color: i === 4 ? 0xf8f1e6 : c,
+      x: Math.cos(a) * i * 0.035, y: 0.08 + i * 0.045, z: Math.sin(a) * i * 0.03,
+      sx: 0.2 - i * 0.02, sy: 0.16 - i * 0.015, sz: 0.18 - i * 0.018,
+    });
+  }
+  return parts;
+}
+function sandParts() {
+  const parts = [
+    { geo: cyl, color: 0xf6e0c6, y: 0.03, sx: 0.42, sy: 0.05, sz: 0.42 },
+  ];
+  for (let i = 0; i < 4; i++) {
+    parts.push({
+      geo: ico, color: i % 2 ? 0xf3d2b4 : 0xe7c4a4,
+      x: Math.cos(i) * 0.18, y: 0.06, z: Math.sin(i * 1.7) * 0.16,
+      sx: 0.06, sy: 0.05, sz: 0.06,
+    });
+  }
+  return parts;
+}
+
+function buildCreature(species, eid, variant) {
+  const g = new THREE.Group();
+  g.userData.eid = eid;
+  const v = variant || 0;
+  if (species === "crab") {
+    const body = mergedMesh([
+      { geo: sphere, color: v % 2 ? 0xe07a5f : 0xd96b58, y: 0.16, sx: 0.32, sy: 0.16, sz: 0.24 },
+      { geo: sphere, color: 0xc45c48, y: 0.24, sx: 0.2, sy: 0.08, sz: 0.16 },
+      { geo: sphere, color: 0xfffaf6, x: 0.1, y: 0.28, z: 0.16, sx: 0.06, sy: 0.06, sz: 0.06 },
+      { geo: sphere, color: 0xfffaf6, x: -0.1, y: 0.28, z: 0.16, sx: 0.06, sy: 0.06, sz: 0.06 },
+      { geo: sphere, color: 0x2a3038, x: 0.1, y: 0.29, z: 0.2, sx: 0.03, sy: 0.03, sz: 0.03 },
+      { geo: sphere, color: 0x2a3038, x: -0.1, y: 0.29, z: 0.2, sx: 0.03, sy: 0.03, sz: 0.03 },
+    ], eid);
+    g.add(body);
+    const legs = [];
+    for (let i = 0; i < 6; i++) {
+      const side = i < 3 ? 1 : -1;
+      const idx = i % 3;
+      const leg = new THREE.Mesh(cyl, lambert(0xc45c48));
+      leg.scale.set(0.035, 0.16, 0.035);
+      leg.position.set(side * 0.22, 0.08, -0.08 + idx * 0.08);
+      leg.rotation.z = side * 0.9;
+      g.add(leg);
+      legs.push(leg);
+    }
+    const clawL = new THREE.Mesh(box, lambert(0xe07a5f));
+    const clawR = new THREE.Mesh(box, lambert(0xd96b58));
+    clawL.scale.set(0.12, 0.08, 0.1);
+    clawR.scale.set(0.14, 0.09, 0.11);
+    clawL.position.set(-0.28, 0.16, 0.16);
+    clawR.position.set(0.3, 0.16, 0.16);
+    g.add(clawL, clawR);
+    g.userData.tick = (t, sp) => {
+      const amp = sp > 0.05 ? 0.55 : 0.12;
+      legs.forEach((leg, i) => { leg.rotation.x = Math.sin(t * 9 + i) * amp; });
+      clawL.rotation.z = Math.sin(t * 2) * 0.2;
+      clawR.rotation.z = -Math.sin(t * 2.2) * 0.25;
+    };
+    addAO(g, 0.7);
+  } else if (species === "snail") {
+    g.add(mergedMesh([
+      { geo: sphere, color: 0xf6e2c4, x: -0.02, y: 0.2, sx: 0.2, sy: 0.18, sz: 0.18 },
+      { geo: sphere, color: 0xf3c1b0, x: 0.08, y: 0.28, z: 0.02, sx: 0.12, sy: 0.11, sz: 0.12 },
+      { geo: sphere, color: 0xcbb59a, y: 0.08, z: 0.08, sx: 0.16, sy: 0.08, sz: 0.22 },
+      { geo: cyl, color: 0xefe0c8, x: 0.08, y: 0.22, z: 0.2, sx: 0.02, sy: 0.12, sz: 0.02 },
+      { geo: cyl, color: 0xefe0c8, x: -0.06, y: 0.22, z: 0.2, sx: 0.02, sy: 0.12, sz: 0.02 },
+      { geo: sphere, color: 0x2a3038, x: 0.08, y: 0.3, z: 0.22, sx: 0.035, sy: 0.035, sz: 0.035 },
+      { geo: sphere, color: 0x2a3038, x: -0.06, y: 0.3, z: 0.22, sx: 0.035, sy: 0.035, sz: 0.035 },
+    ], eid));
+    addAO(g, 0.6);
+  } else if (species === "starfish") {
+    const col = v % 2 ? 0xe7a0bf : 0xf0b48a;
+    const deep = 0xd4789a;
+    const parts = [{ geo: cyl, color: col, y: 0.06, sx: 0.16, sy: 0.06, sz: 0.16 }];
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * Math.PI * 2;
+      parts.push({
+        geo: box, color: i % 2 ? deep : col,
+        x: Math.sin(a) * 0.22, y: 0.05, z: Math.cos(a) * 0.22,
+        sx: 0.1, sy: 0.05, sz: 0.22, ry: -a,
+      });
+    }
+    g.add(mergedMesh(parts, eid));
+    addAO(g, 0.85);
+    g.userData.tick = (t) => { g.scale.y = (g.userData.base || 1) * (1 + Math.sin(t * 1.4) * 0.04); };
+  } else if (species === "fish") {
+    const col = v % 2 ? 0xf2c14e : 0x7eb6d9;
+    g.add(mergedMesh([
+      { geo: sphere, color: col, y: 0.12, sx: 0.14, sy: 0.1, sz: 0.28 },
+      { geo: cone, color: col, y: 0.12, z: -0.28, rx: Math.PI / 2, sx: 0.08, sy: 0.14, sz: 0.08 },
+      { geo: box, color: 0xfff6ea, y: 0.2, z: 0.02, sx: 0.02, sy: 0.1, sz: 0.08 },
+      { geo: sphere, color: 0xfffaf6, x: 0.06, y: 0.16, z: 0.12, sx: 0.045, sy: 0.045, sz: 0.045 },
+      { geo: sphere, color: 0x2a3038, x: 0.07, y: 0.16, z: 0.15, sx: 0.025, sy: 0.025, sz: 0.025 },
+    ], eid));
+    g.userData.tick = (t) => { g.rotation.z = Math.sin(t * 6) * 0.12; };
+  } else if (species === "hermit") {
+    const shellCol = v % 2 ? 0xf3c1b0 : 0xf6e2c4;
+    g.add(mergedMesh([
+      { geo: sphere, color: shellCol, y: 0.2, z: -0.04, sx: 0.2, sy: 0.18, sz: 0.18 },
+      { geo: sphere, color: 0xf8f1e6, x: 0.06, y: 0.3, z: -0.02, sx: 0.1, sy: 0.09, sz: 0.1 },
+      { geo: sphere, color: 0xefb39a, y: 0.1, z: 0.16, sx: 0.1, sy: 0.08, sz: 0.12 },
+      { geo: sphere, color: 0x2a3038, x: 0.05, y: 0.16, z: 0.24, sx: 0.03, sy: 0.03, sz: 0.03 },
+      { geo: sphere, color: 0x2a3038, x: -0.05, y: 0.16, z: 0.24, sx: 0.03, sy: 0.03, sz: 0.03 },
+      { geo: box, color: 0xe07a5f, x: 0.1, y: 0.08, z: 0.12, sx: 0.08, sy: 0.05, sz: 0.06 },
+      { geo: box, color: 0xe07a5f, x: -0.1, y: 0.08, z: 0.1, sx: 0.08, sy: 0.05, sz: 0.06 },
+    ], eid));
+    addAO(g, 0.62);
+  } else if (species === "octopus") {
+    g.add(mergedMesh([
+      { geo: sphere, color: 0xc9b6e4, y: 0.32, sx: 0.32, sy: 0.28, sz: 0.3 },
+      { geo: sphere, color: 0xfffaf6, x: 0.1, y: 0.38, z: 0.18, sx: 0.08, sy: 0.09, sz: 0.06 },
+      { geo: sphere, color: 0xfffaf6, x: -0.1, y: 0.38, z: 0.18, sx: 0.08, sy: 0.09, sz: 0.06 },
+      { geo: sphere, color: 0x2a3038, x: 0.12, y: 0.38, z: 0.22, sx: 0.04, sy: 0.045, sz: 0.03 },
+      { geo: sphere, color: 0x2a3038, x: -0.12, y: 0.38, z: 0.22, sx: 0.04, sy: 0.045, sz: 0.03 },
+    ], eid));
+    const arms = [];
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      const arm = new THREE.Mesh(cyl, lambert(i % 2 ? 0xb49ad4 : 0xc9b6e4));
+      arm.scale.set(0.045, 0.28, 0.045);
+      arm.position.set(Math.sin(a) * 0.16, 0.12, Math.cos(a) * 0.16);
+      arm.rotation.z = Math.sin(a) * 0.7;
+      arm.rotation.x = Math.cos(a) * 0.5;
+      g.add(arm);
+      arms.push({ arm, a });
+    }
+    g.userData.tick = (t) => {
+      for (const { arm, a } of arms) {
+        arm.rotation.z = Math.sin(a) * 0.7 + Math.sin(t * 1.6 + a) * 0.25;
+        arm.rotation.x = Math.cos(a) * 0.5 + Math.cos(t * 1.3 + a) * 0.2;
+      }
+    };
+    addAO(g, 0.95);
+  } else {
+    const mat = new THREE.MeshLambertMaterial({ color: 0xeadcf6, flatShading: true, transparent: true, opacity: 0.78 });
+    const body = new THREE.Mesh(sphere, mat);
+    body.scale.set(0.08, 0.06, 0.22);
+    body.position.y = 0.12;
+    body.userData.eid = eid;
+    pickables.push(body);
+    g.add(body);
+    const tail = new THREE.Mesh(cone, lambert(0xf4eaff));
+    tail.scale.set(0.05, 0.1, 0.05);
+    tail.position.set(0, 0.12, -0.18);
+    tail.rotation.x = Math.PI / 2;
+    g.add(tail);
+    g.userData.tick = (t) => { g.rotation.z = Math.sin(t * 8) * 0.18; };
+  }
+  const pick = new THREE.Mesh(pickGeo, pickMat);
+  pick.position.y = 0.2;
+  pick.userData.eid = eid;
+  pickables.push(pick);
+  g.add(pick);
+  return g;
+}
+
+function buildAnemone(eid, variant) {
+  const g = new THREE.Group();
+  g.userData.eid = eid;
+  g.add(mergedMesh(anemoneParts(variant), eid));
+  const tents = [];
+  const cols = [0xf7c1ae, 0xf4a48a, 0xe7b0c8];
+  for (let i = 0; i < 7; i++) {
+    const a = (i / 7) * Math.PI * 2;
+    const tent = new THREE.Mesh(cone, lambert(cols[i % 3]));
+    tent.scale.set(0.035, 0.22, 0.035);
+    tent.position.set(Math.sin(a) * 0.12, 0.28, Math.cos(a) * 0.12);
+    tent.rotation.z = Math.sin(a) * 0.5;
+    tent.rotation.x = Math.cos(a) * 0.4;
+    g.add(tent);
+    tents.push({ tent, a });
+  }
+  g.userData.tick = (t) => {
+    for (const { tent, a } of tents) {
+      tent.rotation.z = Math.sin(a) * 0.5 + Math.sin(t * 1.4 + a) * 0.22;
+      tent.rotation.x = Math.cos(a) * 0.35 + Math.cos(t * 1.1 + a) * 0.18;
+    }
+  };
+  addAO(g, 0.55);
+  return g;
+}
+
+const world = new THREE.Group();
+scene.add(world);
+
+const table = new THREE.Mesh(new THREE.CircleGeometry(16, 10), lambert(0xf4ebe3));
+table.rotation.x = -Math.PI / 2;
+table.position.y = -1.08;
+table.receiveShadow = true;
+scene.add(table);
+const plinth = new THREE.Mesh(new THREE.CylinderGeometry(8.15, 8.55, 1.05, 10), lambert(0xe6cbb6));
+plinth.position.y = -0.62;
+plinth.castShadow = true;
+plinth.receiveShadow = true;
+scene.add(plinth);
+
+const sandGeo = new THREE.CircleGeometry(8.5, 64);
+sandGeo.rotateX(-Math.PI / 2);
+{
+  const pos = sandGeo.attributes.position;
+  const colors = new Float32Array(pos.count * 3);
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i);
+    const z = pos.getZ(i);
+    pos.setY(i, terrainY(x, z));
+    colors[i * 3] = 1; colors[i * 3 + 1] = 1; colors[i * 3 + 2] = 1;
+  }
+  sandGeo.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+  sandGeo.computeVertexNormals();
+}
+const sandMat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+const sandMesh = new THREE.Mesh(sandGeo, sandMat);
+sandMesh.receiveShadow = true;
+scene.add(sandMesh);
+
+function recolorSand(beach) {
+  const pos = sandGeo.attributes.position;
+  const col = sandGeo.attributes.color;
+  const dry = beach.sandC;
+  const wet = beach.wetC;
+  for (let i = 0; i < pos.count; i++) {
+    const r = Math.hypot(pos.getX(i), pos.getZ(i));
+    const k = THREE.MathUtils.smoothstep(r, 5.4, 1.6);
+    _c.copy(dry).lerp(wet, k * 0.85);
+    col.setXYZ(i, _c.r, _c.g, _c.b);
+  }
+  col.needsUpdate = true;
+}
+
+const waterUniforms = {
+  uTime: { value: 0 },
+  uAmp: { value: 1 },
+  uDeep: { value: new THREE.Color(0x6eb4cc) },
+  uShallow: { value: new THREE.Color(0xb7e4ef) },
+  uMurk: { value: new THREE.Color(0x9aa884) },
+  uMurkAmt: { value: 0 },
+  uClarity: { value: 1 },
+};
+const waterMat = new THREE.ShaderMaterial({
+  transparent: true,
+  depthWrite: false,
+  side: THREE.DoubleSide,
+  uniforms: waterUniforms,
+  vertexShader: `
+    uniform float uTime; uniform float uAmp;
+    varying vec3 vWorld;
+    void main() {
+      vec3 pos = position;
+      float w = sin(pos.x * 1.8 + uTime * 1.15) * 0.045
+              + cos(pos.y * 2.15 - uTime * 0.85) * 0.032
+              + sin((pos.x + pos.y) * 1.35 + uTime * 0.55) * 0.016;
+      pos.z += w * uAmp;
+      vec4 world = modelMatrix * vec4(pos, 1.0);
+      vWorld = world.xyz;
+      gl_Position = projectionMatrix * viewMatrix * world;
+    }`,
+  fragmentShader: `
+    precision highp float;
+    uniform float uTime; uniform vec3 uDeep; uniform vec3 uShallow; uniform vec3 uMurk;
+    uniform float uMurkAmt; uniform float uClarity;
+    varying vec3 vWorld;
+    float terrainR(float r) {
+      if (r > 6.5) return 0.22;
+      if (r > 5.25) return mix(-0.02, 0.22, (r - 5.25) / 1.25);
+      float t = r / 5.25;
+      return -0.58 + t * t * 0.56;
+    }
+    void main() {
+      float r = length(vWorld.xz);
+      if (vWorld.y < terrainR(r) - 0.03) discard;
+      vec3 n = normalize(cross(dFdx(vWorld), dFdy(vWorld)));
+      vec3 viewDir = normalize(cameraPosition - vWorld);
+      float fres = pow(1.0 - clamp(dot(n, viewDir), 0.0, 1.0), 2.5);
+      vec2 p = vWorld.xz * 0.9;
+      float c1 = sin(p.x * 3.1 + uTime * 1.25) * sin(p.y * 2.7 - uTime * 0.95);
+      float c2 = sin((p.x * 1.6 + p.y * 2.4) + uTime * 0.55);
+      float cau = smoothstep(0.2, 1.0, c1 * 0.55 + c2 * 0.45 + 0.55);
+      vec3 base = mix(uDeep, uShallow, 0.55 + 0.15 * sin(p.x + uTime * 0.3));
+      base = mix(base, uMurk, uMurkAmt);
+      base += vec3(0.62, 0.9, 0.98) * cau * 0.32 * uClarity;
+      base = mix(base, vec3(0.96, 0.98, 1.0), fres * 0.5);
+      float alpha = mix(0.5, 0.84, fres) * mix(0.78, 1.0, uClarity);
+      gl_FragColor = vec4(base, alpha);
+    }`,
+});
+const water = new THREE.Mesh(new THREE.CircleGeometry(1, 72), waterMat);
+water.rotation.x = -Math.PI / 2;
+water.renderOrder = 3;
+scene.add(water);
+
+const cauMat = new THREE.ShaderMaterial({
+  transparent: true,
+  depthWrite: false,
+  blending: THREE.AdditiveBlending,
+  side: THREE.DoubleSide,
+  toneMapped: false,
+  uniforms: waterUniforms,
+  vertexShader: `
+    varying vec3 vWorld;
+    void main() {
+      vec4 world = modelMatrix * vec4(position, 1.0);
+      vWorld = world.xyz;
+      gl_Position = projectionMatrix * viewMatrix * world;
+    }`,
+  fragmentShader: `
+    precision highp float;
+    uniform float uTime; uniform float uClarity;
+    varying vec3 vWorld;
+    void main() {
+      vec2 p = vWorld.xz * 1.15;
+      float c = sin(p.x * 4.0 + uTime * 1.1) * sin(p.y * 3.5 - uTime);
+      c = smoothstep(0.42, 1.0, c * 0.5 + 0.5);
+      float r = length(vWorld.xz);
+      float mask = smoothstep(4.8, 2.4, r);
+      float a = c * 0.55 * uClarity * mask;
+      gl_FragColor = vec4(vec3(0.75, 0.95, 1.0) * a, a);
+    }`,
+});
+const caustic = new THREE.Mesh(new THREE.CircleGeometry(1, 48), cauMat);
+caustic.rotation.x = -Math.PI / 2;
+caustic.position.y = -0.5;
+caustic.renderOrder = 1;
+scene.add(caustic);
+
+const foam = new THREE.Mesh(
+  new THREE.TorusGeometry(1, 0.012, 4, 48),
+  new THREE.MeshBasicMaterial({ color: 0xfffaf6, transparent: true, opacity: 0.55, depthWrite: false }),
+);
+foam.rotation.x = -Math.PI / 2;
+foam.renderOrder = 4;
+scene.add(foam);
+
+const murkColor = new THREE.Color(0xa3aa86);
+const propGroup = new THREE.Group();
+const creatureGroup = new THREE.Group();
+scene.add(propGroup, creatureGroup);
+
+(function dress() {
+  const rnd = (function (a) {
+    return function () {
+      a |= 0; a = (a + 0x6d2b79f5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  })(7);
+  for (let i = 0; i < 15; i++) {
+    const a = (i / 15) * Math.PI * 2 + rnd() * 0.2;
+    const r = 6.15 + rnd() * 0.55;
+    const x = Math.cos(a) * r;
+    const z = Math.sin(a) * r;
+    const sc = 0.75 + rnd() * 0.7;
+    const mesh = mergedMesh(rockParts(i, sc), null);
+    mesh.position.set(x, terrainY(x, z) - 0.1, z);
+    mesh.rotation.y = rnd() * 6;
+    scene.add(mesh);
+  }
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2 + 0.4;
+    const r = 7.3;
+    const d = new THREE.Mesh(sphere, lambert(0xf0c8aa));
+    d.scale.set(1.15, 0.38, 1.25);
+    d.position.set(Math.cos(a) * r, 0.05, Math.sin(a) * r);
+    scene.add(d);
+  }
+})();
+
+const bubbles = [];
+for (let i = 0; i < 14; i++) {
+  const m = new THREE.Mesh(sphere, new THREE.MeshBasicMaterial({
+    color: 0xfffdfb, transparent: true, opacity: 0.35, depthWrite: false,
+  }));
+  m.visible = false;
+  m.scale.setScalar(0.06);
+  scene.add(m);
+  bubbles.push({ mesh: m, on: false, x: 0, y: 0, z: 0, life: 0, speed: 0.2 });
+}
+function puffBubble(x, z, y0) {
+  const b = bubbles.find((o) => !o.on) || bubbles[0];
+  b.on = true;
+  b.x = x; b.z = z; b.y = y0;
+  b.life = 0;
+  b.speed = 0.18 + Math.random() * 0.28;
+  b.mesh.visible = true;
+  b.mesh.scale.setScalar(0.035 + Math.random() * 0.05);
+}
+
+const ripples = [];
+const rippleGeo = new THREE.RingGeometry(0.12, 0.16, 20);
+for (let i = 0; i < 5; i++) {
+  const m = new THREE.Mesh(rippleGeo, new THREE.MeshBasicMaterial({
+    color: 0xfffaf6, transparent: true, opacity: 0.0, side: THREE.DoubleSide, depthWrite: false,
+  }));
+  m.rotation.x = -Math.PI / 2;
+  m.visible = false;
+  scene.add(m);
+  ripples.push({ mesh: m, on: false, life: 0, x: 0, z: 0 });
+}
+function splash(x, z) {
+  const r = ripples.find((o) => !o.on) || ripples[0];
+  r.on = true; r.life = 0; r.x = x; r.z = z;
+  r.mesh.visible = true;
+  r.mesh.position.set(x, terrainY(x, z) + 0.04, z);
+}
+
+function eidOf(obj) {
+  let o = obj;
+  while (o) {
+    if (o.userData && o.userData.eid != null) return o.userData.eid;
+    o = o.parent;
+  }
+  return null;
+}
+function findProp(id) { return props.find((p) => p.id === id) || null; }
+function findCreature(id) { return creatures.find((c) => c.id === id) || null; }
+function findAny(id) { return findCreature(id) || findProp(id); }
+
+function dropPick(eid) {
+  for (let i = pickables.length - 1; i >= 0; i--) {
+    if (pickables[i].userData.eid === eid) pickables.splice(i, 1);
+  }
+}
+function disposeGroup(group) {
+  group.traverse((o) => {
+    if (o.geometry && o.userData.disposeGeo) o.geometry.dispose();
+  });
+  group.parent && group.parent.remove(group);
+}
+
+function hasSaveProgress() {
+  if (save.completed.length) return true;
+  return Object.values(save.beaches).some((b) => b && (((b.props || []).length) || ((b.creatures || []).length)));
+}
+function discover(id, silent) {
+  if (state.demo) return;
+  if (save.discovered.includes(id)) return;
+  save.discovered.push(id);
+  const entry = BOOK.find((b) => b.id === id);
+  if (!silent && entry) toast("The book learned " + entry.name.toLowerCase() + ".");
+}
+
+function pickName() {
+  const pool = NAMES.filter((n) => !save.names.includes(n));
+  const name = (pool.length ? pool : NAMES)[Math.floor(Math.random() * (pool.length || NAMES.length))];
+  save.names.push(name);
+  if (save.names.length > NAMES.length + 4) save.names.splice(0, 8);
+  return name;
+}
+
+function addProp(spec, opts = {}) {
+  const id = spec.id || nextId++;
+  nextId = Math.max(nextId, id + 1);
+  const type = spec.type;
+  const variant = spec.variant != null ? spec.variant : Math.floor(Math.random() * 4);
+  const scale = spec.scale || (0.9 + Math.random() * 0.35);
+  const group = new THREE.Group();
+  group.userData.eid = id;
+  group.userData.born = performance.now();
+  group.userData.base = scale;
+  if (type === "rock") group.add(mergedMesh(rockParts(variant, scale), id));
+  else if (type === "seaweed") group.add(mergedMesh(weedParts(variant), id));
+  else if (type === "anemone") group.add(buildAnemone(id, variant));
+  else if (type === "shell") group.add(mergedMesh(shellParts(variant), id));
+  else group.add(mergedMesh(sandParts(), id));
+  if (type !== "anemone") addAO(group, type === "rock" ? 0.85 * scale : 0.55 * scale);
+  group.userData.phase = Math.random() * 6;
+  propGroup.add(group);
+  const item = {
+    id, type, x: spec.x, z: spec.z, rot: spec.rot || Math.random() * 6.28,
+    variant, scale, group, hidden: false, phase: group.userData.phase,
+  };
+  props.push(item);
+  if (!opts.silent) {
+    discover(type, false);
+    blip(type === "rock" ? 180 : 420);
+    splash(spec.x, spec.z);
+  } else discover(type, true);
+  return item;
+}
+
+function addCreature(spec, opts = {}) {
+  const id = spec.id || nextId++;
+  nextId = Math.max(nextId, id + 1);
+  const species = spec.species;
+  const variant = spec.variant || 0;
+  const group = buildCreature(species, id, variant);
+  group.userData.born = performance.now();
+  group.userData.base = species === "octopus" ? 1.15 : species === "shrimp" ? 1 : 1;
+  creatureGroup.add(group);
+  const c = {
+    id, species, x: spec.x, z: spec.z,
+    vx: 0, vz: 0,
+    hunger: spec.hunger != null ? spec.hunger : 0.72,
+    safety: spec.safety != null ? spec.safety : 0.4,
+    happiness: 0.6,
+    name: spec.name || pickName(),
+    grace: spec.grace != null ? spec.grace : 1,
+    rare: !!spec.rare,
+    homeId: spec.homeId || null,
+    variant,
+    group,
+    wander: null,
+    wanderUntil: 0,
+    phase: Math.random() * 6,
+  };
+  creatures.push(c);
+  if (species === "hermit") {
+    if (c.homeId && !findProp(c.homeId)) c.homeId = null;
+    if (!c.homeId) claimShell(c);
+  }
+  if (!opts.silent) {
+    discover(species, false);
+    blip(species === "fish" ? 660 : 520);
+    splash(c.x, c.z);
+    const coach = coachLine(species);
+    if (coach) toast(coach);
+  } else discover(species, true);
+  return c;
+}
+
+const coached = new Set();
+function coachLine(species) {
+  if (coached.has(species) || state.demo) return "";
+  coached.add(species);
+  if (species === "crab" && countType("rock") < 1) return "Crabs feel braver with a rock nearby.";
+  if (species === "hermit" && props.filter((p) => p.type === "shell").length < 1) return "A spare shell gives a hermit a coat.";
+  if (species === "snail" && countType("seaweed") + countType("sand") < 1) return "Snails nibble weed and soft sand.";
+  if (species === "fish" && countType("seaweed") < 1) return "Fish hide in ribbon weed.";
+  if (species === "octopus" && !hasCrevice()) return "An octopus wants two rocks to lean between.";
+  if (species === "starfish" && countType("rock") < 1) return "Stars graze slowly beside rocks.";
+  return "";
+}
+
+function claimShell(c) {
+  const taken = new Set(creatures.filter((o) => o.homeId && o !== c).map((o) => o.homeId));
+  let best = null, bestD = 1e9;
+  for (const p of props) {
+    if (p.type !== "shell" || taken.has(p.id)) continue;
+    const d = dist2(c, p);
+    if (d < bestD) { bestD = d; best = p; }
+  }
+  c.homeId = best ? best.id : null;
+}
+
+function removeEntity(id, quiet) {
+  const c = findCreature(id);
+  if (c) {
+    if (c.homeId) {
+      const sh = findProp(c.homeId);
+      if (sh) sh.hidden = false;
+    }
+    dropPick(c.id);
+    disposeGroup(c.group);
+    creatures.splice(creatures.indexOf(c), 1);
+    if (!quiet) toast(c.name + " slips back toward the sea.");
+    if (state.cardId === id) closeCard();
+    return;
+  }
+  const p = findProp(id);
+  if (!p) return;
+  for (const cr of creatures) if (cr.homeId === p.id) cr.homeId = null;
+  dropPick(p.id);
+  disposeGroup(p.group);
+  props.splice(props.indexOf(p), 1);
+  if (!quiet) toast("Lifted away.");
+  if (state.cardId === id) closeCard();
+}
+
+function clearEntities() {
+  while (creatures.length) removeEntity(creatures[0].id, true);
+  while (props.length) removeEntity(props[0].id, true);
+  clearJunk();
+}
+
+function edgePos() {
+  const a = Math.random() * Math.PI * 2;
+  const r = 3.4 + Math.random() * 1.1;
+  return { x: Math.cos(a) * r, z: Math.sin(a) * r };
+}
+function randomPoint(radius) {
+  const a = Math.random() * Math.PI * 2;
+  const r = Math.sqrt(Math.random()) * radius;
+  return { x: Math.cos(a) * r, z: Math.sin(a) * r };
+}
+
+function supportScores() {
+  const rocks = countType("rock");
+  const weeds = countType("seaweed");
+  const sands = countType("sand");
+  const shells = countType("shell");
+  const anem = countType("anemone");
+  const food = weeds * 1.35 + sands * 1.05 + anem * 0.45;
+  const hide = rocks * 1.15 + weeds * 0.55 + anem * 0.7 + shells * 0.55;
+  let demand = 0;
+  for (const c of creatures) demand += (SPECIES[c.species] || {}).weight || 1;
+  return { food, hide, demand, rocks, weeds, sands, shells, anem };
+}
+function hasCrevice() {
+  for (let i = 0; i < props.length; i++) {
+    if (props[i].type !== "rock") continue;
+    for (let j = i + 1; j < props.length; j++) {
+      if (props[j].type !== "rock") continue;
+      const d = dist2(props[i], props[j]);
+      if (d < 2.45 && d > 0.45) return true;
+    }
+  }
+  return false;
+}
+function crevicePoint() {
+  let best = null, bestD = 2.5;
+  for (let i = 0; i < props.length; i++) {
+    if (props[i].type !== "rock") continue;
+    for (let j = i + 1; j < props.length; j++) {
+      if (props[j].type !== "rock") continue;
+      const d = dist2(props[i], props[j]);
+      if (d < bestD && d > 0.45) {
+        bestD = d;
+        best = { x: (props[i].x + props[j].x) / 2, z: (props[i].z + props[j].z) / 2 };
+      }
+    }
+  }
+  return best;
+}
+function habitatScore(sp) {
+  const s = supportScores();
+  const freeShells = props.filter((p) => p.type === "shell" && !creatures.some((c) => c.homeId === p.id)).length;
+  switch (sp) {
+    case "snail": return clamp((s.weeds + s.sands + s.anem) / 2, 0, 1);
+    case "crab": return clamp((s.rocks > 0 ? 0.55 : 0) + (s.sands + s.weeds) / 3, 0, 1);
+    case "starfish": return clamp(s.rocks / 2, 0, 1);
+    case "hermit": return clamp((freeShells > 0 ? 0.65 : 0.15) + (s.sands + s.weeds) / 4, 0, 1);
+    case "fish": return clamp((s.weeds / 2) * (0.35 + state.water), 0, 1);
+    case "octopus": return clamp((hasCrevice() ? 0.75 : s.rocks > 0 ? 0.25 : 0) * (0.4 + state.water), 0, 1);
+    default: return clamp(state.water * (s.weeds ? 1 : 0.3), 0, 1);
+  }
+}
+function balanceValue() {
+  const s = supportScores();
+  if (!creatures.length) return clamp(state.water * 0.9 + 0.06, 0, 1);
+  const avg = creatures.reduce((a, c) => a + c.happiness, 0) / creatures.length;
+  const over = Math.max(0, s.demand - Math.min(s.food, s.hide));
+  return clamp(state.water * 0.48 + avg * 0.52 - over * 0.05 - junk.length * 0.025, 0, 1);
+}
+
+function foodList(sp) {
+  if (sp === "starfish") return props.filter((p) => p.type === "rock");
+  if (sp === "fish" || sp === "shrimp") return props.filter((p) => p.type === "seaweed");
+  if (sp === "octopus") return props.filter((p) => p.type === "sand" || p.type === "seaweed");
+  return props.filter((p) => p.type === "seaweed" || p.type === "sand" || p.type === "anemone");
+}
+function hideList(c) {
+  if (c.species === "octopus") {
+    const p = crevicePoint();
+    return p ? [p] : props.filter((x) => x.type === "rock");
+  }
+  if (c.species === "fish" || c.species === "shrimp") return props.filter((p) => p.type === "seaweed" || p.type === "anemone");
+  if (c.species === "hermit" && c.homeId) {
+    const sh = findProp(c.homeId);
+    if (sh) return [sh];
+  }
+  if (c.species === "hermit") return props.filter((p) => p.type === "shell" || p.type === "rock");
+  if (c.species === "starfish" || c.species === "crab") return props.filter((p) => p.type === "rock" || p.type === "anemone");
+  return props.filter((p) => p.type === "rock" || p.type === "shell" || p.type === "anemone");
+}
+function nearest(c, list) {
+  let best = null, bestD = 1e9;
+  for (const p of list) {
+    const d = dist2(c, p);
+    if (d < bestD) { bestD = d; best = p; }
+  }
+  return best ? { p: best, d: bestD } : null;
+}
+
+function updateCreatures(dt) {
+  for (const c of creatures) {
+    const spec = SPECIES[c.species];
+    if (c.species === "hermit" && state.time - (c.claimedAt || 0) > 1.2) {
+      c.claimedAt = state.time;
+      if (!c.homeId || !findProp(c.homeId)) claimShell(c);
+    }
+    const food = nearest(c, foodList(c.species));
+    const hide = nearest(c, hideList(c));
+    c.hunger = clamp(c.hunger - spec.drain * dt, 0, 1);
+    if (food && food.d < spec.eat) c.hunger = clamp(c.hunger + 0.26 * dt, 0, 1);
+    if ((c.species === "fish" || c.species === "shrimp") && countType("seaweed") > 0) {
+      c.hunger = clamp(c.hunger + 0.14 * state.water * dt, 0, 1);
+    }
+    if (c.species === "octopus" && (countType("sand") + countType("seaweed") > 0 || creatures.length > 3)) {
+      c.hunger = clamp(c.hunger + 0.1 * dt, 0, 1);
+    }
+    if (hide && hide.d < spec.hide) c.safety = clamp(c.safety + 0.4 * dt, 0, 1);
+    else c.safety = clamp(c.safety - 0.08 * dt, 0, 1);
+    if (c.species === "hermit") {
+      c.safety = c.homeId ? clamp(Math.max(c.safety, 0.45) + 0.15 * dt, 0, 1) : Math.min(c.safety, 0.22);
+    }
+    const waterOk = state.water >= spec.minWater ? 1 : state.water / Math.max(0.2, spec.minWater);
+    let crowd = 0;
+    if (c.species === "starfish") {
+      for (const o of creatures) if (o !== c && dist2(o, c) < 1.25) crowd += 0.08;
+    }
+    c.happiness = clamp(c.hunger * spec.wF + c.safety * spec.wH + waterOk * spec.wW - crowd, 0, 1);
+
+    let gx, gz, speed = spec.speed;
+    if (c.hunger < 0.62 && food) { gx = food.p.x; gz = food.p.z; }
+    else if (c.safety < 0.48 && hide) { gx = hide.p.x; gz = hide.p.z; }
+    else {
+      if (!c.wander || dist2(c, c.wander) < 0.25 || state.time > c.wanderUntil) {
+        const rad = (c.species === "fish" || c.species === "shrimp") ? Math.max(1.4, shoreRadius(currentWaterY()) - 0.45) : 3.8;
+        c.wander = randomPoint(rad);
+        c.wanderUntil = state.time + 3 + Math.random() * 4.5;
+      }
+      gx = c.wander.x; gz = c.wander.z;
+      speed *= 0.62;
+    }
+    if (food && food.d < spec.eat && c.hunger >= 0.5) speed *= 0.25;
+    let dx = gx - c.x, dz = gz - c.z;
+    let sx = 0, sz = 0;
+    for (const o of creatures) {
+      if (o === c) continue;
+      const ox = c.x - o.x, oz = c.z - o.z;
+      const d = Math.hypot(ox, oz);
+      if (d > 0.001 && d < 0.72) { sx += (ox / d) * (0.72 - d); sz += (oz / d) * (0.72 - d); }
+    }
+    dx += sx * 1.5; dz += sz * 1.5;
+    const l = Math.hypot(dx, dz) || 1;
+    c.vx = (dx / l) * speed;
+    c.vz = (dz / l) * speed;
+    c.x += c.vx * dt;
+    c.z += c.vz * dt;
+    let maxR = 4.7;
+    if (c.species === "fish" || c.species === "shrimp") maxR = Math.max(1.3, shoreRadius(currentWaterY()) - 0.3);
+    const rr = Math.hypot(c.x, c.z);
+    if (rr > maxR) { c.x *= maxR / rr; c.z *= maxR / rr; }
+  }
+  const taken = new Set();
+  for (const c of creatures) {
+    if (c.species === "hermit" && c.homeId) {
+      const sh = findProp(c.homeId);
+      if (sh) { sh.x = c.x; sh.z = c.z; sh.hidden = true; taken.add(sh.id); }
+    }
+  }
+  for (const p of props) if (p.type === "shell") p.hidden = taken.has(p.id);
+}
+
+let waterYCached = -0.05;
+function currentWaterY() { return waterYCached; }
+
+function updateWater(dt) {
+  const s = supportScores();
+  const foodShort = Math.max(0, s.demand - s.food);
+  const over = Math.max(0, s.demand - Math.min(s.food, s.hide) - 0.4);
+  let target = 0.8 + Math.min(0.12, s.weeds * 0.03);
+  target -= over * 0.1;
+  target -= foodShort * 0.06;
+  target -= junk.length * 0.03;
+  target = clamp(target, 0.07, 0.98);
+  state.water += (target - state.water) * (1 - Math.exp(-0.18 * dt));
+  state.junkAcc += dt * (0.35 + over * 0.8 + Math.max(0, 0.45 - state.water));
+  if (!state.demo && state.junkAcc > 7 && junk.length < 10 && (over > 0.4 || state.water < 0.42)) {
+    state.junkAcc = 0;
+    spawnJunk();
+  }
+  if (state.water < 0.4 && !state.murkWarned && !state.demo && creatures.length) {
+    state.murkWarned = true;
+    toast("The pool is clouding. More weeds, or fewer mouths.");
+  }
+  if (state.water > 0.62) state.murkWarned = false;
+}
+
+function spawnJunk() {
+  const p = randomPoint(3.6);
+  const mesh = new THREE.Mesh(ico, lambert(0x8d9070));
+  mesh.scale.setScalar(0.08 + Math.random() * 0.05);
+  scene.add(mesh);
+  junk.push({ mesh, x: p.x, z: p.z, phase: Math.random() * 6 });
+}
+function clearJunk() {
+  for (const j of junk) scene.remove(j.mesh);
+  junk.length = 0;
+}
+function washJunk() {
+  const removeN = Math.ceil(junk.length * 0.7);
+  for (let i = 0; i < removeN; i++) {
+    const j = junk.pop();
+    if (j) scene.remove(j.mesh);
+  }
+}
+
+function onHighTide() {
+  if (state.demo) return;
+  washJunk();
+  state.water = clamp(state.water + 0.07, 0, 1);
+  const data = beachData();
+  if (state.beachId === "mint-lagoon") {
+    if (creatures.some((c) => c.species === "crab" && c.happiness >= 0.62)) data.crabTides = Math.max(1, data.crabTides || 0);
+  }
+  if (state.beachId === "sky-basin") {
+    const cozy = creatures.filter((c) => c.happiness >= 0.62).length;
+    if (cozy >= 10) data.streak = (data.streak || 0) + 1;
+    else data.streak = 0;
+  }
+  if (state.beachId === "moon-grotto") {
+    if (creatures.some((c) => c.species === "octopus") && state.water >= 0.72) data.octopusClear = 1;
+  }
+  let rareNote = "";
+  if (state.water > 0.86 && balanceValue() > 0.78 && countType("seaweed") >= 2 && countSpecies("shrimp") < 2 && Math.random() < 0.28) {
+    const pos = edgePos();
+    const c = addCreature({ species: "shrimp", rare: true, x: pos.x, z: pos.z, grace: 2 });
+    rareNote = c.name + " the glass shrimp flickers in.";
+  }
+  maybeLeave();
+  for (const c of creatures) if (c.grace > 0) c.grace -= 1;
+  const visit = rareNote || maybeVisitor() || "High tide turns the pool over.";
+  toast(visit);
+  checkGoal();
+  saveGame();
+}
+
+function availableSpecies() {
+  const prog = state.beachId === "zen" ? 4 : progressIndex();
+  return ["snail", "crab", "starfish", "hermit", "fish", "octopus"].filter((sp) => {
+    const lock = { snail: 0, crab: 1, starfish: 2, hermit: 2, fish: 3, octopus: 4 }[sp];
+    return state.beachId === "zen" || lock <= prog;
+  });
+}
+function maybeVisitor() {
+  if (creatures.length >= 16) return "";
+  const list = availableSpecies().filter((sp) => countSpecies(sp) < SPECIES[sp].cap && habitatScore(sp) >= 0.45);
+  if (!list.length) return "";
+  const sp = list[Math.floor(Math.random() * list.length)];
+  const chance = sp === "octopus" ? 0.35 : 0.55;
+  if (Math.random() > chance * (0.6 + habitatScore(sp))) return "";
+  const pos = edgePos();
+  const c = addCreature({ species: sp, x: pos.x, z: pos.z, grace: 1 });
+  return c.name + " the " + SPECIES[sp].name.toLowerCase() + " wanders in.";
+}
+function maybeLeave() {
+  const sad = creatures.filter((c) => c.happiness < 0.22 && c.grace <= 0);
+  let n = 0;
+  for (const c of sad) {
+    if (n >= 2) break;
+    const name = c.name;
+    removeEntity(c.id, true);
+    n++;
+    if (n === 1) toast(name + " heads back to deeper water.");
+  }
+}
+
+function goalStatusText() {
+  const id = state.beachId;
+  const b = beachById(id);
+  const data = save.beaches[id] || defaultBeach();
+  if (id === "zen") return "Zen pool · no goals";
+  if (id === "peach-cove") return "Rocks " + countType("rock") + "/3 · weed " + Math.min(1, countType("seaweed")) + "/1";
+  if (id === "mint-lagoon") return (data.crabTides ? "Crab was cozy at high tide." : "Waiting on a cozy crab at high tide.");
+  if (id === "lavender-shelf") return countSpecies("hermit") ? "A hermit has arrived." : "No hermit yet. A shell helps.";
+  if (id === "sky-basin") {
+    const cozy = creatures.filter((c) => c.happiness >= 0.62).length;
+    return "Cozy " + cozy + "/10 · tides " + (data.streak || 0) + "/3";
+  }
+  if (id === "moon-grotto") {
+    return (data.octopusClear ? "The grotto stayed clear." : "Octopus " + countSpecies("octopus") + " · water " + (state.water >= 0.72 ? "clear" : "not clear yet"));
+  }
+  return b.goal;
+}
+function isGoalComplete() {
+  const id = state.beachId;
+  const data = beachData();
+  if (id === "zen") return false;
+  if (id === "peach-cove") return countType("rock") >= 3 && countType("seaweed") >= 1;
+  if (id === "mint-lagoon") return (data.crabTides || 0) >= 1;
+  if (id === "lavender-shelf") return countSpecies("hermit") >= 1;
+  if (id === "sky-basin") return (data.streak || 0) >= 3;
+  if (id === "moon-grotto") return (data.octopusClear || 0) >= 1;
+  return false;
+}
+function checkGoal() {
+  if (state.demo || state.beachId === "zen") return;
+  const data = beachData();
+  if (data.announced) return;
+  if (!isGoalComplete()) return;
+  data.announced = true;
+  if (!save.completed.includes(state.beachId)) save.completed.push(state.beachId);
+  const idx = ORDER.indexOf(state.beachId);
+  const next = ORDER[idx + 1];
+  if (next && !save.unlocked.includes(next)) {
+    save.unlocked.push(next);
+    const fresh = TOOLS.filter((t) => t.lock === idx + 1).map((t) => t.id);
+    for (const id of fresh) if (!save.newTools.includes(id)) save.newTools.push(id);
+  }
+  blip(720);
+  openCelebrate(beachById(state.beachId), next);
+  saveGame();
+  renderPalette();
+}
+
+function crowded(x, z, min) {
+  for (const p of props) if (dist2(p, { x, z }) < min) return true;
+  for (const c of creatures) if (dist2(c, { x, z }) < min * 0.85) return true;
+  return false;
+}
+function tryPlace(tool, x, z) {
+  const r = Math.hypot(x, z);
+  if (r > 4.85) { toast("Keep it inside the pool."); return; }
+  const isCreature = !!SPECIES[tool];
+  if (isCreature) {
+    if (creatures.length >= 16) { toast("The pool is full of company."); return; }
+    if (countSpecies(tool) >= SPECIES[tool].cap) { toast("No room for another " + SPECIES[tool].name.toLowerCase() + "."); return; }
+    if (crowded(x, z, 0.7)) { toast("A little more room, please."); return; }
+    addCreature({ species: tool, x, z, grace: 1, variant: Math.floor(Math.random() * 3) });
+  } else {
+    if (props.length >= 40) { toast("The shore is full."); return; }
+    const min = tool === "rock" ? 0.95 : 0.7;
+    if (crowded(x, z, min)) { toast("They need a little room."); return; }
+    addProp({ type: tool, x, z });
+  }
+  closeCard();
+  checkGoal();
+  saveGame();
+  renderPalette();
+}
+
+function captureBeach() {
+  if (state.demo || !state.beachId) return;
+  const data = beachData();
+  data.props = props.map((p) => ({
+    id: p.id, type: p.type, x: +p.x.toFixed(3), z: +p.z.toFixed(3),
+    rot: p.rot, variant: p.variant, scale: p.scale,
+  }));
+  data.creatures = creatures.map((c) => ({
+    id: c.id, species: c.species, x: +c.x.toFixed(3), z: +c.z.toFixed(3),
+    hunger: c.hunger, safety: c.safety, name: c.name, grace: c.grace,
+    rare: !!c.rare, homeId: c.homeId || null, variant: c.variant || 0,
+  }));
+  data.water = state.water;
+  data.tideTime = state.tideTime;
+  data.junk = junk.length;
+  save.lastBeach = state.beachId;
+  save.settings.mute = state.muted;
+  save.settings.quality = state.quality;
+}
+function saveGame() {
+  try {
+    if (!state.demo && state.mode === "play") captureBeach();
+    localStorage.setItem(SAVE_KEY, JSON.stringify(save));
+  } catch { /* private mode */ }
+}
+
+function applyTheme(id) {
+  const b = beachById(id);
+  scene.background.copy(b.skyC);
+  scene.fog.color.copy(b.fogC);
+  recolorSand(b);
+  renderer.setClearColor(b.sky, 1);
+}
+function loadBeach(id) {
+  clearEntities();
+  state.beachId = id;
+  state.demo = false;
+  const data = beachData();
+  state.water = data.water != null ? data.water : 0.84;
+  state.tideTime = data.tideTime || 0;
+  prevTideP = (state.tideTime % TIDE_PERIOD) / TIDE_PERIOD;
+  for (const p of data.props || []) addProp(p, { silent: true });
+  for (const c of data.creatures || []) addCreature(c, { silent: true });
+  for (let i = 0; i < (data.junk || 0); i++) spawnJunk();
+  applyTheme(id);
+  closeCard();
+}
+function buildDemo() {
+  clearEntities();
+  state.demo = true;
+  state.beachId = "peach-cove";
+  state.water = 0.9;
+  state.tideTime = 26;
+  prevTideP = (state.tideTime % TIDE_PERIOD) / TIDE_PERIOD;
+  const layout = [
+    ["rock", -1.7, 0.35], ["rock", 1.9, -0.55], ["rock", 0.15, 1.9], ["rock", -2.15, -1.55], ["rock", 2.2, 1.45],
+    ["seaweed", 0.75, 0.45], ["seaweed", -0.55, -0.35], ["seaweed", 1.15, -1.7], ["seaweed", -1.7, 1.55],
+    ["anemone", -0.15, -1.45], ["anemone", 1.85, 0.55],
+    ["shell", 0.95, 1.25], ["shell", -2.45, 0.15],
+    ["sand", 0.35, -0.85], ["sand", -1.15, 0.95],
+  ];
+  layout.forEach((item, i) => addProp({ type: item[0], x: item[1], z: item[2], variant: i % 4, scale: 1 }, { silent: true }));
+  addCreature({ species: "snail", x: 0.45, z: 0.15, name: "Pebble", grace: 3 }, { silent: true });
+  addCreature({ species: "crab", x: -1.45, z: 0.4, name: "Pinch", grace: 3 }, { silent: true });
+  addCreature({ species: "starfish", x: 0.2, z: 1.45, name: "Lark", grace: 3 }, { silent: true });
+  addCreature({ species: "fish", x: 1.1, z: 0.1, name: "Minnow", grace: 3 }, { silent: true });
+  addCreature({ species: "fish", x: -0.4, z: -1.05, name: "Wisp", grace: 3, variant: 1 }, { silent: true });
+  addCreature({ species: "hermit", x: 0.95, z: 1.25, name: "Shellby", grace: 3 }, { silent: true });
+  applyTheme("peach-cove");
+}
+
+function syncEntities(t, waterY) {
+  for (const p of props) {
+    const y = terrainY(p.x, p.z);
+    p.group.visible = !p.hidden;
+    p.group.position.set(p.x, y + (p.type === "rock" ? -0.06 : 0), p.z);
+    p.group.rotation.y = p.rot;
+    if (p.type === "seaweed" || p.type === "anemone") {
+      p.group.rotation.z = Math.sin(t * 0.8 + p.phase) * 0.07;
+    }
+    const age = (performance.now() - (p.group.userData.born || 0)) / 320;
+    const k = clamp(age, 0, 1);
+    const pop = k < 1 ? 0.55 + 0.45 * k + Math.sin(k * Math.PI) * 0.08 : 1;
+    p.group.scale.setScalar(pop);
+    if (p.group.userData.tick) p.group.userData.tick(t);
+    p.group.traverse((o) => { if (o.userData && o.userData.tick) o.userData.tick(t); });
+  }
+  for (const c of creatures) {
+    const floor = terrainY(c.x, c.z);
+    let y = floor;
+    if (c.species === "fish" || c.species === "shrimp") {
+      const swim = waterY - 0.16 + Math.sin(t * 2 + c.phase) * 0.05;
+      y = Math.max(floor + 0.22, Math.min(swim, waterY - 0.05));
+    }
+    c.group.position.set(c.x, y, c.z);
+    const moving = Math.hypot(c.vx, c.vz);
+    if (moving > 0.02) {
+      if (c.species === "crab") c.group.rotation.y = Math.atan2(c.vx, c.vz) + Math.PI / 2;
+      else if (c.species !== "starfish") c.group.rotation.y = Math.atan2(c.vx, c.vz);
+    }
+    const age = (performance.now() - (c.group.userData.born || 0)) / 360;
+    const k = clamp(age, 0, 1);
+    const base = c.group.userData.base || 1;
+    c.group.scale.set(base, base * (c.species === "starfish" ? 1 : (0.5 + 0.5 * k)), base);
+    if (c.group.userData.tick) c.group.userData.tick(t, moving);
+  }
+  for (const j of junk) {
+    j.phase += 0.01;
+    const y = Math.min(waterY - 0.05, terrainY(j.x, j.z) + 0.25) + Math.sin(j.phase) * 0.04;
+    j.mesh.position.set(j.x, y, j.z);
+    j.mesh.rotation.y += 0.01;
+  }
+}
+
+function updateCamera(dt) {
+  const now = performance.now();
+  if (state.mode === "title" && now > state.userOrbitUntil) {
+    cam.theta += dt * (reduceMotion ? 0.03 : 0.15);
+    cam.phi += (0.74 - cam.phi) * Math.min(1, dt * 1.6);
+    cam.radius += (13.4 - cam.radius) * Math.min(1, dt * 1.6);
+  } else if (state.easeCam && state.mode === "play") {
+    cam.phi += (playCam.phi - cam.phi) * Math.min(1, dt * 1.8);
+    cam.radius += (playCam.radius - cam.radius) * Math.min(1, dt * 1.8);
+  }
+  const sp = Math.sin(cam.phi);
+  camera.position.set(
+    sp * Math.sin(cam.theta) * cam.radius,
+    Math.cos(cam.phi) * cam.radius + 0.15,
+    sp * Math.cos(cam.theta) * cam.radius,
+  );
+  camera.lookAt(0, -0.12, 0);
+}
+
+const rt = new THREE.WebGLRenderTarget(512, 512, { samples: 4, depthBuffer: true });
+const postScene = new THREE.Scene();
+const postCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+const postUniforms = {
+  tDiffuse: { value: rt.texture },
+  uRes: { value: new THREE.Vector2(512, 512) },
+  uSpread: { value: 2.1 },
+};
+const postMat = new THREE.ShaderMaterial({
+  toneMapped: false,
+  uniforms: postUniforms,
+  vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`,
+  fragmentShader: `
+    precision highp float;
+    uniform sampler2D tDiffuse; uniform vec2 uRes; uniform float uSpread;
+    varying vec2 vUv;
+    void main() {
+      float band = abs(vUv.y - 0.46);
+      float edge = smoothstep(0.06, 0.5, band);
+      float side = smoothstep(0.2, 0.55, abs(vUv.x - 0.5));
+      float blur = (edge * 0.9 + side * 0.28) * uSpread;
+      vec2 px = blur / uRes;
+      vec3 col = texture2D(tDiffuse, vUv).rgb * 0.22;
+      col += texture2D(tDiffuse, vUv + vec2(px.x, 0.0)).rgb * 0.12;
+      col += texture2D(tDiffuse, vUv - vec2(px.x, 0.0)).rgb * 0.12;
+      col += texture2D(tDiffuse, vUv + vec2(0.0, px.y)).rgb * 0.12;
+      col += texture2D(tDiffuse, vUv - vec2(0.0, px.y)).rgb * 0.12;
+      col += texture2D(tDiffuse, vUv + px).rgb * 0.075;
+      col += texture2D(tDiffuse, vUv + vec2(-px.x, px.y)).rgb * 0.075;
+      col += texture2D(tDiffuse, vUv + vec2(px.x, -px.y)).rgb * 0.075;
+      col += texture2D(tDiffuse, vUv - px).rgb * 0.075;
+      float vig = smoothstep(0.92, 0.32, length((vUv - 0.5) * vec2(1.12, 1.02)));
+      col *= mix(0.8, 1.0, vig);
+      col = mix(col, vec3(1.0, 0.94, 0.9), 0.05);
+      gl_FragColor = vec4(col, 1.0);
+    }`,
+});
+const postQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), postMat);
+postScene.add(postQuad);
+
+function tier() {
+  const dpr = window.devicePixelRatio || 1;
+  if (state.quality === "low") return { dpr: 1, spread: 1.15, shadow: false };
+  if (state.quality === "high") return { dpr: Math.min(2, dpr), spread: 2.7, shadow: true };
+  return { dpr: Math.min(1.5, dpr), spread: 1.9, shadow: true };
+}
+function applyQuality() {
+  const q = tier();
+  renderer.shadowMap.enabled = q.shadow;
+  sun.castShadow = q.shadow;
+  postUniforms.uSpread.value = state.mode === "photo" ? q.spread + 0.6 : q.spread;
+  resize();
+}
+function resize() {
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  if (w < 2 || h < 2) return;
+  const q = tier();
+  renderer.setPixelRatio(q.dpr);
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  const rw = Math.max(2, Math.floor(w * q.dpr));
+  const rh = Math.max(2, Math.floor(h * q.dpr));
+  rt.setSize(rw, rh);
+  postUniforms.uRes.value.set(rw, rh);
+}
+window.addEventListener("resize", resize);
+
+function renderFrame() {
+  const usePost = state.quality !== "off";
+  if (usePost) {
+    renderer.setRenderTarget(rt);
+    renderer.render(scene, camera);
+    renderer.setRenderTarget(null);
+    renderer.render(postScene, postCam);
+  } else {
+    renderer.render(scene, camera);
+  }
+}
+
+function moodWord(h) {
+  if (h > 0.82) return "Delighted";
+  if (h > 0.62) return "Cozy";
+  if (h > 0.45) return "Settling";
+  if (h > 0.28) return "Peckish";
+  return "Homesick";
+}
+function paintMute() {
+  const b = document.getElementById("btn-mute");
+  b.innerHTML = "";
+  b.appendChild(icon(state.muted ? "mute" : "sound"));
+  b.setAttribute("aria-label", state.muted ? "Unmute" : "Mute");
+}
+function icon(name) {
+  const s = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  s.setAttribute("viewBox", "0 0 24 24");
+  s.setAttribute("aria-hidden", "true");
+  const paths = {
+    book: '<path fill="none" stroke="currentColor" stroke-width="1.8" d="M5 4.5h6.2A2.8 2.8 0 0 1 14 7.3V20H7.2A2.2 2.2 0 0 0 5 22.2V4.5z"/><path fill="none" stroke="currentColor" stroke-width="1.8" d="M19 4.5h-6.2A2.8 2.8 0 0 0 10 7.3V20h6.8A2.2 2.2 0 0 1 19 22.2V4.5z"/>',
+    sound: '<path fill="currentColor" d="M4 9h3.2L12 5.2v13.6L7.2 15H4z"/><path fill="none" stroke="currentColor" stroke-width="1.7" d="M15 9.2a3 3 0 0 1 0 5.6M17.2 7a6 6 0 0 1 0 10"/>',
+    mute: '<path fill="currentColor" d="M4 9h3.2L12 5.2v13.6L7.2 15H4z"/><path fill="none" stroke="currentColor" stroke-width="1.7" d="M16 9.5l4 5M20 9.5l-4 5"/>',
+    pause: '<rect fill="currentColor" x="6" y="5" width="3.4" height="14" rx="1"/><rect fill="currentColor" x="14.6" y="5" width="3.4" height="14" rx="1"/>',
+  };
+  s.innerHTML = paths[name] || "";
+  return s;
+}
+function toolIcon(id) {
+  const el = document.createElement("span");
+  el.className = "ico ico-" + (id === "seaweed" ? "weed" : id === "tidy" ? "lift" : id === "starfish" ? "star" : id);
+  el.innerHTML = "<i></i><b></b><em></em>";
+  return el;
+}
+
+function renderPalette() {
+  ui.palette.innerHTML = "";
+  for (const tool of TOOLS) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "tool";
+    const open = toolUnlocked(tool);
+    if (!open) btn.classList.add("is-locked");
+    if (state.tool === tool.id) btn.classList.add("is-on");
+    if (open && save.newTools.includes(tool.id)) {
+      const dot = document.createElement("i");
+      dot.className = "dot";
+      btn.appendChild(dot);
+    }
+    btn.appendChild(toolIcon(tool.id));
+    const label = document.createElement("small");
+    label.textContent = tool.name;
+    btn.appendChild(label);
+    btn.addEventListener("click", () => {
+      ensureAudio();
+      if (!open) {
+        toast(LOCK_HINT[tool.lock] || "Not in this pool yet.");
+        return;
+      }
+      state.tool = tool.id;
+      save.newTools = save.newTools.filter((x) => x !== tool.id);
+      renderPalette();
+      if (tool.id === "tidy") toast("Tap something to lift it away.");
+    });
+    ui.palette.appendChild(btn);
+  }
+}
+
+function openCard(id) {
+  const c = findCreature(id);
+  const p = findProp(id);
+  state.cardId = id;
+  ui.card.hidden = false;
+  const needs = document.getElementById("card-needs");
+  needs.innerHTML = "";
+  if (c) {
+    const spec = SPECIES[c.species];
+    document.getElementById("card-name").textContent = c.name;
+    document.getElementById("card-species").textContent = spec.name + (c.rare ? " · rare" : "");
+    document.getElementById("card-mood").textContent = moodWord(c.happiness);
+    const foodOn = c.hunger > 0.55;
+    const hideOn = c.safety > 0.55;
+    const waterOn = state.water >= spec.minWater;
+    for (const [label, on] of [["Food", foodOn], ["Shelter", hideOn], ["Water", waterOn]]) {
+      const d = document.createElement("span");
+      d.className = "need" + (on ? " on" : "");
+      d.textContent = label;
+      needs.appendChild(d);
+    }
+    let fact = spec.fact;
+    if (!foodOn) fact = "A snack would help. " + fact;
+    else if (!hideOn) fact = "Somewhere to tuck away would help. " + fact;
+    else if (!waterOn) fact = "The water feels cloudy. " + fact;
+    document.getElementById("card-fact").textContent = fact;
+    document.getElementById("card-lift").textContent = "Say goodbye";
+  } else if (p) {
+    const entry = BOOK.find((b) => b.id === p.type);
+    document.getElementById("card-name").textContent = entry ? entry.name : p.type;
+    document.getElementById("card-species").textContent = "Placed shore";
+    document.getElementById("card-mood").textContent = "Resting";
+    document.getElementById("card-fact").textContent = entry ? entry.fact : "";
+    document.getElementById("card-lift").textContent = "Lift away";
+  }
+}
+function closeCard() {
+  state.cardId = null;
+  ui.card.hidden = true;
+}
+function refreshCard() {
+  const c = state.cardId ? findCreature(state.cardId) : null;
+  if (!c) return;
+  const spec = SPECIES[c.species];
+  const mood = document.getElementById("card-mood");
+  if (mood) mood.textContent = moodWord(c.happiness);
+  const needs = document.getElementById("card-needs");
+  if (!needs) return;
+  const flags = [c.hunger > 0.55, c.safety > 0.55, state.water >= spec.minWater];
+  const nodes = needs.querySelectorAll(".need");
+  nodes.forEach((node, i) => node.classList.toggle("on", !!flags[i]));
+}
+
+function updateHud() {
+  const b = beachById(state.beachId);
+  ui.hudName.textContent = b.name;
+  ui.hudGoal.textContent = b.goal + " · " + goalStatusText();
+  const p = (state.tideTime % TIDE_PERIOD) / TIDE_PERIOD;
+  const tide01 = 0.5 - 0.5 * Math.cos(p * Math.PI * 2);
+  const rising = p < 0.5;
+  const target = rising ? 0.5 : 1;
+  const secs = Math.max(0, (target - p) * TIDE_PERIOD);
+  const m = Math.floor(secs / 60);
+  const s = String(Math.floor(secs % 60)).padStart(2, "0");
+  ui.tideWord.textContent = tide01 > 0.97 ? "High tide" : rising ? "Rising" : "Falling";
+  ui.tideTime.textContent = m + ":" + s;
+  ui.tideFill.style.transform = "scaleX(" + tide01.toFixed(3) + ")";
+  const bal = balanceValue();
+  ui.liquid.style.height = Math.round(18 + bal * 74) + "%";
+  const murk = clamp((0.55 - state.water) / 0.55, 0, 1);
+  ui.liquid.style.setProperty("--liq-top", murk > 0.45 ? "#d5d2a4" : "#d7f4fb");
+  ui.liquid.style.setProperty("--liq-deep", murk > 0.45 ? "#9a9860" : "#7eb8cc");
+  ui.balLabel.textContent = !creatures.length ? "Quiet" : bal > 0.75 ? "Clear" : bal > 0.5 ? "Soft" : bal > 0.32 ? "Cloudy" : "Murky";
+}
+
+function showChrome(mode) {
+  state.mode = mode;
+  document.body.dataset.mode = mode;
+  ui.title.hidden = mode !== "title";
+  ui.hud.hidden = mode !== "play";
+  ui.palette.hidden = mode !== "play";
+  ui.photo.hidden = mode !== "photo";
+  if (mode !== "play") closeCard();
+  ui.begin.textContent = hasSaveProgress() ? "Continue" : "Begin";
+  applyQuality();
+}
+
+function closeSheet() {
+  ui.sheet.hidden = true;
+  state.sheetPause = false;
+  ui.sheetBody.replaceChildren();
+  ui.sheetActions.replaceChildren();
+}
+function openSheet(title, node, actions, pause) {
+  ui.sheet.hidden = false;
+  ui.sheetTitle.textContent = title;
+  ui.sheetBody.replaceChildren(node);
+  ui.sheetActions.replaceChildren();
+  for (const a of actions) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = a.cls || "btn";
+    b.textContent = a.label;
+    if (a.disabled) b.disabled = true;
+    b.addEventListener("click", a.onClick);
+    ui.sheetActions.appendChild(b);
+  }
+  if (pause && state.mode === "play") state.sheetPause = true;
+  else state.sheetPause = false;
+}
+
+let howStep = 0;
+function openHowTo() {
+  howStep = 0;
+  const wrap = document.createElement("div");
+  const paint = () => {
+    wrap.innerHTML = "";
+    const dots = document.createElement("div");
+    dots.className = "steps";
+    HOWTO.forEach((_, i) => {
+      const dot = document.createElement("i");
+      if (i === howStep) dot.className = "on";
+      dots.appendChild(dot);
+    });
+    const p = document.createElement("p");
+    p.textContent = HOWTO[howStep].d;
+    wrap.append(dots, p);
+    openSheet(HOWTO[howStep].t, wrap, [
+      howStep > 0 ? { label: "Back", cls: "btn ghost", onClick: () => { howStep--; paint(); } } : null,
+      { label: howStep === HOWTO.length - 1 ? (state.mode === "play" ? "Back to the pool" : "Done") : "Next", cls: "btn", onClick: () => {
+        if (howStep < HOWTO.length - 1) { howStep++; paint(); }
+        else closeSheet();
+      } },
+    ].filter(Boolean), true);
+  };
+  paint();
+}
+
+function openBeaches() {
+  const list = document.createElement("div");
+  list.className = "beach-list";
+  const items = [...ORDER.map((id) => beachById(id)), beachById("zen")];
+  for (const b of items) {
+    const locked = b.id !== "zen" && !save.unlocked.includes(b.id);
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "beach";
+    btn.disabled = locked;
+    const sw = document.createElement("span");
+    sw.className = "swatch";
+    sw.style.background = b.swatch;
+    const text = document.createElement("span");
+    const strong = document.createElement("strong");
+    strong.textContent = b.name;
+    const small = document.createElement("small");
+    small.textContent = locked ? "Locked" : b.goal;
+    text.append(strong, small);
+    const em = document.createElement("em");
+    em.textContent = b.id === state.beachId && state.mode === "play" ? "Here" : save.completed.includes(b.id) ? "Done" : locked ? "Lock" : "";
+    btn.append(sw, text, em);
+    btn.addEventListener("click", () => { if (!locked) gotoBeach(b.id); });
+    list.appendChild(btn);
+  }
+  const note = document.createElement("p");
+  note.className = "fine";
+  note.textContent = "Moving between shores shows a short tide message.";
+  const wrap = document.createElement("div");
+  wrap.append(list, note);
+  openSheet("Shores", wrap, [{ label: "Close", cls: "btn ghost", onClick: closeSheet }], true);
+}
+
+function openBook() {
+  const grid = document.createElement("div");
+  grid.className = "book-grid";
+  for (const entry of BOOK) {
+    const known = save.discovered.includes(entry.id);
+    const cell = document.createElement("div");
+    cell.className = "book-cell" + (known ? "" : " is-unknown");
+    const strong = document.createElement("strong");
+    strong.textContent = known ? entry.name : "Still hiding";
+    const small = document.createElement("small");
+    small.textContent = known ? entry.fact : "The tide has not shown this yet.";
+    cell.append(strong, small);
+    grid.appendChild(cell);
+  }
+  const foot = document.createElement("p");
+  foot.className = "fine";
+  foot.textContent = save.discovered.length + " of " + BOOK.length + " in the book.";
+  const wrap = document.createElement("div");
+  wrap.append(grid, foot);
+  openSheet("Collection", wrap, [{ label: "Close", cls: "btn ghost", onClick: closeSheet }], true);
+}
+
+function openPause() {
+  state.paused = true;
+  const wrap = document.createElement("div");
+  const seg = document.createElement("div");
+  seg.className = "seg";
+  for (const q of ["low", "med", "high"]) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "q-btn" + (state.quality === q ? " is-on" : "");
+    b.textContent = q === "med" ? "Medium" : q[0].toUpperCase() + q.slice(1);
+    b.addEventListener("click", () => {
+      state.quality = q;
+      save.settings.quality = q;
+      applyQuality();
+      saveGame();
+      openPause();
+    });
+    seg.appendChild(b);
+  }
+  const label = document.createElement("p");
+  label.textContent = "Picture quality. Low is gentler on a phone.";
+  const fav = document.createElement("div");
+  fav.className = "row";
+  const rare = document.createElement("button");
+  rare.type = "button";
+  rare.className = "btn mint";
+  rare.textContent = "Rare visitor";
+  rare.addEventListener("click", () => {
+    closeSheet();
+    state.paused = false;
+    showRewarded((ok) => { if (ok) grantRare(); else toast("The tide waits."); });
+  });
+  const clean = document.createElement("button");
+  clean.type = "button";
+  clean.className = "btn mint";
+  clean.textContent = "Clear water";
+  clean.addEventListener("click", () => {
+    closeSheet();
+    state.paused = false;
+    showRewarded((ok) => {
+      if (!ok) { toast("The tide waits."); return; }
+      state.water = 0.96;
+      clearJunk();
+      state.murkWarned = false;
+      toast("The pool takes a bright breath.");
+      saveGame();
+    });
+  });
+  fav.append(rare, clean);
+  const hint = document.createElement("p");
+  hint.className = "fine";
+  hint.textContent = "Those two favors are rewarded tide messages. Esc pauses. M mutes.";
+  wrap.append(label, seg, fav, hint);
+  openSheet("Paused", wrap, [
+    { label: "Resume", cls: "btn", onClick: () => { state.paused = false; closeSheet(); } },
+    { label: state.muted ? "Sound on" : "Sound off", cls: "btn ghost", onClick: () => { setMuted(!state.muted); openPause(); } },
+    { label: "Photo", cls: "btn ghost", onClick: () => { state.paused = false; closeSheet(); enterPhoto(); } },
+    { label: "How to play", cls: "btn ghost", onClick: () => { state.paused = false; openHowTo(); } },
+    { label: "Collection", cls: "btn ghost", onClick: () => { state.paused = false; openBook(); } },
+    { label: "Beaches", cls: "btn ghost", onClick: () => { state.paused = false; openBeaches(); } },
+    { label: "Empty this pool", cls: "btn ghost", onClick: () => confirmEmpty() },
+  ], false);
+  state.sheetPause = true;
+}
+function confirmEmpty() {
+  const p = document.createElement("p");
+  p.textContent = "Lift everything from this shore? The book and unlocked beaches stay.";
+  openSheet("Empty the pool?", p, [
+    { label: "Empty it", cls: "btn", onClick: () => {
+      clearEntities();
+      const data = beachData();
+      data.props = []; data.creatures = []; data.junk = 0; data.water = 0.84; data.streak = 0;
+      state.water = 0.84;
+      closeSheet();
+      state.paused = false;
+      toast("The sand is smooth again.");
+      saveGame();
+    } },
+    { label: "Keep it", cls: "btn ghost", onClick: () => openPause() },
+  ], false);
+  state.sheetPause = true;
+}
+
+function openCelebrate(beach, nextId) {
+  const wrap = document.createElement("div");
+  const p = document.createElement("p");
+  p.textContent = beach.blurb;
+  const q = document.createElement("p");
+  q.textContent = nextId && UNLOCK_COPY[nextId] ? UNLOCK_COPY[nextId] : "The book is a little fuller.";
+  wrap.append(p, q);
+  const actions = [{ label: "Stay here", cls: "btn ghost", onClick: () => closeSheet() }];
+  if (nextId) {
+    actions.unshift({
+      label: "On to " + beachById(nextId).name,
+      cls: "btn",
+      onClick: () => gotoBeach(nextId),
+    });
+  } else if (beach.id === "moon-grotto") {
+    actions.unshift({ label: "Zen pool", cls: "btn", onClick: () => gotoBeach("zen") });
+  }
+  openSheet(beach.name + " is content", wrap, actions, true);
+}
+
+function enterPhoto() {
+  showChrome("photo");
+  state.paused = false;
+}
+function exitPhoto() {
+  showChrome("play");
+}
+function savePhoto() {
+  renderFrame();
+  try {
+    const url = renderer.domElement.toDataURL("image/png");
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "tiny-tide-pools.png";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    toast("Photo saved.");
+  } catch {
+    toast("The photo could not be saved.");
+  }
+}
+
+let interPromise = null;
+function showInterstitial() {
+  if (interPromise) return interPromise;
+  const root = document.getElementById("interstitial");
+  const btn = document.getElementById("inter-go");
+  const fill = document.getElementById("inter-fill");
+  root.hidden = false;
+  btn.disabled = true;
+  btn.textContent = "Continue";
+  fill.style.width = "0%";
+  const started = performance.now();
+  let raf = 0;
+  interPromise = new Promise((resolve) => {
+    const finish = () => {
+      cancelAnimationFrame(raf);
+      btn.removeEventListener("click", finish);
+      root.hidden = true;
+      interPromise = null;
+      resolve();
+    };
+    const tick = () => {
+      const k = clamp((performance.now() - started) / 1200, 0, 1);
+      fill.style.width = (k * 100) + "%";
+      if (k >= 1) btn.disabled = false;
+      else raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    btn.addEventListener("click", finish);
+  });
+  return interPromise;
+}
+let rewardTimer = 0;
+function showRewarded(callback) {
+  const root = document.getElementById("rewarded");
+  const fill = document.getElementById("reward-fill");
+  const stay = document.getElementById("reward-stay");
+  const skip = document.getElementById("reward-skip");
+  root.hidden = false;
+  fill.style.width = "0%";
+  let done = false;
+  let raf = 0;
+  let running = false;
+  const finish = (ok) => {
+    if (done) return;
+    done = true;
+    cancelAnimationFrame(raf);
+    root.hidden = true;
+    stay.disabled = false;
+    try { callback(!!ok); } catch (err) { console.error(err); }
+  };
+  const run = () => {
+    if (running) return;
+    running = true;
+    stay.disabled = true;
+    const started = performance.now();
+    const step = () => {
+      const k = clamp((performance.now() - started) / 2200, 0, 1);
+      fill.style.width = (k * 100) + "%";
+      if (k >= 1) finish(true);
+      else raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+  };
+  stay.onclick = run;
+  skip.onclick = () => finish(false);
+}
+function grantRare() {
+  const prog = progressIndex();
+  const order = ["shrimp", "octopus", "hermit", "starfish", "fish", "crab", "snail"];
+  let choice = "shrimp";
+  for (const sp of order) {
+    const lock = { shrimp: 0, snail: 0, crab: 1, starfish: 2, hermit: 2, fish: 3, octopus: 4 }[sp];
+    if (state.beachId !== "zen" && lock > prog && sp !== "shrimp") continue;
+    if (sp === "octopus" && countType("rock") < 2) continue;
+    if (countSpecies(sp) === 0 || sp === "shrimp") { choice = sp; break; }
+  }
+  if (creatures.length >= 16) { toast("The pool is too full for a visitor."); return; }
+  const pos = edgePos();
+  const c = addCreature({ species: choice, rare: choice === "shrimp", x: pos.x, z: pos.z, grace: 2 });
+  state.water = clamp(state.water + 0.05, 0, 1);
+  toast(c.name + " arrives on a quiet swell.");
+  checkGoal();
+  saveGame();
+}
+
+async function gotoBeach(id) {
+  if (state.gotoLock) return;
+  state.gotoLock = true;
+  try {
+    ensureAudio();
+    const switching = state.mode === "play" && !state.demo && state.beachId && state.beachId !== id;
+    if (!state.demo && state.mode === "play") captureBeach();
+    closeSheet();
+    state.paused = false;
+    if (switching) await showInterstitial();
+    loadBeach(id);
+    state.easeCam = true;
+    showChrome("play");
+    if (id === "peach-cove" && props.length === 0) {
+      state.tool = "rock";
+      toast("Tap the sand inside the pool to set a rock.");
+    } else state.tool = "look";
+    renderPalette();
+    saveGame();
+    if (!save.settings.seenHowTo) {
+      save.settings.seenHowTo = true;
+      saveGame();
+      openHowTo();
+    }
+  } finally {
+    state.gotoLock = false;
+  }
+}
+
+const raycaster = new THREE.Raycaster();
+const ndc = new THREE.Vector2();
+const placePlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+const hitPoint = new THREE.Vector3();
+const ptrs = new Map();
+let pinchDist = 0;
+let down = null;
+let dragged = false;
+
+canvas.addEventListener("pointerdown", (e) => {
+  ensureAudio();
+  try { canvas.setPointerCapture(e.pointerId); } catch { /* ignore */ }
+  ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (ptrs.size === 1) {
+    dragged = false;
+    down = { x: e.clientX, y: e.clientY };
+  }
+});
+canvas.addEventListener("pointermove", (e) => {
+  if (!ptrs.has(e.pointerId)) return;
+  const prev = ptrs.get(e.pointerId);
+  const dx = e.clientX - prev.x;
+  const dy = e.clientY - prev.y;
+  ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (ptrs.size >= 2) {
+    const vals = [...ptrs.values()];
+    const d = Math.hypot(vals[0].x - vals[1].x, vals[0].y - vals[1].y);
+    if (pinchDist) cam.radius = clamp(cam.radius - (d - pinchDist) * 0.03, 7.2, 20);
+    pinchDist = d;
+    dragged = true;
+    state.easeCam = false;
+    return;
+  }
+  if (!down) return;
+  if (Math.hypot(e.clientX - down.x, e.clientY - down.y) > 10) dragged = true;
+  if (!dragged) return;
+  cam.theta -= dx * 0.008;
+  cam.phi = clamp(cam.phi - dy * 0.006, 0.52, 1.2);
+  state.easeCam = false;
+  state.userOrbitUntil = performance.now() + 4500;
+});
+function endPointer(e) {
+  const was = ptrs.size;
+  ptrs.delete(e.pointerId);
+  if (ptrs.size < 2) pinchDist = 0;
+  if (was === 1 && ptrs.size === 0 && down && !dragged && (state.mode === "play") && !state.paused && !state.sheetPause && ui.sheet.hidden) {
+    onTap(e.clientX, e.clientY);
+  }
+  if (ptrs.size === 0) down = null;
+}
+canvas.addEventListener("pointerup", endPointer);
+canvas.addEventListener("pointercancel", endPointer);
+canvas.addEventListener("wheel", (e) => {
+  e.preventDefault();
+  cam.radius = clamp(cam.radius + Math.sign(e.deltaY) * 0.55, 7.2, 20);
+  state.easeCam = false;
+}, { passive: false });
+canvas.addEventListener("contextmenu", (e) => e.preventDefault());
+
+function onTap(clientX, clientY) {
+  const rect = canvas.getBoundingClientRect();
+  ndc.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+  ndc.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+  raycaster.setFromCamera(ndc, camera);
+  const hits = raycaster.intersectObjects(pickables, false);
+  const eid = hits.length ? eidOf(hits[0].object) : null;
+  if (state.tool === "tidy") {
+    if (eid) { removeEntity(eid, false); checkGoal(); saveGame(); }
+    else toast("Tap a rock, a weed, or a creature.");
+    return;
+  }
+  if (eid && (state.tool === "look" || findCreature(eid))) {
+    openCard(eid);
+    return;
+  }
+  if (state.tool === "look") { closeCard(); return; }
+  if (!raycaster.ray.intersectPlane(placePlane, hitPoint)) { toast("Tap the pool."); return; }
+  tryPlace(state.tool, hitPoint.x, hitPoint.z);
+}
+
+document.getElementById("btn-begin").addEventListener("click", () => gotoBeach(save.lastBeach || "peach-cove"));
+document.getElementById("btn-beaches").addEventListener("click", () => { ensureAudio(); openBeaches(); });
+document.getElementById("btn-zen").addEventListener("click", () => gotoBeach("zen"));
+document.getElementById("btn-howto").addEventListener("click", () => openHowTo());
+document.getElementById("btn-pause").addEventListener("click", () => openPause());
+document.getElementById("btn-book").addEventListener("click", () => openBook());
+document.getElementById("btn-mute").addEventListener("click", () => { ensureAudio(); setMuted(!state.muted); });
+document.getElementById("card-close").addEventListener("click", closeCard);
+document.getElementById("card-lift").addEventListener("click", () => {
+  if (!state.cardId) return;
+  removeEntity(state.cardId, false);
+  checkGoal();
+  saveGame();
+});
+document.getElementById("photo-close").addEventListener("click", exitPhoto);
+document.getElementById("photo-save").addEventListener("click", savePhoto);
+document.getElementById("sheet").addEventListener("click", (e) => {
+  if (e.target === ui.sheet && state.mode !== "play") closeSheet();
+});
+
+window.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") {
+    if (state.mode === "photo") exitPhoto();
+    else if (!ui.sheet.hidden) {
+      if (state.paused) state.paused = false;
+      closeSheet();
+    } else if (state.mode === "play") openPause();
+  } else if (e.key === "m" || e.key === "M") {
+    ensureAudio();
+    setMuted(!state.muted);
+  } else if (e.key === "p" || e.key === "P") {
+    if (state.mode === "play") enterPhoto();
+  }
+});
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+});
+
+window.showInterstitial = showInterstitial;
+window.showRewarded = showRewarded;
+
+document.getElementById("btn-book").appendChild(icon("book"));
+document.getElementById("btn-pause").appendChild(icon("pause"));
+paintMute();
+ui.begin.textContent = hasSaveProgress() ? "Continue" : "Begin";
+
+let last = performance.now();
+let cardAcc = 0;
+function frame(now) {
+  requestAnimationFrame(frame);
+  let dt = (now - last) / 1000;
+  last = now;
+  if (dt > 0.05) dt = 0.05;
+  if (dt < 0) dt = 0;
+  const simulate = !document.hidden && !state.paused && !state.sheetPause && state.mode !== "photo"
+    ? true
+    : state.mode === "photo";
+  const runSim = !document.hidden && !state.paused && !state.sheetPause;
+  if (runSim) {
+    state.time += dt;
+    if (!(state.mode === "title" && reduceMotion)) state.tideTime += dt;
+    const tideP = (state.tideTime % TIDE_PERIOD) / TIDE_PERIOD;
+    if (prevTideP < 0.5 && tideP >= 0.5) onHighTide();
+    prevTideP = tideP;
+    updateWater(dt);
+    updateCreatures(dt);
+    state.bubbleT -= dt;
+    if (state.bubbleT <= 0) {
+      state.bubbleT = 1.3 + Math.random() * 2.4;
+      playBubble();
+      const a = Math.random() * Math.PI * 2;
+      const r = Math.random() * 3.8;
+      puffBubble(Math.cos(a) * r, Math.sin(a) * r, terrainY(Math.cos(a) * r, Math.sin(a) * r) + 0.05);
+    }
+    if (state.mode === "play") {
+      state.saveAcc += dt;
+      if (state.saveAcc > 5) { state.saveAcc = 0; saveGame(); }
+    }
+  }
+  const tide01 = 0.5 - 0.5 * Math.cos(((state.tideTime % TIDE_PERIOD) / TIDE_PERIOD) * Math.PI * 2);
+  const waterY = THREE.MathUtils.lerp(-0.22, 0.16, tide01);
+  waterYCached = waterY;
+  const rad = shoreRadius(waterY);
+  water.position.y = waterY;
+  water.scale.set(rad, rad, 1);
+  foam.position.y = waterY + 0.015;
+  foam.scale.set(rad, rad, 1);
+  foam.material.opacity = 0.28 + tide01 * 0.35;
+  const cauR = Math.max(1.2, rad * 0.86);
+  caustic.scale.set(cauR, cauR, 1);
+  caustic.position.y = Math.min(-0.5, waterY - 0.12);
+  waterUniforms.uTime.value = state.time;
+  waterUniforms.uAmp.value = reduceMotion ? 0.35 : 1;
+  const murk = clamp((0.52 - state.water) / 0.52, 0, 1);
+  const theme = beachById(state.demo ? "peach-cove" : state.beachId);
+  waterUniforms.uShallow.value.copy(theme.shallowC).lerp(murkColor, murk * 0.65);
+  waterUniforms.uDeep.value.copy(theme.deepC).lerp(murkColor, murk * 0.8);
+  waterUniforms.uMurkAmt.value = murk;
+  waterUniforms.uClarity.value = clamp(state.water, 0.15, 1);
+  scene.fog.color.copy(theme.fogC).lerp(murkColor, murk * 0.55);
+  scene.fog.density = 0.016 + murk * 0.045;
+  syncEntities(state.time, waterY);
+  for (const b of bubbles) {
+    if (!b.on) continue;
+    b.life += dt;
+    b.y += b.speed * dt;
+    b.mesh.position.set(b.x, b.y, b.z);
+    b.mesh.material.opacity = clamp(0.4 - b.life * 0.25, 0, 0.45);
+    if (b.y > waterY + 0.05 || b.life > 2.4) { b.on = false; b.mesh.visible = false; }
+  }
+  for (const r of ripples) {
+    if (!r.on) continue;
+    r.life += dt;
+    const k = r.life / 0.7;
+    r.mesh.scale.setScalar(1 + k * 4);
+    r.mesh.material.opacity = (1 - k) * 0.45;
+    r.mesh.position.y = terrainY(r.x, r.z) + 0.04;
+    if (k >= 1) { r.on = false; r.mesh.visible = false; }
+  }
+  updateCamera(dt);
+  if (state.mode === "play") {
+    updateHud();
+    cardAcc += dt;
+    if (state.cardId && cardAcc > 0.45) { cardAcc = 0; refreshCard(); }
+  }
+  if (!simulate && state.paused) { /* still draw */ }
+  renderFrame();
+  if (!ready) {
+    ready = true;
+    window.__tideReady = true;
+    canvas.classList.add("ready");
+    ui.boot.hidden = true;
+  }
+}
+
+function boot() {
+  resize();
+  buildDemo();
+  showChrome("title");
+  renderPalette();
+  requestAnimationFrame(frame);
+}
+boot();
+
+window.__tide = {
+  get ready() { return ready; },
+  dump() {
+    return {
+      mode: state.mode,
+      beach: state.beachId,
+      water: state.water,
+      balance: balanceValue(),
+      props: props.map((p) => p.type),
+      creatures: creatures.map((c) => ({ species: c.species, happiness: c.happiness, name: c.name })),
+      discovered: save.discovered.slice(),
+      completed: save.completed.slice(),
+    };
+  },
+};
+</script>
+</body>
+</html>

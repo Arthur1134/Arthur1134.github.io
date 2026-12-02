@@ -1,0 +1,2723 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#140c08">
+<title>Laundromat Lockdown</title>
+<style>
+  html, body {
+    height: 100%;
+    margin: 0;
+    background: #140c08;
+    color: #f6e7c1;
+    overflow: hidden;
+    overscroll-behavior: none;
+    touch-action: none;
+  }
+  .game-shell {
+    position: fixed;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    background: #140c08;
+    touch-action: none;
+  }
+  canvas {
+    display: block;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+</style>
+</head>
+<body>
+<main class="game-shell">
+  <h1 class="sr-only">Laundromat Lockdown</h1>
+  <canvas id="game" width="540" height="960" aria-label="Laundromat Lockdown"></canvas>
+</main>
+<script>
+"use strict";
+var Laundromat = (() => {
+  var __defProp = Object.defineProperty;
+  var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
+  var __getOwnPropNames = Object.getOwnPropertyNames;
+  var __hasOwnProp = Object.prototype.hasOwnProperty;
+  var __defNormalProp = (obj, key, value) => key in obj ? __defProp(obj, key, { enumerable: true, configurable: true, writable: true, value }) : obj[key] = value;
+  var __export = (target, all) => {
+    for (var name in all)
+      __defProp(target, name, { get: all[name], enumerable: true });
+  };
+  var __copyProps = (to, from, except, desc) => {
+    if (from && typeof from === "object" || typeof from === "function") {
+      for (let key of __getOwnPropNames(from))
+        if (!__hasOwnProp.call(to, key) && key !== except)
+          __defProp(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc(from, key)) || desc.enumerable });
+    }
+    return to;
+  };
+  var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
+  var __publicField = (obj, key, value) => __defNormalProp(obj, typeof key !== "symbol" ? key + "" : key, value);
+
+  // src/game/laundromat.ts
+  var laundromat_exports = {};
+  __export(laundromat_exports, {
+    mountGame: () => mountGame,
+    showInterstitial: () => showInterstitial,
+    showRewarded: () => showRewarded
+  });
+  var W = 540;
+  var H = 960;
+  var HUD_H = 64;
+  var FOOT_Y = 318;
+  var ITEM_BASKET_Y = 264;
+  var COUNTER_Y = 312;
+  var WASHER_Y = 356;
+  var MACH_H = 140;
+  var DRYER_Y = 508;
+  var TABLE_Y = 662;
+  var TABLE_H = 170;
+  var SLOT_X = [108, 270, 432];
+  var FONT = '"Liberation Sans", "DejaVu Sans", sans-serif';
+  var DISPLAY = '"Liberation Serif", "DejaVu Serif", serif';
+  var SAVE_KEY = "laundromat-lockdown-v1";
+  var NAMES = [
+    "Donna",
+    "Gary",
+    "Linda",
+    "Steve",
+    "Pat",
+    "Rhonda",
+    "Chuck",
+    "Debbie",
+    "Wayne",
+    "Marsha",
+    "Gus",
+    "Peggy",
+    "Hank",
+    "Sherry",
+    "Rick",
+    "Barb",
+    "Lorraine",
+    "Doug",
+    "Connie",
+    "Earl"
+  ];
+  var THEMES = [
+    {
+      wallA: "#7a4b2c",
+      wallB: "#5c381f",
+      wallC: "#8d5a36",
+      tileA: "#e07a32",
+      tileB: "#6a3a20",
+      counter: "#4a2e1c",
+      counterTop: "#e2c49a",
+      neon: "#ff3b30",
+      neonCore: "#ffe6de"
+    },
+    {
+      wallA: "#c4a06a",
+      wallB: "#a8844f",
+      wallC: "#d8bc8a",
+      tileA: "#efb15a",
+      tileB: "#c47840",
+      counter: "#6a4424",
+      counterTop: "#f0d7ae",
+      neon: "#12b5a8",
+      neonCore: "#e7fff8"
+    },
+    {
+      wallA: "#3a2a24",
+      wallB: "#241814",
+      wallC: "#4e382e",
+      tileA: "#b85a28",
+      tileB: "#3a2418",
+      counter: "#1c1410",
+      counterTop: "#8a6244",
+      neon: "#ff4fd8",
+      neonCore: "#ffe6f6"
+    }
+  ];
+  var UPS = [
+    { key: "speed", name: "Faster Machines", blurb: "Faster wash and dry.", max: 4, costs: [36, 85, 150, 230] },
+    { key: "table", name: "Bigger Folding Table", blurb: "More slots, quicker folds.", max: 3, costs: [30, 75, 140] },
+    { key: "change", name: "Change Machine", blurb: "More quarters, less waiting.", max: 3, costs: [22, 65, 120] },
+    { key: "radio", name: "Lobby Radio", blurb: "Slows patience drain.", max: 3, costs: [16, 50, 110] }
+  ];
+  function clamp(n, a, b) {
+    return Math.max(a, Math.min(b, n));
+  }
+  function num(v, d) {
+    return typeof v === "number" && Number.isFinite(v) ? v : d;
+  }
+  function defaultSave() {
+    return {
+      v: 1,
+      coins: 0,
+      day: 1,
+      stars: Array(30).fill(0),
+      up: { speed: 0, table: 0, change: 0, radio: 0 },
+      bestRush: 0,
+      muted: false,
+      vol: 0.85,
+      music: 0.7,
+      lastAdDay: 0,
+      tutorialDone: false
+    };
+  }
+  function loadSave() {
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (!raw) return defaultSave();
+      const p = JSON.parse(raw);
+      if (!p || p.v !== 1) return defaultSave();
+      const d = defaultSave();
+      d.coins = Math.max(0, Math.floor(num(p.coins, 0)));
+      d.day = clamp(Math.floor(num(p.day, 1)), 1, 31);
+      d.stars = Array.from({ length: 30 }, (_, i) => clamp(Math.floor(num(p.stars?.[i], 0)), 0, 3));
+      d.up.speed = clamp(Math.floor(num(p.up?.speed, 0)), 0, 4);
+      d.up.table = clamp(Math.floor(num(p.up?.table, 0)), 0, 3);
+      d.up.change = clamp(Math.floor(num(p.up?.change, 0)), 0, 3);
+      d.up.radio = clamp(Math.floor(num(p.up?.radio, 0)), 0, 3);
+      d.bestRush = Math.max(0, Math.floor(num(p.bestRush, 0)));
+      d.muted = !!p.muted;
+      d.vol = clamp(num(p.vol, 0.85), 0, 1);
+      d.music = clamp(num(p.music, 0.7), 0, 1);
+      d.lastAdDay = Math.floor(num(p.lastAdDay, 0));
+      d.tutorialDone = !!p.tutorialDone;
+      return d;
+    } catch {
+      return defaultSave();
+    }
+  }
+  function showInterstitial() {
+    try {
+      const w = window;
+      const fn = w.showInterstitialAd || w.adSDK?.showInterstitial || w.sdk?.showInterstitial;
+      if (typeof fn === "function") fn();
+    } catch {
+    }
+  }
+  function showRewarded(callback) {
+    try {
+      const w = window;
+      const fn = w.showRewardedAd || w.adSDK?.showRewarded || w.sdk?.showRewarded;
+      if (typeof fn === "function") {
+        fn((ok) => {
+          if (ok === false) return;
+          try {
+            callback();
+          } catch {
+          }
+        });
+        return;
+      }
+    } catch {
+    }
+    try {
+      callback();
+    } catch {
+    }
+  }
+  var AudioBus = class {
+    constructor() {
+      __publicField(this, "ctx", null);
+      __publicField(this, "master", null);
+      __publicField(this, "musicGain", null);
+      __publicField(this, "neonGain", null);
+      __publicField(this, "humGain", null);
+      __publicField(this, "muted", false);
+      __publicField(this, "vol", 0.85);
+      __publicField(this, "musicVol", 0.7);
+      __publicField(this, "next", 0);
+      __publicField(this, "step", 0);
+      __publicField(this, "started", false);
+    }
+    unlock() {
+      try {
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          const ctx = new AC();
+          this.ctx = ctx;
+          const master = ctx.createGain();
+          master.gain.value = this.muted ? 0 : this.vol;
+          master.connect(ctx.destination);
+          this.master = master;
+          const music = ctx.createGain();
+          music.gain.value = 0.9;
+          music.connect(master);
+          this.musicGain = music;
+          this.startBed(ctx, master);
+        }
+        if (this.ctx.state === "suspended") void this.ctx.resume();
+        this.apply();
+      } catch {
+      }
+    }
+    startBed(ctx, master) {
+      const seconds = 1;
+      const buffer = ctx.createBuffer(1, ctx.sampleRate * seconds, ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+      const src = ctx.createBufferSource();
+      src.buffer = buffer;
+      src.loop = true;
+      const filter = ctx.createBiquadFilter();
+      filter.type = "bandpass";
+      filter.frequency.value = 2200;
+      filter.Q.value = 8;
+      const gain = ctx.createGain();
+      gain.gain.value = 0.012;
+      src.connect(filter);
+      filter.connect(gain);
+      gain.connect(master);
+      src.start();
+      this.neonGain = gain;
+      const osc = ctx.createOscillator();
+      osc.type = "sawtooth";
+      osc.frequency.value = 55;
+      const lp = ctx.createBiquadFilter();
+      lp.type = "lowpass";
+      lp.frequency.value = 160;
+      const hg = ctx.createGain();
+      hg.gain.value = 0;
+      osc.connect(lp);
+      lp.connect(hg);
+      hg.connect(master);
+      osc.start();
+      this.humGain = hg;
+      this.started = true;
+    }
+    apply() {
+      if (!this.ctx || !this.master) return;
+      const t = this.ctx.currentTime;
+      this.master.gain.setTargetAtTime(this.muted ? 0 : this.vol, t, 0.03);
+    }
+    suspend() {
+      if (this.ctx && this.ctx.state === "running") void this.ctx.suspend();
+    }
+    resume() {
+      if (this.ctx && this.ctx.state === "suspended") void this.ctx.resume();
+    }
+    close() {
+      const c = this.ctx;
+      this.ctx = null;
+      if (c && c.state !== "closed") c.close().catch(() => {
+      });
+    }
+    tick(machines, musicOn) {
+      if (!this.ctx || !this.started) return;
+      const t = this.ctx.currentTime;
+      if (this.humGain) {
+        const target = this.muted ? 0 : Math.min(0.02, machines * 6e-3);
+        this.humGain.gain.setTargetAtTime(target, t, 0.08);
+      }
+      if (!musicOn || this.muted || this.musicVol <= 0.01 || !this.musicGain) return;
+      if (this.next < t) this.next = t + 0.04;
+      let guard = 0;
+      while (this.next < t + 0.28 && guard++ < 6) {
+        this.noteAt(this.next);
+        this.next += 0.34;
+        this.step++;
+      }
+    }
+    noteAt(when) {
+      const bass = [110, 110, 130.81, 98, 110, 110, 146.83, 98][this.step % 8];
+      const mel = [329.63, 392, 440, 392, 349.23, 329.63, 293.66, 261.63][this.step % 8];
+      this.tone(when, bass, 0.3, "sine", 0.045 * this.musicVol, true);
+      if (this.step % 2 === 0) this.tone(when, mel, 0.26, "triangle", 0.028 * this.musicVol, true);
+    }
+    tone(when, freq, dur, type, gain, music) {
+      if (!this.ctx || !this.master || this.muted || gain <= 0) return;
+      const o = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      o.type = type;
+      o.frequency.setValueAtTime(freq, when);
+      g.gain.setValueAtTime(gain, when);
+      g.gain.exponentialRampToValueAtTime(1e-4, when + dur);
+      o.connect(g);
+      g.connect(music && this.musicGain ? this.musicGain : this.master);
+      o.start(when);
+      o.stop(when + dur + 0.02);
+    }
+    tap() {
+      this.blip(520, 0.05, "square", 0.03);
+    }
+    coin() {
+      this.blip(880, 0.07, "triangle", 0.05);
+      this.blip(1320, 0.09, "triangle", 0.04, 0.05);
+    }
+    bad() {
+      this.blip(140, 0.18, "sawtooth", 0.04);
+    }
+    chime() {
+      this.blip(523, 0.1, "triangle", 0.04);
+      this.blip(659, 0.12, "triangle", 0.04, 0.08);
+      this.blip(784, 0.16, "triangle", 0.035, 0.16);
+    }
+    clunk() {
+      this.blip(90, 0.12, "square", 0.05);
+    }
+    splash() {
+      this.noise(0.12, 900);
+    }
+    ready() {
+      this.blip(740, 0.08, "square", 0.03);
+    }
+    door() {
+      this.blip(660, 0.06, "sine", 0.03);
+      this.blip(880, 0.08, "sine", 0.025, 0.07);
+    }
+    tock() {
+      this.blip(980, 0.045, "square", 0.03);
+    }
+    kick() {
+      this.blip(180, 0.08, "square", 0.05);
+    }
+    blip(freq, dur, type, gain, delay = 0) {
+      if (!this.ctx) return;
+      this.tone(this.ctx.currentTime + delay, freq, dur, type, gain, false);
+    }
+    noise(dur, freq) {
+      if (!this.ctx || !this.master || this.muted) return;
+      const ctx = this.ctx;
+      const length = Math.floor(ctx.sampleRate * dur);
+      const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / length);
+      const src = ctx.createBufferSource();
+      src.buffer = buffer;
+      const filter = ctx.createBiquadFilter();
+      filter.type = "lowpass";
+      filter.frequency.value = freq;
+      const g = ctx.createGain();
+      g.gain.value = 0.08;
+      src.connect(filter);
+      filter.connect(g);
+      g.connect(this.master);
+      src.start();
+    }
+    dip() {
+      if (!this.ctx || !this.neonGain || this.muted) return;
+      const t = this.ctx.currentTime;
+      this.neonGain.gain.setValueAtTime(3e-3, t);
+      this.neonGain.gain.linearRampToValueAtTime(0.014, t + 0.09);
+    }
+  };
+  var Lockdown = class {
+    constructor(canvas, ctx) {
+      __publicField(this, "canvas");
+      __publicField(this, "ctx");
+      __publicField(this, "audio", new AudioBus());
+      __publicField(this, "save");
+      __publicField(this, "mode", "title");
+      __publicField(this, "backMode", "title");
+      __publicField(this, "dead", false);
+      __publicField(this, "raf", 0);
+      __publicField(this, "last", 0);
+      __publicField(this, "acc", 0);
+      __publicField(this, "time", 0);
+      __publicField(this, "reduced", false);
+      __publicField(this, "ro", null);
+      __publicField(this, "pointerId", null);
+      __publicField(this, "pressed", "");
+      __publicField(this, "px", 0);
+      __publicField(this, "py", 0);
+      __publicField(this, "dragId", 0);
+      __publicField(this, "hotspots", []);
+      __publicField(this, "nextId", 1);
+      __publicField(this, "loc", 0);
+      __publicField(this, "plan");
+      __publicField(this, "dayNum", 1);
+      __publicField(this, "rush", false);
+      __publicField(this, "elapsed", 0);
+      __publicField(this, "timeLeft", 0);
+      __publicField(this, "pendingBonus", 0);
+      __publicField(this, "earned", 0);
+      __publicField(this, "served", 0);
+      __publicField(this, "angry", 0);
+      __publicField(this, "quarters", 8);
+      __publicField(this, "changeCd", 0);
+      __publicField(this, "customers", []);
+      __publicField(this, "items", []);
+      __publicField(this, "washers", []);
+      __publicField(this, "dryers", []);
+      __publicField(this, "folds", []);
+      __publicField(this, "tableRect", { x: 14, y: TABLE_Y, w: 380, h: TABLE_H });
+      __publicField(this, "changeRect", { x: 410, y: TABLE_Y, w: 112, h: TABLE_H });
+      __publicField(this, "parts", []);
+      __publicField(this, "toasts", []);
+      __publicField(this, "shake", 0);
+      __publicField(this, "punch", 0);
+      __publicField(this, "flicker", 1);
+      __publicField(this, "flickerHold", 0);
+      __publicField(this, "flashChange", 0);
+      __publicField(this, "flashGentle", 0);
+      __publicField(this, "tutorialPhase", 0);
+      __publicField(this, "tutorialRespawn", 0);
+      __publicField(this, "committed", false);
+      __publicField(this, "doubled", false);
+      __publicField(this, "starsEarned", 0);
+      __publicField(this, "markTime", 0);
+      __publicField(this, "record", false);
+      __publicField(this, "howtoPage", 0);
+      __publicField(this, "confirmReset", false);
+      __publicField(this, "hiOk", /* @__PURE__ */ new Set());
+      __publicField(this, "hiPink", /* @__PURE__ */ new Set());
+      __publicField(this, "tableHot", false);
+      __publicField(this, "tableFull", false);
+      __publicField(this, "onDown", (e) => {
+        if (e.cancelable) e.preventDefault();
+        this.pointerDown(e);
+      });
+      __publicField(this, "onMove", (e) => {
+        if (e.cancelable && this.dragId) e.preventDefault();
+        this.pointerMove(e);
+      });
+      __publicField(this, "onUp", (e) => this.pointerUp(e));
+      __publicField(this, "onCancel", (e) => {
+        if (this.pointerId !== null && e.pointerId !== this.pointerId) return;
+        this.dragId = 0;
+        this.pressed = "";
+        this.pointerId = null;
+      });
+      __publicField(this, "onResize", () => this.fit());
+      __publicField(this, "onKey", (e) => this.key(e));
+      __publicField(this, "onVis", () => {
+        if (document.hidden) this.audio.suspend();
+        else this.audio.resume();
+      });
+      __publicField(this, "loop", (now) => {
+        if (this.dead) return;
+        let dt = (now - this.last) / 1e3;
+        this.last = now;
+        if (dt < 0) dt = 0;
+        if (dt > 0.1) dt = 0.1;
+        this.acc += dt;
+        let steps = 0;
+        while (this.acc >= 1 / 60 && steps < 5) {
+          this.update(1 / 60);
+          this.acc -= 1 / 60;
+          steps++;
+        }
+        this.audio.tick(this.runningCount(), this.wantMusic());
+        this.render();
+        this.raf = requestAnimationFrame(this.loop);
+      });
+      __publicField(this, "spawnTimer", 2);
+      this.canvas = canvas;
+      this.ctx = ctx;
+      this.save = loadSave();
+      this.audio.muted = this.save.muted;
+      this.audio.vol = this.save.vol;
+      this.audio.musicVol = this.save.music;
+      this.reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+      const d = this.save.day > 30 ? 30 : this.save.day;
+      this.plan = this.makePlan(d);
+      this.loc = this.save.day > 30 ? 2 : this.plan.loc;
+      this.buildMachines(this.plan.machines);
+      this.last = performance.now();
+      this.fit();
+      this.render();
+      this.bind();
+      this.raf = requestAnimationFrame(this.loop);
+    }
+    destroy() {
+      this.dead = true;
+      cancelAnimationFrame(this.raf);
+      this.canvas.removeEventListener("pointerdown", this.onDown);
+      this.canvas.removeEventListener("pointermove", this.onMove);
+      this.canvas.removeEventListener("pointerup", this.onUp);
+      this.canvas.removeEventListener("pointercancel", this.onCancel);
+      window.removeEventListener("resize", this.onResize);
+      window.removeEventListener("keydown", this.onKey);
+      document.removeEventListener("visibilitychange", this.onVis);
+      this.ro?.disconnect();
+      this.audio.close();
+      const w = window;
+      delete w.__laundry;
+    }
+    bind() {
+      this.canvas.addEventListener("pointerdown", this.onDown, { passive: false });
+      this.canvas.addEventListener("pointermove", this.onMove, { passive: false });
+      this.canvas.addEventListener("pointerup", this.onUp);
+      this.canvas.addEventListener("pointercancel", this.onCancel);
+      this.canvas.addEventListener("contextmenu", (e) => e.preventDefault());
+      window.addEventListener("resize", this.onResize);
+      window.addEventListener("keydown", this.onKey);
+      document.addEventListener("visibilitychange", this.onVis);
+      if (this.canvas.parentElement && typeof ResizeObserver !== "undefined") {
+        this.ro = new ResizeObserver(() => this.fit());
+        this.ro.observe(this.canvas.parentElement);
+      }
+    }
+    fit() {
+      const shell = this.canvas.parentElement;
+      const sw = shell?.clientWidth || window.innerWidth;
+      const sh = shell?.clientHeight || window.innerHeight;
+      const ratio = 9 / 16;
+      let cw = sh * ratio;
+      let ch = sh;
+      if (cw > sw) {
+        cw = sw;
+        ch = sw / ratio;
+      }
+      cw = Math.max(2, Math.floor(cw));
+      ch = Math.max(2, Math.floor(ch));
+      this.canvas.style.width = `${cw}px`;
+      this.canvas.style.height = `${ch}px`;
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const bw = Math.max(2, Math.round(cw * dpr));
+      const bh = Math.max(2, Math.round(ch * dpr));
+      if (this.canvas.width !== bw || this.canvas.height !== bh) {
+        this.canvas.width = bw;
+        this.canvas.height = bh;
+      }
+      this.ctx.setTransform(bw / W, 0, 0, bh / H, 0, 0);
+    }
+    persist() {
+      try {
+        localStorage.setItem(SAVE_KEY, JSON.stringify(this.save));
+      } catch {
+      }
+    }
+    radioMul() {
+      return 1 + this.save.up.radio * 0.2;
+    }
+    speedMul() {
+      return 1 - this.save.up.speed * 0.14;
+    }
+    foldMul() {
+      return 1 - this.save.up.table * 0.16;
+    }
+    slotCount() {
+      return 2 + this.save.up.table;
+    }
+    makePlan(day) {
+      const loc = day <= 10 ? 0 : day <= 20 ? 1 : 2;
+      const t = (day - 1) / 29;
+      let star1 = Math.round(26 + t * 90);
+      let star2 = Math.round(48 + t * 140);
+      let star3 = Math.round(74 + t * 200);
+      let patience = (34 - t * 12) * this.radioMul();
+      let spawn = 12.2 - t * 5.8;
+      let duration = Math.round(90 + t * 30);
+      let jam = 0.16 + t * 0.38;
+      let flood = 0.1 + t * 0.28;
+      let towel = loc === 1 ? 0.4 : 0.12 + t * 0.08;
+      let mixed = 0.3 + t * 0.4;
+      if (day === 1) {
+        star1 = 12;
+        star2 = 34;
+        star3 = 56;
+        patience = 46 * this.radioMul();
+        spawn = 14;
+        duration = 100;
+        jam = 0.12;
+        flood = 0.08;
+        towel = 0.15;
+        mixed = 0.55;
+      }
+      return {
+        loc,
+        machines: loc === 2 ? 4 : 3,
+        duration,
+        spawn,
+        patience,
+        jam,
+        flood,
+        delicate: 0.12 + t * 0.16,
+        towel,
+        mixed,
+        star1,
+        star2,
+        star3
+      };
+    }
+    nowPlan() {
+      if (!this.rush) return this.plan;
+      const t = this.elapsed;
+      return {
+        loc: t < 50 ? 0 : t < 110 ? 1 : 2,
+        machines: 3,
+        duration: 0,
+        spawn: Math.max(3.15, 9.2 - t * 0.032),
+        patience: Math.max(14, 32 - t * 0.05) * this.radioMul(),
+        jam: Math.min(0.72, 0.2 + t * 28e-4),
+        flood: Math.min(0.55, 0.1 + t * 2e-3),
+        delicate: Math.min(0.4, 0.15 + t * 1e-3),
+        towel: 0.22,
+        mixed: Math.min(0.8, 0.35 + t * 2e-3),
+        star1: 0,
+        star2: 0,
+        star3: 0
+      };
+    }
+    tutorialGate() {
+      return !this.rush && this.dayNum === 1 && !this.save.tutorialDone && this.tutorialPhase < 3;
+    }
+    update(dt) {
+      this.time += dt;
+      this.shake = Math.max(0, this.shake - dt * 2.4);
+      this.punch = Math.max(0, this.punch - dt * 2.6);
+      this.flashChange = Math.max(0, this.flashChange - dt);
+      this.flashGentle = Math.max(0, this.flashGentle - dt);
+      if (this.flickerHold > 0) {
+        this.flickerHold -= dt;
+      } else {
+        this.flicker = 0.9 + Math.sin(this.time * 8) * 0.06;
+        if (Math.random() < dt * 1.4) {
+          this.flickerHold = 0.05 + Math.random() * 0.08;
+          this.flicker = 0.45 + Math.random() * 0.2;
+          this.audio.dip();
+        }
+      }
+      for (let i = this.toasts.length - 1; i >= 0; i--) {
+        this.toasts[i].life -= dt;
+        if (this.toasts[i].life <= 0) this.toasts.splice(i, 1);
+      }
+      this.updateParts(dt);
+      if (this.mode === "play") this.sim(dt);
+      else if (this.mode === "title" || this.mode === "howto" || this.mode === "settings" || this.mode === "shop" || this.mode === "victory" || this.mode === "intro") {
+        this.ambient(dt);
+      }
+    }
+    ambient(dt) {
+      for (const m of [...this.washers, ...this.dryers]) {
+        m.spin += dt * (m.kind === "wash" ? 0.8 : 1);
+        if (!this.reduced && this.parts.length < 70 && Math.random() < dt * 1.6) {
+          this.puff(m.rect.x + m.rect.w * (0.35 + Math.random() * 0.3), m.rect.y + 64);
+        }
+      }
+    }
+    sim(dt) {
+      if (this.rush) {
+        this.elapsed += dt;
+        this.loc = this.elapsed < 50 ? 0 : this.elapsed < 110 ? 1 : 2;
+      }
+      if (this.changeCd > 0) this.changeCd = Math.max(0, this.changeCd - dt);
+      this.updateMachines(dt);
+      this.updateCustomers(dt);
+      if (this.mode !== "play") return;
+      this.updateFolds(dt);
+      this.syncItems(dt);
+      this.updateSpawn(dt);
+      if (this.save.up.radio > 0 && !this.reduced && Math.random() < dt * 1.4) {
+        this.note(this.changeRect.x + 70, TABLE_Y - 40);
+      }
+      if (this.rush) return;
+      const prev = Math.ceil(this.timeLeft);
+      this.timeLeft -= dt;
+      const nowC = Math.ceil(Math.max(0, this.timeLeft));
+      if (this.timeLeft < 10 && nowC < prev && this.timeLeft > 0) this.audio.tock();
+      if (this.timeLeft <= 0) {
+        this.timeLeft = 0;
+        this.dragId = 0;
+        this.finishDay();
+      }
+    }
+    updateMachines(dt) {
+      for (const m of [...this.washers, ...this.dryers]) {
+        if (m.state === "run") {
+          m.progress += dt / Math.max(0.45, m.dur);
+          if (!m.rolledJam && m.progress >= 0.36) {
+            m.rolledJam = true;
+            if (Math.random() < this.jamChance()) {
+              m.state = "jam";
+              this.toast("JAMMED \u2014 TAP TO KICK");
+              this.audio.clunk();
+              this.shake = Math.max(this.shake, 0.85);
+            }
+          }
+          if (m.state === "run" && m.kind === "wash" && !m.rolledFlood && m.progress >= 0.6) {
+            m.rolledFlood = true;
+            if (Math.random() < this.floodChance()) {
+              m.state = "flood";
+              m.floodTaps = 0;
+              m.floodNeed = this.floodTapsNeeded();
+              this.toast("FLOOD \u2014 TAP TO MOP");
+              this.audio.splash();
+              this.shake = Math.max(this.shake, 0.7);
+            }
+          }
+          if (m.state === "run" && m.progress >= 1) {
+            m.progress = 1;
+            m.state = "done";
+            this.audio.ready();
+          }
+        }
+        const spinning = m.state === "run" || m.state === "jam" || m.state === "flood";
+        m.spin += dt * (m.state === "run" ? m.kind === "wash" ? 7.2 : 9 : spinning ? 1.4 : m.state === "done" ? 0.45 : 0.2);
+        if (m.kind === "wash" && spinning && Math.random() < dt * (m.state === "flood" ? 16 : 9)) {
+          this.puff(m.rect.x + m.rect.w / 2 + (Math.random() - 0.5) * m.rect.w * 0.28, m.rect.y + 62);
+        }
+      }
+    }
+    jamChance() {
+      return this.tutorialGate() ? 0 : this.nowPlan().jam;
+    }
+    floodChance() {
+      return this.tutorialGate() ? 0 : this.nowPlan().flood;
+    }
+    floodTapsNeeded() {
+      if (this.rush) return 4 + Math.min(3, Math.floor(this.elapsed / 40));
+      return 4 + this.loc;
+    }
+    updateCustomers(dt) {
+      for (const c of this.customers) {
+        if (c.state === "leaving") {
+          c.leave += dt;
+          c.off += dt * 280;
+        } else {
+          c.patience -= dt / Math.max(8, c.maxP);
+          if (c.patience <= 0) {
+            c.patience = 0;
+            this.customerLeaves(c);
+          }
+        }
+      }
+      this.customers = this.customers.filter((c) => !(c.state === "leaving" && c.leave > 1.15));
+    }
+    updateFolds(dt) {
+      for (const s of this.folds) {
+        if (!s.itemId) continue;
+        const it = this.item(s.itemId);
+        if (!it) {
+          s.itemId = 0;
+          s.progress = 0;
+          continue;
+        }
+        const dur = Math.max(0.4, 1.65 * (it.kind === "towel" ? 1.4 : 1) * this.foldMul());
+        s.progress += dt / dur;
+        if (s.progress >= 1) {
+          s.progress = 0;
+          s.itemId = 0;
+          it.stage = "folded";
+          const paid = this.tryPay(it.customerId);
+          if (!paid) this.audio.tap();
+        }
+      }
+    }
+    updateSpawn(dt) {
+      if (this.tutorialGate()) {
+        if (this.tutorialRespawn > 0) {
+          this.tutorialRespawn -= dt;
+          if (this.tutorialRespawn <= 0) this.spawnScripted(this.tutorialPhase);
+        }
+        return;
+      }
+      this.spawnTimer -= dt;
+      if (this.spawnTimer <= 0) {
+        const ok = this.spawnRandom();
+        this.spawnTimer = ok ? this.nowPlan().spawn * (0.85 + Math.random() * 0.3) : 0.45;
+      }
+    }
+    syncItems(dt) {
+      const t = Math.min(1, dt * 14);
+      for (const it of this.items) {
+        it.squash = Math.max(0, it.squash - dt * 3.2);
+        if (it.id === this.dragId) continue;
+        const a = this.anchor(it);
+        it.x += (a.x - it.x) * t;
+        it.y += (a.y - it.y) * t;
+      }
+    }
+    finishDay() {
+      if (this.rush || this.mode !== "play") return;
+      this.dragId = 0;
+      if (this.earned >= this.plan.star1) {
+        this.starsEarned = this.earned >= this.plan.star3 ? 3 : this.earned >= this.plan.star2 ? 2 : 1;
+        this.commit();
+        this.mode = "results";
+        this.markTime = this.time;
+        this.audio.chime();
+        this.shake = Math.max(this.shake, 0.35);
+      } else {
+        this.mode = "fail";
+        this.markTime = this.time;
+        this.audio.bad();
+        this.shake = Math.max(this.shake, 0.55);
+      }
+    }
+    commit() {
+      if (this.committed || this.rush) return;
+      this.committed = true;
+      const idx = this.dayNum - 1;
+      if (idx >= 0 && idx < 30) this.save.stars[idx] = Math.max(this.save.stars[idx] ?? 0, this.starsEarned);
+      this.save.coins += this.earned;
+      if (this.dayNum === 1) this.save.tutorialDone = true;
+      this.save.day = Math.min(31, this.dayNum + 1);
+      this.persist();
+    }
+    endRush() {
+      if (this.mode !== "play" || !this.rush) return;
+      this.record = this.earned > this.save.bestRush;
+      if (this.earned > this.save.bestRush) this.save.bestRush = Math.floor(this.earned);
+      this.persist();
+      this.dragId = 0;
+      this.mode = "rushover";
+      this.markTime = this.time;
+      this.audio.bad();
+    }
+    maybeInterstitial() {
+      if (this.dayNum - this.save.lastAdDay >= 2) {
+        showInterstitial();
+        this.save.lastAdDay = this.dayNum;
+        this.persist();
+      }
+    }
+    buildMachines(n) {
+      this.washers = [];
+      this.dryers = [];
+      const colors = ["#d9892b", "#6e8b5a", "#c4552a", "#d8b44a"];
+      const wn = ["SUDZ", "BUBL", "SOAK", "RINSE"];
+      const dn = ["FLUFF", "PUFF", "TOAST", "WARM"];
+      for (let i = 0; i < n; i++) {
+        this.washers.push(this.blank("wash", i === 0, i === 0 ? "#2f6f93" : colors[i % colors.length], i === 0 ? "GENTLE" : wn[i]));
+        this.dryers.push(this.blank("dry", false, colors[(i + 1) % colors.length], dn[i]));
+      }
+      this.layout();
+    }
+    blank(kind, gentle, color, label) {
+      return {
+        id: this.nextId++,
+        kind,
+        gentle,
+        color,
+        label,
+        state: "idle",
+        items: [],
+        progress: 0,
+        dur: 6,
+        rolledJam: false,
+        rolledFlood: false,
+        floodTaps: 0,
+        floodNeed: 4,
+        spin: Math.random() * 5,
+        rect: { x: 0, y: 0, w: 20, h: 20 }
+      };
+    }
+    layout() {
+      const n = Math.max(1, this.washers.length);
+      const gap = n >= 4 ? 8 : 12;
+      const margin = 14;
+      const mw = (W - margin * 2 - gap * (n - 1)) / n;
+      this.washers.forEach((m, i) => {
+        m.rect = { x: margin + i * (mw + gap), y: WASHER_Y, w: mw, h: MACH_H };
+      });
+      this.dryers.forEach((m, i) => {
+        m.rect = { x: margin + i * (mw + gap), y: DRYER_Y, w: mw, h: MACH_H };
+      });
+      const cw = 116;
+      this.changeRect = { x: W - 14 - cw, y: TABLE_Y, w: cw, h: TABLE_H };
+      this.tableRect = { x: 14, y: TABLE_Y, w: W - 28 - cw - 10, h: TABLE_H };
+    }
+    beginDay(day, bonus) {
+      this.rush = false;
+      this.dayNum = day;
+      this.plan = this.makePlan(day);
+      this.loc = this.plan.loc;
+      this.pendingBonus = bonus;
+      this.earned = 0;
+      this.served = 0;
+      this.angry = 0;
+      this.elapsed = 0;
+      this.committed = false;
+      this.doubled = false;
+      this.starsEarned = 0;
+      this.customers = [];
+      this.items = [];
+      this.dragId = 0;
+      this.timeLeft = this.plan.duration + bonus;
+      this.tutorialPhase = 0;
+      this.tutorialRespawn = 0;
+      this.spawnTimer = 1;
+      this.toasts = [];
+      this.buildMachines(this.plan.machines);
+      this.folds = Array.from({ length: this.slotCount() }, () => ({ itemId: 0, progress: 0 }));
+      this.quarters = 8 + this.save.up.change * 2;
+      this.changeCd = 0;
+      this.mode = "intro";
+      this.backMode = "title";
+      this.confirmReset = false;
+    }
+    beginRush() {
+      this.rush = true;
+      this.dayNum = 0;
+      this.elapsed = 0;
+      this.earned = 0;
+      this.served = 0;
+      this.angry = 0;
+      this.record = false;
+      this.committed = false;
+      this.doubled = false;
+      this.pendingBonus = 0;
+      this.customers = [];
+      this.items = [];
+      this.dragId = 0;
+      this.loc = 0;
+      this.toasts = [];
+      this.tutorialPhase = 3;
+      this.buildMachines(3);
+      this.folds = Array.from({ length: this.slotCount() }, () => ({ itemId: 0, progress: 0 }));
+      this.quarters = 8 + this.save.up.change * 2;
+      this.changeCd = 0;
+      this.spawnTimer = 0.4;
+      this.mode = "intro";
+      this.backMode = "title";
+    }
+    startShift() {
+      this.mode = "play";
+      this.timeLeft = (this.rush ? 0 : this.plan.duration) + (this.rush ? 0 : this.pendingBonus);
+      this.quarters = 8 + this.save.up.change * 2;
+      this.changeCd = 0;
+      if (!this.rush && this.dayNum === 1 && !this.save.tutorialDone) {
+        this.tutorialPhase = 0;
+        this.spawnScripted(0);
+      } else {
+        this.spawnRandom();
+        this.spawnTimer = this.nowPlan().spawn;
+      }
+    }
+    takeSlot() {
+      const used = new Set(this.customers.map((c) => c.slot));
+      for (const s of [1, 0, 2]) if (!used.has(s)) return s;
+      return -1;
+    }
+    spawnScripted(phase) {
+      if (this.customers.some((c) => c.state === "waiting")) return;
+      if (phase <= 0) this.spawnCust(["white", "white"], "Donna");
+      else if (phase === 1) this.spawnCust(["white", "color"], "Gary");
+      else this.spawnCust(["delicate", "towel"], "Linda");
+    }
+    spawnRandom() {
+      const p = this.nowPlan();
+      let n = 2;
+      const late = this.rush ? Math.min(0.45, this.elapsed / 180) : this.dayNum / 40;
+      if (Math.random() < 0.35 + late) n++;
+      if ((this.loc === 2 || this.rush && this.elapsed > 80) && Math.random() < 0.3) n++;
+      n = Math.min(4, n);
+      const base = Math.random() < 0.5 ? "white" : "color";
+      const mixed = Math.random() < p.mixed;
+      const kinds = [];
+      for (let i = 0; i < n; i++) {
+        let k = base;
+        if (mixed && i === n - 1) k = base === "white" ? "color" : "white";
+        if (Math.random() < p.towel) k = "towel";
+        if (Math.random() < p.delicate) k = "delicate";
+        kinds.push(k);
+      }
+      return this.spawnCust(kinds);
+    }
+    spawnCust(kinds, forced) {
+      const slot = this.takeSlot();
+      if (slot < 0) return false;
+      const used = new Set(this.customers.map((c) => c.name));
+      const pool = NAMES.filter((n) => !used.has(n));
+      const name = forced || (pool.length ? pool : NAMES)[Math.floor(Math.random() * (pool.length || NAMES.length))];
+      const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+      const id = this.nextId++;
+      const cust = {
+        id,
+        name,
+        patience: 1,
+        maxP: Math.max(10, this.nowPlan().patience * (0.92 + Math.random() * 0.16)),
+        slot,
+        state: "waiting",
+        style: Math.floor(Math.random() * 6),
+        skin: pick(["#f1c6a6", "#e0ac84", "#c68642", "#8d5524", "#6b3e26"]),
+        shirt: pick(["#c4552a", "#b8860b", "#1e6b4a", "#2c3e50", "#a33b3b", "#d9892b"]),
+        pants: pick(["#3a2418", "#2c3e50", "#1a1a1a", "#6b3e26", "#4a3020"]),
+        hair: pick(["#2b1a10", "#6b3e26", "#c4a574", "#1a1a1a", "#a84820", "#efe2c4"]),
+        leave: 0,
+        off: 0,
+        seed: Math.random() * 10
+      };
+      const dyes = ["#c23b3b", "#2f6f4e", "#2a4e8a", "#d97706", "#6b3fa0", "#0f766e"];
+      for (const k of kinds) {
+        const it = {
+          id: this.nextId++,
+          kind: k,
+          customerId: id,
+          stage: "basket",
+          machineId: 0,
+          variant: Math.floor(Math.random() * 4),
+          color: k === "white" ? "#f7f4ee" : k === "delicate" ? "#f0c9b0" : pick(dyes),
+          pink: false,
+          x: 0,
+          y: 0,
+          squash: 0
+        };
+        const a = this.anchor(it, cust);
+        it.x = a.x;
+        it.y = a.y;
+        this.items.push(it);
+      }
+      this.customers.push(cust);
+      this.audio.door();
+      return true;
+    }
+    customerLeaves(c) {
+      if (c.state !== "waiting") return;
+      c.state = "leaving";
+      c.leave = 0;
+      this.angry += 1;
+      this.toast(`${c.name.toUpperCase()} WALKED OUT`);
+      this.audio.bad();
+      const ids = new Set(this.items.filter((i) => i.customerId === c.id).map((i) => i.id));
+      if (this.dragId && ids.has(this.dragId)) this.dragId = 0;
+      for (const m of [...this.washers, ...this.dryers]) {
+        m.items = m.items.filter((id) => !ids.has(id));
+        if (m.items.length === 0 && m.state !== "idle") this.resetMachine(m);
+      }
+      for (const s of this.folds) if (ids.has(s.itemId)) {
+        s.itemId = 0;
+        s.progress = 0;
+      }
+      this.items = this.items.filter((i) => !ids.has(i.id));
+      if (this.tutorialGate()) this.tutorialRespawn = 1.1;
+      if (this.rush && this.angry >= 3) this.endRush();
+    }
+    resetMachine(m) {
+      m.state = "idle";
+      m.progress = 0;
+      m.rolledJam = false;
+      m.rolledFlood = false;
+      m.floodTaps = 0;
+    }
+    tryPay(cid) {
+      const c = this.cust(cid);
+      if (!c || c.state !== "waiting") return false;
+      const mine = this.items.filter((i) => i.customerId === cid);
+      if (!mine.length || !mine.every((i) => i.stage === "folded")) return false;
+      const tip = this.computeTip(c, mine);
+      this.earned += tip;
+      this.served += 1;
+      this.punch = 1;
+      this.toast(`+${tip}  ${c.name.toUpperCase()}`);
+      this.audio.chime();
+      this.popCoins(this.tableRect.x + 80, this.tableRect.y + 36, Math.min(10, 3 + Math.floor(tip / 5)));
+      const ids = new Set(mine.map((i) => i.id));
+      this.items = this.items.filter((i) => !ids.has(i.id));
+      c.state = "leaving";
+      c.leave = 0;
+      if (!this.rush && this.dayNum === 1 && !this.save.tutorialDone && this.tutorialPhase < 3) {
+        this.tutorialPhase += 1;
+        if (this.tutorialPhase < 3) this.tutorialRespawn = 0.85;
+      }
+      return true;
+    }
+    computeTip(c, its) {
+      let tip = 3;
+      for (const it of its) tip += it.kind === "towel" ? 5 : it.kind === "delicate" ? 4 : 3;
+      tip += Math.round(Math.max(0, c.patience) * (5 + its.length * 2));
+      if (its.some((i) => i.pink)) tip = Math.max(1, Math.round(tip * 0.35));
+      return tip;
+    }
+    item(id) {
+      return this.items.find((i) => i.id === id) ?? null;
+    }
+    cust(id) {
+      return this.customers.find((c) => c.id === id) ?? null;
+    }
+    machineById(id) {
+      return this.washers.find((m) => m.id === id) || this.dryers.find((m) => m.id === id) || null;
+    }
+    machineItems(m) {
+      const out = [];
+      for (const id of m.items) {
+        const it = this.item(id);
+        if (it) out.push(it);
+      }
+      return out;
+    }
+    anchor(it, custOverride) {
+      if (it.stage === "basket") {
+        const c = custOverride || this.cust(it.customerId);
+        if (!c) return { x: it.x, y: it.y };
+        const all = this.items.filter((o) => o.customerId === c.id && o.stage === "basket");
+        const list = all.some((o) => o.id === it.id) ? all : [...all, it];
+        const i2 = Math.max(0, list.findIndex((o) => o.id === it.id));
+        return { x: SLOT_X[c.slot] - c.off + (i2 - (list.length - 1) / 2) * 30, y: ITEM_BASKET_Y };
+      }
+      if (it.stage === "washer" || it.stage === "dryer") {
+        const m = this.machineById(it.machineId);
+        if (!m) return { x: it.x, y: it.y };
+        const i2 = Math.max(0, m.items.indexOf(it.id));
+        const n = Math.max(1, m.items.length);
+        const spread = Math.min(22, (m.rect.w - 18) / n);
+        return { x: m.rect.x + m.rect.w / 2 + (i2 - (n - 1) / 2) * spread, y: m.rect.y + m.rect.h - 16 };
+      }
+      if (it.stage === "fold") {
+        const sIdx = this.folds.findIndex((f) => f.itemId === it.id);
+        const n = Math.max(1, this.folds.length);
+        const i2 = sIdx < 0 ? 0 : sIdx;
+        const gap = (this.tableRect.w - 24) / n;
+        return { x: this.tableRect.x + 12 + gap * i2 + gap / 2, y: this.tableRect.y + 86 };
+      }
+      const mates = this.items.filter((o) => o.customerId === it.customerId && o.stage === "folded");
+      const i = Math.max(0, mates.findIndex((o) => o.id === it.id));
+      return { x: this.tableRect.x + 42 + i % 4 * 16, y: this.tableRect.y + 46 - i % 3 * 5 };
+    }
+    recomputeDur(m) {
+      const its = this.machineItems(m);
+      const towels = its.filter((i) => i.kind === "towel").length;
+      const n = Math.max(1, its.length);
+      const speed = this.speedMul();
+      m.dur = m.kind === "wash" ? Math.max(1.5, (6.2 + towels * 3.4 + (n - 1) * 0.7) * speed * (m.gentle ? 1.08 : 1)) : Math.max(1.35, (5.1 + towels * 3 + (n - 1) * 0.55) * speed);
+    }
+    applyPink(m) {
+      const its = this.machineItems(m);
+      const hasW = its.some((i) => i.kind === "white");
+      const hasC = its.some((i) => i.kind === "color");
+      if (!hasW || !hasC) return false;
+      let fresh = false;
+      for (const i of its) if (!i.pink) {
+        i.pink = true;
+        fresh = true;
+      }
+      if (fresh) {
+        this.toast("PINK LOAD!");
+        this.audio.bad();
+        this.shake = Math.max(this.shake, 1);
+        const c = its[0] ? this.cust(its[0].customerId) : null;
+        if (c && c.state === "waiting") c.patience = Math.max(0, c.patience - 0.3);
+      }
+      return fresh;
+    }
+    wouldPink(m, it) {
+      const kinds = this.machineItems(m).map((i) => i.kind);
+      kinds.push(it.kind);
+      return kinds.includes("white") && kinds.includes("color");
+    }
+    pull(m, it) {
+      m.items = m.items.filter((id) => id !== it.id);
+      if (m.items.length === 0) this.resetMachine(m);
+    }
+    tryWasher(m, it) {
+      if (it.stage !== "basket") return;
+      if (it.kind === "delicate" && !m.gentle) {
+        this.toast("DELICATES USE THE BLUE WASHER");
+        this.audio.bad();
+        this.flashGentle = 1.3;
+        return;
+      }
+      if (m.state === "done") {
+        this.toast("UNLOAD THIS WASHER");
+        this.audio.bad();
+        return;
+      }
+      if (m.state === "jam" || m.state === "flood") {
+        this.toast("FIX THE MACHINE FIRST");
+        this.audio.bad();
+        return;
+      }
+      if (m.state === "run" && (m.progress >= 0.16 || m.items.length >= 4)) {
+        this.toast(m.items.length >= 4 ? "WASHER FULL" : "DOOR LOCKED");
+        this.audio.bad();
+        return;
+      }
+      if (m.items.length) {
+        const other = this.item(m.items[0]);
+        if (other && other.customerId !== it.customerId) {
+          this.toast("ONE ORDER PER WASHER");
+          this.audio.bad();
+          return;
+        }
+      }
+      if (m.state === "idle") {
+        if (this.quarters <= 0) {
+          this.toast("NEED QUARTERS");
+          this.audio.bad();
+          this.flashChange = 1.5;
+          return;
+        }
+        this.quarters -= 1;
+        m.state = "run";
+        m.progress = 0;
+        m.rolledJam = false;
+        m.rolledFlood = false;
+        m.floodTaps = 0;
+        m.floodNeed = this.floodTapsNeeded();
+      }
+      m.items.push(it.id);
+      it.stage = "washer";
+      it.machineId = m.id;
+      it.squash = 1;
+      this.recomputeDur(m);
+      const pinked = this.applyPink(m);
+      if (!pinked) this.audio.tap();
+    }
+    tryDryer(m, it) {
+      const src = this.machineById(it.machineId);
+      if (!src || src.state !== "done" || it.stage !== "washer") return;
+      if (m.state === "done") {
+        this.toast("UNLOAD THE DRYER");
+        this.audio.bad();
+        return;
+      }
+      if (m.state === "jam") {
+        this.toast("KICK THE JAM FIRST");
+        this.audio.bad();
+        return;
+      }
+      if (m.state === "run" && (m.progress >= 0.16 || m.items.length >= 4)) {
+        this.toast(m.items.length >= 4 ? "DRYER FULL" : "DOOR LOCKED");
+        this.audio.bad();
+        return;
+      }
+      if (m.items.length) {
+        const other = this.item(m.items[0]);
+        if (other && other.customerId !== it.customerId) {
+          this.toast("ONE ORDER PER DRYER");
+          this.audio.bad();
+          return;
+        }
+      }
+      if (m.state === "idle") {
+        if (this.quarters <= 0) {
+          this.toast("NEED QUARTERS");
+          this.audio.bad();
+          this.flashChange = 1.5;
+          return;
+        }
+        this.quarters -= 1;
+        m.state = "run";
+        m.progress = 0;
+        m.rolledJam = false;
+        m.rolledFlood = false;
+      }
+      this.pull(src, it);
+      m.items.push(it.id);
+      it.stage = "dryer";
+      it.machineId = m.id;
+      it.squash = 1;
+      this.recomputeDur(m);
+      this.audio.tap();
+    }
+    tryFold(it) {
+      const src = this.machineById(it.machineId);
+      if (!src || src.state !== "done" || it.stage !== "dryer") return;
+      const slot = this.folds.find((s) => s.itemId === 0);
+      if (!slot) {
+        this.toast("TABLE IS FULL");
+        this.audio.bad();
+        return;
+      }
+      this.pull(src, it);
+      slot.itemId = it.id;
+      slot.progress = 0;
+      it.stage = "fold";
+      it.squash = 1;
+      this.audio.tap();
+    }
+    kick(m) {
+      if (m.state !== "jam") return;
+      m.state = "run";
+      this.shake = Math.max(this.shake, 0.6);
+      this.audio.kick();
+      this.toast("KICKED");
+      for (let i = 0; i < 6; i++) this.spark(m.rect.x + m.rect.w / 2, m.rect.y + 60);
+    }
+    mop(m) {
+      if (m.state !== "flood") return;
+      m.floodTaps += 1;
+      this.audio.splash();
+      this.puff(m.rect.x + m.rect.w / 2, m.rect.y + m.rect.h - 8);
+      if (m.floodTaps >= m.floodNeed) {
+        m.state = "run";
+        this.toast("MOPPED");
+      }
+    }
+    doChange() {
+      if (this.mode !== "play") return;
+      if (this.changeCd > 0) {
+        this.toast("CHANGE MACHINE IS WARM");
+        this.audio.bad();
+        return;
+      }
+      const pack = 3 + this.save.up.change * 2;
+      this.quarters += pack;
+      this.changeCd = Math.max(3.2, 10 - this.save.up.change * 2);
+      this.audio.coin();
+      this.toast(`+${pack} QUARTERS`);
+      this.popCoins(this.changeRect.x + this.changeRect.w / 2, this.changeRect.y + 50, 5);
+    }
+    toast(text) {
+      this.toasts.unshift({ text, life: 2.15, max: 2.15 });
+      if (this.toasts.length > 3) this.toasts.pop();
+    }
+    puff(x, y) {
+      if (this.parts.length > (this.reduced ? 40 : 180)) return;
+      this.parts.push({
+        x,
+        y,
+        vx: (Math.random() - 0.5) * 18,
+        vy: -28 - Math.random() * 36,
+        life: 0.7 + Math.random() * 0.5,
+        max: 1.1,
+        kind: "bubble",
+        size: 2 + Math.random() * 4
+      });
+    }
+    popCoins(x, y, n) {
+      for (let i = 0; i < n; i++) {
+        if (this.parts.length > 200) return;
+        this.parts.push({
+          x,
+          y,
+          vx: (Math.random() - 0.5) * 160,
+          vy: -180 - Math.random() * 80,
+          life: 0.75,
+          max: 0.75,
+          kind: "coin",
+          size: 6 + Math.random() * 3
+        });
+      }
+    }
+    spark(x, y) {
+      this.parts.push({
+        x,
+        y,
+        vx: (Math.random() - 0.5) * 140,
+        vy: (Math.random() - 0.6) * 120,
+        life: 0.35,
+        max: 0.35,
+        kind: "spark",
+        size: 2
+      });
+    }
+    note(x, y) {
+      if (this.parts.length > 160) return;
+      this.parts.push({
+        x,
+        y,
+        vx: (Math.random() - 0.3) * 16,
+        vy: -22 - Math.random() * 14,
+        life: 0.9,
+        max: 0.9,
+        kind: "note",
+        size: 4
+      });
+    }
+    updateParts(dt) {
+      for (let i = this.parts.length - 1; i >= 0; i--) {
+        const p = this.parts[i];
+        p.life -= dt;
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        if (p.kind === "bubble") p.x += Math.sin(this.time * 5 + p.y) * 10 * dt;
+        if (p.kind === "coin" || p.kind === "spark") p.vy += 520 * dt;
+        if (p.life <= 0) this.parts.splice(i, 1);
+      }
+    }
+    runningCount() {
+      if (this.mode === "title" || this.mode === "intro") return 1;
+      if (this.mode !== "play") return 0;
+      return [...this.washers, ...this.dryers].filter((m) => m.state === "run" || m.state === "jam" || m.state === "flood").length;
+    }
+    wantMusic() {
+      const menu = this.mode === "title" || this.mode === "howto" || this.mode === "settings" || this.mode === "shop" || this.mode === "victory" || this.mode === "intro" || this.mode === "results" || this.mode === "rushover";
+      const radio = this.save.up.radio > 0 && (this.mode === "play" || this.mode === "pause");
+      return menu || radio;
+    }
+    pos(e) {
+      const r = this.canvas.getBoundingClientRect();
+      return { x: (e.clientX - r.left) / Math.max(1, r.width) * W, y: (e.clientY - r.top) / Math.max(1, r.height) * H };
+    }
+    hotAt(x, y) {
+      for (let i = this.hotspots.length - 1; i >= 0; i--) {
+        const h = this.hotspots[i];
+        if (x >= h.x && y >= h.y && x <= h.x + h.w && y <= h.y + h.h) return h;
+      }
+      return null;
+    }
+    inRect(r, x, y) {
+      return x >= r.x && y >= r.y && x <= r.x + r.w && y <= r.y + r.h;
+    }
+    hitMachine(list, x, y) {
+      for (let i = list.length - 1; i >= 0; i--) if (this.inRect(list[i].rect, x, y)) return list[i];
+      return null;
+    }
+    pickable(it) {
+      if (it.stage === "basket") return true;
+      if (it.stage === "washer" || it.stage === "dryer") {
+        const m = this.machineById(it.machineId);
+        return !!m && m.state === "done";
+      }
+      return false;
+    }
+    pickItem(x, y) {
+      for (let i = this.items.length - 1; i >= 0; i--) {
+        const it = this.items[i];
+        if (!this.pickable(it)) continue;
+        const dx = it.x - x;
+        const dy = it.y - y;
+        if (dx * dx + dy * dy < 36 * 36) return it;
+      }
+      return null;
+    }
+    pointerDown(e) {
+      this.audio.unlock();
+      if (this.pointerId !== null && this.pointerId !== e.pointerId) return;
+      this.pointerId = e.pointerId;
+      try {
+        this.canvas.setPointerCapture(e.pointerId);
+      } catch {
+      }
+      const p = this.pos(e);
+      this.px = p.x;
+      this.py = p.y;
+      if (this.confirmReset) {
+        const h2 = this.hotAt(p.x, p.y);
+        this.pressed = h2 && (h2.id === "reset-yes" || h2.id === "reset-no") ? h2.id : "";
+        return;
+      }
+      const h = this.hotAt(p.x, p.y);
+      if (h) {
+        this.pressed = h.id;
+        return;
+      }
+      if (this.mode !== "play") return;
+      const it = this.pickItem(p.x, p.y);
+      if (it) {
+        this.dragId = it.id;
+        it.x = p.x;
+        it.y = p.y - 30;
+        this.audio.tap();
+        return;
+      }
+      if (this.inRect(this.changeRect, p.x, p.y)) {
+        this.doChange();
+        return;
+      }
+      const m = this.hitMachine([...this.washers, ...this.dryers], p.x, p.y);
+      if (!m) return;
+      if (m.state === "jam") this.kick(m);
+      else if (m.state === "flood") this.mop(m);
+    }
+    pointerMove(e) {
+      if (this.pointerId !== null && e.pointerId !== this.pointerId) return;
+      const p = this.pos(e);
+      this.px = p.x;
+      this.py = p.y;
+      if (!this.dragId) return;
+      const it = this.item(this.dragId);
+      if (!it) return;
+      it.x = p.x;
+      it.y = p.y - 30;
+    }
+    pointerUp(e) {
+      if (this.pointerId !== null && e.pointerId !== this.pointerId) return;
+      const p = this.pos(e);
+      if (this.dragId) {
+        this.release(p.x, p.y);
+        this.dragId = 0;
+      } else if (this.pressed) {
+        const h = this.hotAt(p.x, p.y);
+        if (h && h.id === this.pressed) this.activate(this.pressed);
+      }
+      this.pressed = "";
+      this.pointerId = null;
+    }
+    release(x, y) {
+      const it = this.item(this.dragId);
+      if (!it) return;
+      if (it.stage === "basket") {
+        const w = this.hitMachine(this.washers, x, y);
+        if (w) {
+          this.tryWasher(w, it);
+          return;
+        }
+        if (this.hitMachine(this.dryers, x, y) || this.inRect(this.tableRect, x, y)) {
+          this.toast("WASH IT FIRST");
+          this.audio.bad();
+        }
+        return;
+      }
+      if (it.stage === "washer") {
+        const d = this.hitMachine(this.dryers, x, y);
+        if (d) {
+          this.tryDryer(d, it);
+          return;
+        }
+        if (this.hitMachine(this.washers, x, y) || this.inRect(this.tableRect, x, y)) {
+          this.toast("DRY IT NEXT");
+          this.audio.bad();
+        }
+        return;
+      }
+      if (it.stage === "dryer") {
+        if (this.inRect(this.tableRect, x, y)) {
+          this.tryFold(it);
+          return;
+        }
+        if (this.hitMachine(this.washers, x, y) || this.hitMachine(this.dryers, x, y)) {
+          this.toast("ONTO THE FOLDING TABLE");
+          this.audio.bad();
+        }
+      }
+    }
+    key(e) {
+      if (e.key === "Escape") {
+        if (this.confirmReset) {
+          this.confirmReset = false;
+          return;
+        }
+        if (this.mode === "play") {
+          this.dragId = 0;
+          this.mode = "pause";
+          this.backMode = "pause";
+        } else if (this.mode === "pause") this.mode = "play";
+        else if (this.mode === "howto" || this.mode === "settings") this.mode = this.backMode === "pause" ? "pause" : "title";
+      } else if (e.key === "m" || e.key === "M") this.toggleMute();
+    }
+    toggleMute() {
+      this.audio.unlock();
+      this.save.muted = !this.save.muted;
+      this.audio.muted = this.save.muted;
+      this.audio.apply();
+      this.persist();
+    }
+    bumpVol(key, d) {
+      this.audio.unlock();
+      this.save[key] = clamp(Math.round((this.save[key] + d) * 10) / 10, 0, 1);
+      this.audio.vol = this.save.vol;
+      this.audio.musicVol = this.save.music;
+      this.audio.apply();
+      this.persist();
+      this.audio.tap();
+    }
+    buy(key) {
+      const def = UPS.find((u) => u.key === key);
+      if (!def) return;
+      const level = this.save.up[key];
+      if (level >= def.max) return;
+      const cost = def.costs[level];
+      if (this.save.coins < cost) {
+        this.toast("NOT ENOUGH COINS");
+        this.audio.bad();
+        return;
+      }
+      this.save.coins -= cost;
+      this.save.up[key] += 1;
+      this.persist();
+      this.audio.coin();
+      this.punch = 1;
+      this.popCoins(W / 2, 420, 8);
+    }
+    activate(id) {
+      this.audio.unlock();
+      if (id !== "hud-mute" && id !== "mute") this.audio.tap();
+      switch (id) {
+        case "play":
+          if (this.save.day <= 30) this.beginDay(this.save.day, 0);
+          break;
+        case "rush":
+        case "victory-rush":
+        case "rush-retry":
+          this.beginRush();
+          break;
+        case "howto":
+          this.backMode = this.mode === "pause" ? "pause" : "title";
+          this.howtoPage = 0;
+          this.mode = "howto";
+          break;
+        case "settings":
+          this.backMode = this.mode === "pause" ? "pause" : "title";
+          this.mode = "settings";
+          this.confirmReset = false;
+          break;
+        case "back":
+          this.confirmReset = false;
+          this.mode = this.backMode === "pause" ? "pause" : "title";
+          break;
+        case "resume":
+          this.mode = "play";
+          break;
+        case "quit":
+        case "to-title":
+        case "victory-title":
+          this.dragId = 0;
+          this.customers = [];
+          this.items = [];
+          this.rush = false;
+          this.confirmReset = false;
+          this.mode = "title";
+          this.backMode = "title";
+          {
+            const d = this.save.day > 30 ? 30 : this.save.day;
+            this.plan = this.makePlan(d);
+            this.loc = this.save.day > 30 ? 2 : this.plan.loc;
+            this.buildMachines(this.plan.machines);
+          }
+          break;
+        case "pause":
+          if (this.mode === "play") {
+            this.dragId = 0;
+            this.mode = "pause";
+            this.backMode = "pause";
+          }
+          break;
+        case "hud-mute":
+        case "mute":
+          this.toggleMute();
+          break;
+        case "start-shift":
+          this.startShift();
+          break;
+        case "double":
+          if (!this.doubled && !this.rush) {
+            showRewarded(() => {
+              if (this.doubled) return;
+              this.doubled = true;
+              this.save.coins += this.earned;
+              this.persist();
+              this.punch = 1;
+              this.audio.coin();
+              this.popCoins(W / 2, 460, 14);
+            });
+          }
+          break;
+        case "continue":
+          this.maybeInterstitial();
+          this.mode = "shop";
+          break;
+        case "next-day":
+          if (this.save.day > 30) this.mode = "victory";
+          else this.beginDay(this.save.day, 0);
+          break;
+        case "retry":
+          this.beginDay(this.dayNum, 0);
+          break;
+        case "retry-bonus":
+          showRewarded(() => this.beginDay(this.dayNum, 20));
+          break;
+        case "sfx-minus":
+          this.bumpVol("vol", -0.1);
+          break;
+        case "sfx-plus":
+          this.bumpVol("vol", 0.1);
+          break;
+        case "mus-minus":
+          this.bumpVol("music", -0.1);
+          break;
+        case "mus-plus":
+          this.bumpVol("music", 0.1);
+          break;
+        case "reset":
+          this.confirmReset = true;
+          break;
+        case "reset-yes":
+          this.confirmReset = false;
+          this.save = defaultSave();
+          this.persist();
+          this.audio.muted = false;
+          this.audio.vol = this.save.vol;
+          this.audio.musicVol = this.save.music;
+          this.audio.apply();
+          this.plan = this.makePlan(1);
+          this.loc = 0;
+          this.rush = false;
+          this.customers = [];
+          this.items = [];
+          this.buildMachines(3);
+          this.mode = "title";
+          this.backMode = "title";
+          break;
+        case "reset-no":
+          this.confirmReset = false;
+          break;
+        case "howto-next":
+          this.howtoPage = Math.min(1, this.howtoPage + 1);
+          break;
+        case "howto-prev":
+          this.howtoPage = Math.max(0, this.howtoPage - 1);
+          break;
+        default:
+          if (id.startsWith("buy-")) this.buy(id.slice(4));
+      }
+    }
+    fmt(sec) {
+      const s = Math.max(0, Math.ceil(sec));
+      return `${Math.floor(s / 60)}:${(s % 60).toString().padStart(2, "0")}`;
+    }
+    render() {
+      this.hotspots.length = 0;
+      this.fit();
+      this.computeHi();
+      const ctx = this.ctx;
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, 0, W, H);
+      ctx.clip();
+      this.drawWorld();
+      this.drawItems(false);
+      this.drawParts();
+      this.drawItems(true);
+      if (this.mode === "play") {
+        this.drawHUD();
+        this.drawBanner();
+        this.drawArrows();
+        this.drawToasts();
+      }
+      this.drawMode();
+      if (this.confirmReset) this.drawConfirm();
+      ctx.restore();
+      window.__laundry = () => ({
+        mode: this.mode,
+        day: this.dayNum,
+        rush: this.rush,
+        earned: this.earned,
+        quarters: this.quarters,
+        timeLeft: this.timeLeft,
+        coins: this.save.coins,
+        items: this.items.map((i) => ({ id: i.id, kind: i.kind, stage: i.stage, pink: i.pink, x: Math.round(i.x), y: Math.round(i.y) }))
+      });
+    }
+    computeHi() {
+      this.hiOk.clear();
+      this.hiPink.clear();
+      this.tableHot = false;
+      this.tableFull = this.folds.length > 0 && this.folds.every((f) => f.itemId !== 0);
+      if (this.mode !== "play" || !this.dragId) return;
+      const it = this.item(this.dragId);
+      if (!it) return;
+      if (it.stage === "basket") {
+        for (const m of this.washers) {
+          if (it.kind === "delicate" && !m.gentle) continue;
+          if (m.state === "jam" || m.state === "flood" || m.state === "done") continue;
+          if (m.state === "run" && (m.progress >= 0.16 || m.items.length >= 4)) continue;
+          if (m.items.length) {
+            const o = this.item(m.items[0]);
+            if (o && o.customerId !== it.customerId) continue;
+          }
+          if (this.wouldPink(m, it)) this.hiPink.add(m.id);
+          else this.hiOk.add(m.id);
+        }
+      } else if (it.stage === "washer") {
+        const src = this.machineById(it.machineId);
+        if (!src || src.state !== "done") return;
+        for (const m of this.dryers) {
+          if (m.state === "idle") this.hiOk.add(m.id);
+          else if (m.state === "run" && m.progress < 0.16 && m.items.length < 4 && this.item(m.items[0])?.customerId === it.customerId) this.hiOk.add(m.id);
+        }
+      } else if (it.stage === "dryer") {
+        const src = this.machineById(it.machineId);
+        if (src && src.state === "done") this.tableHot = true;
+      }
+    }
+    drawWorld() {
+      const ctx = this.ctx;
+      const theme = THEMES[this.loc] ?? THEMES[0];
+      ctx.save();
+      if (this.shake > 0.02 && !this.reduced && this.mode === "play") {
+        ctx.translate((Math.random() - 0.5) * this.shake * 10, (Math.random() - 0.5) * this.shake * 6);
+      }
+      this.drawWall(theme);
+      this.drawFloor(theme);
+      this.drawSign(theme);
+      if (this.mode === "title") this.drawWordmark();
+      this.drawCustomers();
+      this.drawCounter(theme);
+      for (const m of this.washers) this.drawMachine(m);
+      for (const m of this.dryers) this.drawMachine(m);
+      this.drawTable();
+      this.drawChange();
+      this.drawRadio();
+      const vg = ctx.createRadialGradient(W / 2, H * 0.45, H * 0.2, W / 2, H * 0.5, H * 0.72);
+      vg.addColorStop(0, "rgba(0,0,0,0)");
+      vg.addColorStop(1, "rgba(0,0,0,0.28)");
+      ctx.fillStyle = vg;
+      ctx.fillRect(0, 0, W, H);
+      ctx.restore();
+    }
+    drawWall(theme) {
+      const ctx = this.ctx;
+      const y1 = COUNTER_Y + 6;
+      const n = 12;
+      for (let i = 0; i < n; i++) {
+        ctx.fillStyle = i % 5 === 0 ? theme.wallC : i % 2 ? theme.wallA : theme.wallB;
+        ctx.fillRect(i * W / n, 0, W / n + 1, y1);
+        ctx.fillStyle = "rgba(0,0,0,0.08)";
+        ctx.fillRect(i * W / n + 8, 0, 3, y1);
+      }
+      const knots = [[48, 200, 8], [200, 250, 5], [470, 190, 7], [320, 160, 4], [150, 120, 5]];
+      for (const [x, y, r] of knots) {
+        if (y > y1 - 10) continue;
+        ctx.fillStyle = "rgba(40,18,8,0.28)";
+        ctx.beginPath();
+        ctx.ellipse(x, y, r, r * 0.75, 0.4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.fillStyle = "#3a2418";
+      ctx.fillRect(0, COUNTER_Y - 6, W, 8);
+    }
+    drawFloor(theme) {
+      const y0 = COUNTER_Y + 30;
+      const cols = 8;
+      const rows = 9;
+      const tw = W / cols;
+      const th = (H - y0) / rows;
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          this.ctx.fillStyle = (r + c) % 2 === 0 ? theme.tileA : theme.tileB;
+          this.ctx.fillRect(c * tw, y0 + r * th, tw + 0.6, th + 0.6);
+        }
+      }
+    }
+    drawSign(theme) {
+      const y = 66;
+      const h = this.loc === 2 ? 66 : 50;
+      const w = 176;
+      const x = (W - w) / 2;
+      this.fillRound(x, y, w, h, 12, "#160806");
+      const ctx = this.ctx;
+      ctx.save();
+      ctx.globalAlpha = Math.max(0.42, Math.min(1, this.flicker));
+      if (!this.reduced) {
+        ctx.shadowColor = theme.neon;
+        ctx.shadowBlur = 8;
+      }
+      this.text("OPEN", W / 2, this.loc === 2 ? y + 26 : y + h / 2 + 1, 34, theme.neonCore, "center", true);
+      ctx.shadowBlur = 0;
+      if (this.loc === 2) this.text("24 HRS", W / 2, y + 52, 13, "#9ad7ff");
+      ctx.strokeStyle = theme.neon;
+      ctx.lineWidth = 2;
+      this.pathRound(ctx, x + 7, y + 6, w - 14, h - 12, 8);
+      ctx.stroke();
+      ctx.restore();
+    }
+    drawWordmark() {
+      this.fillRound(70, 158, W - 140, 104, 14, "#2a160e");
+      const ctx = this.ctx;
+      ctx.strokeStyle = "#e2c49a";
+      ctx.lineWidth = 2;
+      this.pathRound(ctx, 70, 158, W - 140, 104, 14);
+      ctx.stroke();
+      this.text("LAUNDROMAT", W / 2, 190, 36, "#f6e0b8", "center", true);
+      this.text("LOCKDOWN", W / 2, 232, 40, "#ffb15a", "center", true);
+    }
+    drawCustomers() {
+      if (this.mode === "title" || this.mode === "howto" || this.mode === "settings" || this.mode === "shop" || this.mode === "victory") return;
+      for (const c of this.customers) this.drawCustomer(c);
+    }
+    drawCustomer(c) {
+      const ctx = this.ctx;
+      const bob = Math.sin(this.time * 2.1 + c.seed) * 1.3;
+      const x = SLOT_X[c.slot] - (c.state === "leaving" ? c.off : 0);
+      ctx.save();
+      ctx.translate(x, bob);
+      if (c.state === "leaving") ctx.globalAlpha = Math.max(0, 1 - c.leave / 1.05);
+      ctx.fillStyle = "rgba(0,0,0,0.22)";
+      ctx.beginPath();
+      ctx.ellipse(0, FOOT_Y - 2, 24, 5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = c.pants;
+      this.pathRound(ctx, -16, FOOT_Y - 40, 14, 38, 6);
+      ctx.fill();
+      this.pathRound(ctx, 3, FOOT_Y - 40, 14, 38, 6);
+      ctx.fill();
+      ctx.fillStyle = "#24160f";
+      ctx.fillRect(-18, FOOT_Y - 8, 18, 7);
+      ctx.fillRect(2, FOOT_Y - 8, 18, 7);
+      ctx.fillStyle = c.shirt;
+      this.pathRound(ctx, -18, FOOT_Y - 80, 36, 46, 10);
+      ctx.fill();
+      ctx.fillStyle = "rgba(255,255,255,0.22)";
+      ctx.fillRect(-18, FOOT_Y - 62, 36, 5);
+      ctx.fillStyle = c.skin;
+      this.pathRound(ctx, -26, FOOT_Y - 74, 10, 26, 4);
+      ctx.fill();
+      this.pathRound(ctx, 16, FOOT_Y - 74, 10, 26, 4);
+      ctx.fill();
+      ctx.fillStyle = "#8a5a32";
+      this.pathRound(ctx, -22, FOOT_Y - 58, 44, 16, 4);
+      ctx.fill();
+      ctx.strokeStyle = "#5a3a20";
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+      this.drawHair(c, true);
+      ctx.beginPath();
+      ctx.arc(0, FOOT_Y - 96, 16, 0, Math.PI * 2);
+      ctx.fillStyle = c.skin;
+      ctx.fill();
+      this.drawHair(c, false);
+      ctx.fillStyle = "#2a1a12";
+      ctx.beginPath();
+      ctx.arc(-5, FOOT_Y - 98, 1.5, 0, Math.PI * 2);
+      ctx.arc(5, FOOT_Y - 98, 1.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      if (c.patience > 0.55) ctx.arc(0, FOOT_Y - 92, 4, 0.15 * Math.PI, 0.85 * Math.PI);
+      else if (c.patience > 0.28) {
+        ctx.moveTo(-4, FOOT_Y - 90);
+        ctx.lineTo(4, FOOT_Y - 90);
+      } else ctx.arc(0, FOOT_Y - 86, 4, 1.15 * Math.PI, 1.85 * Math.PI);
+      ctx.strokeStyle = "#2a1a12";
+      ctx.lineWidth = 1.3;
+      ctx.stroke();
+      if (c.state === "waiting") {
+        const bw = 48;
+        const by = FOOT_Y - 134;
+        this.fillRound(-bw / 2, by, bw, 7, 3, "rgba(0,0,0,0.45)");
+        const col = c.patience > 0.5 ? "#d7e38a" : c.patience > 0.25 ? "#e6b325" : "#e23d3d";
+        this.fillRound(-bw / 2, by, Math.max(2, bw * c.patience), 7, 3, col);
+        this.text(c.name.toUpperCase(), 0, FOOT_Y - 150, 12, "#f6e7c1");
+      }
+      ctx.restore();
+    }
+    drawHair(c, behind) {
+      const ctx = this.ctx;
+      const y = FOOT_Y - 96;
+      ctx.fillStyle = c.hair;
+      if (c.style === 0 && behind) {
+        ctx.beginPath();
+        ctx.arc(0, y - 2, 22, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (c.style === 1 && behind) {
+        ctx.beginPath();
+        ctx.ellipse(0, y - 6, 24, 16, 0, Math.PI, 0);
+        ctx.fill();
+      } else if (c.style === 2 && !behind) {
+        ctx.fillRect(-16, y - 8, 6, 28);
+        ctx.fillRect(10, y - 8, 6, 28);
+      } else if (c.style === 3 && !behind) {
+        this.fillRound(-18, y - 22, 36, 14, 6, c.hair);
+        ctx.fillStyle = c.shirt;
+        ctx.fillRect(-4, y - 26, 8, 6);
+      } else if (c.style === 4 && behind) {
+        ctx.beginPath();
+        ctx.ellipse(0, y - 14, 18, 20, 0, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (c.style === 5 && !behind) {
+        ctx.fillRect(-16, y - 4, 5, 10);
+        ctx.fillRect(11, y - 4, 5, 10);
+      }
+    }
+    drawCounter(theme) {
+      this.ctx.fillStyle = theme.counterTop;
+      this.ctx.fillRect(0, COUNTER_Y, W, 8);
+      this.ctx.fillStyle = theme.counter;
+      this.ctx.fillRect(0, COUNTER_Y + 8, W, 28);
+      if (this.mode === "play") {
+        const y = COUNTER_Y + 22;
+        this.coinIcon(26, y, 8);
+        const scale = 1 + this.punch * 0.18;
+        this.ctx.save();
+        this.ctx.translate(42, y);
+        this.ctx.scale(scale, scale);
+        this.text(String(this.earned), 0, 0, 16, "#f6e7c1", "left");
+        this.ctx.restore();
+        if (this.rush) {
+          this.text(`OUT ${this.angry}/3`, 250, y, 14, this.angry > 0 ? "#ffb0a4" : "#f6e7c1", "left");
+        } else {
+          this.drawGoalBar(150, y - 5, 250, 10);
+        }
+        this.text(`Q ${this.quarters}`, W - 18, y, 15, this.quarters > 0 ? "#f6e7c1" : "#ff8b78", "right");
+      } else if (this.mode === "title" || this.mode === "intro") {
+        this.text("WHITES  \u2260  COLORS     \xB7     DELICATES IN BLUE", W / 2, COUNTER_Y + 22, 13, "#f0d7b0");
+      }
+    }
+    drawGoalBar(x, y, w, h) {
+      this.fillRound(x, y, w, h, 4, "rgba(0,0,0,0.35)");
+      const max = Math.max(1, this.plan.star3);
+      this.fillRound(x, y, Math.max(0, Math.min(w, this.earned / max * w)), h, 4, "#e6b325");
+      for (const s of [this.plan.star1, this.plan.star2, this.plan.star3]) {
+        const tx = x + s / max * w;
+        this.ctx.fillStyle = "#f6e7c1";
+        this.ctx.fillRect(tx, y - 2, 2, h + 4);
+      }
+    }
+    drawMachine(m) {
+      const { x, y, w, h } = m.rect;
+      const ctx = this.ctx;
+      ctx.save();
+      if ((m.state === "jam" || m.state === "flood") && !this.reduced) ctx.translate(Math.sin(this.time * 36 + m.id) * 2.2, 0);
+      this.fillRound(x, y, w, h, 12, m.color);
+      ctx.strokeStyle = "rgba(0,0,0,0.35)";
+      ctx.lineWidth = 2;
+      this.pathRound(ctx, x, y, w, h, 12);
+      ctx.stroke();
+      this.fillRound(x + 6, y + 6, w - 12, 20, 5, "rgba(0,0,0,0.28)");
+      ctx.fillStyle = "#111";
+      ctx.fillRect(x + w - 16, y + 10, 7, 11);
+      this.text(m.label, x + w / 2 - 4, y + 16, Math.min(13, Math.max(9, w / 10)), "#f6e7c1");
+      const cx = x + w / 2;
+      const cy = y + 68;
+      const rad = Math.min(32, w * 0.3);
+      ctx.beginPath();
+      ctx.arc(cx, cy, rad + 5, 0, Math.PI * 2);
+      ctx.fillStyle = m.gentle ? "#d5ecf8" : "#d5dbe2";
+      ctx.fill();
+      if (m.gentle) {
+        ctx.strokeStyle = "#9ad7ff";
+        ctx.lineWidth = 3;
+        ctx.stroke();
+      }
+      ctx.beginPath();
+      ctx.arc(cx, cy, rad, 0, Math.PI * 2);
+      ctx.fillStyle = "#1b242c";
+      ctx.fill();
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, rad - 1, 0, Math.PI * 2);
+      ctx.clip();
+      ctx.translate(cx, cy);
+      ctx.rotate(m.spin);
+      for (let i = 0; i < 6; i++) {
+        ctx.rotate(Math.PI / 6);
+        ctx.fillStyle = i % 2 ? "rgba(255,255,255,0.07)" : "rgba(0,0,0,0.2)";
+        ctx.fillRect(-rad, -5, rad * 2, 10);
+      }
+      ctx.restore();
+      if (m.state !== "idle") {
+        ctx.beginPath();
+        ctx.arc(cx, cy, rad - 1, 0, Math.PI * 2);
+        ctx.fillStyle = this.waterColor(m);
+        ctx.fill();
+      }
+      ctx.beginPath();
+      ctx.arc(cx - rad * 0.28, cy - rad * 0.32, rad * 0.22, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(255,255,255,0.2)";
+      ctx.fill();
+      if (m.state !== "idle") {
+        ctx.beginPath();
+        ctx.arc(cx, cy, rad + 3, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, m.progress));
+        ctx.strokeStyle = m.state === "done" ? "#d7e38a" : "#f6e7c1";
+        ctx.lineWidth = 3;
+        ctx.stroke();
+      }
+      if (m.state === "jam") this.text("KICK", cx, cy, 13, "#ffd35a");
+      else if (m.state === "flood") this.text(`${m.floodTaps}/${m.floodNeed}`, cx, cy, 13, "#c8f1ff");
+      else if (m.state === "done") this.text("READY", cx, cy, 11, "#f3ffe0");
+      if (m.state === "flood") {
+        ctx.fillStyle = "rgba(120,190,220,0.5)";
+        ctx.beginPath();
+        ctx.ellipse(cx, y + h + 6, w * 0.36, 8, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      if (this.hiOk.has(m.id) || this.hiPink.has(m.id)) {
+        ctx.strokeStyle = this.hiPink.has(m.id) ? "#ff77aa" : "#e7ffb0";
+        ctx.lineWidth = 3;
+        this.pathRound(ctx, x - 3, y - 3, w + 6, h + 6, 14);
+        ctx.stroke();
+      }
+      if (m.gentle && this.flashGentle > 0) {
+        ctx.globalAlpha = 0.35 + Math.sin(this.time * 14) * 0.25;
+        ctx.strokeStyle = "#b9ecff";
+        ctx.lineWidth = 4;
+        this.pathRound(ctx, x - 4, y - 4, w + 8, h + 8, 14);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+    waterColor(m) {
+      const its = this.machineItems(m);
+      if (its.some((i) => i.pink)) return "rgba(244,150,186,0.55)";
+      if (its.some((i) => i.kind === "color")) return "rgba(90,150,200,0.38)";
+      if (its.some((i) => i.kind === "towel")) return "rgba(90,170,190,0.35)";
+      if (its.length) return "rgba(255,255,255,0.28)";
+      return "rgba(255,255,255,0.05)";
+    }
+    drawTable() {
+      const r = this.tableRect;
+      const ctx = this.ctx;
+      this.fillRound(r.x, r.y, r.w, r.h, 14, "#8a5a32");
+      this.fillRound(r.x + 8, r.y + 28, r.w - 16, r.h - 40, 8, "#c4a06a");
+      ctx.strokeStyle = this.tableHot ? this.tableFull ? "#ff8b78" : "#e7ffb0" : "rgba(40,20,8,0.35)";
+      ctx.lineWidth = this.tableHot ? 3 : 2;
+      this.pathRound(ctx, r.x, r.y, r.w, r.h, 14);
+      ctx.stroke();
+      this.text("FOLDING TABLE", r.x + r.w / 2, r.y + 16, 13, "#f6e7c1");
+      const n = Math.max(this.folds.length, this.slotCount());
+      const shown = this.folds.length ? this.folds.length : n;
+      for (let i = 0; i < shown; i++) {
+        const gap = (r.w - 24) / shown;
+        const sx = r.x + 12 + gap * i + 4;
+        this.fillRound(sx, r.y + 48, gap - 8, r.h - 68, 6, "rgba(255,255,255,0.16)");
+      }
+    }
+    drawChange() {
+      const r = this.changeRect;
+      const ctx = this.ctx;
+      this.fillRound(r.x, r.y, r.w, r.h, 12, "#8d9398");
+      this.fillRound(r.x + 8, r.y + 8, r.w - 16, 28, 6, "#2a2e30");
+      this.text("CHANGE", r.x + r.w / 2, r.y + 22, 12, "#f6e7c1");
+      this.coinIcon(r.x + r.w / 2 - 16, r.y + 62, 14);
+      this.text(String(this.quarters), r.x + r.w / 2 + 8, r.y + 62, 22, "#2a2418", "left");
+      const ready = this.changeCd <= 0;
+      this.fillRound(r.x + 14, r.y + 96, r.w - 28, 14, 4, "rgba(0,0,0,0.25)");
+      if (!ready) {
+        const total = Math.max(3.2, 10 - this.save.up.change * 2);
+        const p = 1 - this.changeCd / total;
+        this.fillRound(r.x + 14, r.y + 96, (r.w - 28) * clamp(p, 0, 1), 14, 4, "#e07a32");
+      } else {
+        this.text("TAP", r.x + r.w / 2, r.y + 124, 14, this.quarters <= 0 ? "#8a1e12" : "#2a2418");
+      }
+      if (this.quarters <= 0 && this.mode === "play") {
+        const a = 0.45 + Math.sin(this.time * 6) * 0.4;
+        ctx.strokeStyle = `rgba(255,70,50,${a})`;
+        ctx.lineWidth = 3;
+        this.pathRound(ctx, r.x - 3, r.y - 3, r.w + 6, r.h + 6, 14);
+        ctx.stroke();
+      }
+      if (this.flashChange > 0) {
+        ctx.globalAlpha = 0.45;
+        ctx.strokeStyle = "#ffe08a";
+        ctx.lineWidth = 4;
+        this.pathRound(ctx, r.x - 4, r.y - 4, r.w + 8, r.h + 8, 14);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+      }
+    }
+    drawRadio() {
+      if (this.save.up.radio <= 0) return;
+      const x = this.changeRect.x + 8;
+      const y = TABLE_Y - 62;
+      this.fillRound(x, y, this.changeRect.w - 16, 52, 8, "#5c3418");
+      this.fillRound(x + 8, y + 10, 40, 20, 4, "#140e0a");
+      this.text("FM", x + 28, y + 20, 11, "#d7e38a");
+      const ctx = this.ctx;
+      ctx.strokeStyle = "#e2c49a";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(x + this.changeRect.w - 36, y + 26, 12, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(x + this.changeRect.w - 36, y + 26, 5, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    drawItems(dragLayer) {
+      for (const it of this.items) {
+        const dragging = it.id === this.dragId;
+        if (dragging !== dragLayer) continue;
+        this.drawItem(it, dragging);
+      }
+    }
+    drawItem(it, dragging) {
+      const ctx = this.ctx;
+      let fold = 0;
+      if (it.stage === "fold") {
+        const s = this.folds.find((f) => f.itemId === it.id);
+        fold = s ? s.progress : 0;
+      }
+      ctx.save();
+      ctx.translate(it.x, it.y);
+      if (dragging) {
+        ctx.shadowColor = "rgba(0,0,0,0.35)";
+        ctx.shadowBlur = 8;
+      } else if (it.stage !== "fold") {
+        ctx.rotate(Math.sin(this.time * 2.4 + it.id) * 0.05);
+      }
+      const sq = it.squash;
+      ctx.scale(1 + sq * 0.12, (1 - sq * 0.15) * (1 - fold * 0.62));
+      this.paintGarment(it, dragging ? 34 : 28);
+      ctx.restore();
+    }
+    paintGarment(it, s) {
+      const ctx = this.ctx;
+      const col = it.pink ? "#f4a0c4" : it.kind === "white" ? "#f7f4ee" : it.kind === "delicate" ? "#f3d2be" : it.color;
+      ctx.fillStyle = col;
+      ctx.strokeStyle = it.pink ? "#c45b86" : "rgba(40,20,10,0.55)";
+      ctx.lineWidth = 1.6;
+      const shape = it.kind === "towel" ? "towel" : it.kind === "delicate" ? it.variant % 2 ? "slip" : "dress" : it.kind === "white" ? it.variant % 2 ? "sock" : "tee" : ["tee", "pants", "dress"][it.variant % 3];
+      if (shape === "tee") {
+        this.pathRound(ctx, -s * 0.28, -s * 0.18, s * 0.56, s * 0.52, 3);
+        ctx.fill();
+        ctx.stroke();
+        this.pathRound(ctx, -s * 0.46, -s * 0.2, s * 0.22, s * 0.2, 2);
+        ctx.fill();
+        ctx.stroke();
+        this.pathRound(ctx, s * 0.24, -s * 0.2, s * 0.22, s * 0.2, 2);
+        ctx.fill();
+        ctx.stroke();
+      } else if (shape === "pants") {
+        this.pathRound(ctx, -s * 0.28, -s * 0.28, s * 0.24, s * 0.62, 3);
+        ctx.fill();
+        ctx.stroke();
+        this.pathRound(ctx, s * 0.04, -s * 0.28, s * 0.24, s * 0.62, 3);
+        ctx.fill();
+        ctx.stroke();
+      } else if (shape === "sock") {
+        this.pathRound(ctx, -s * 0.16, -s * 0.32, s * 0.32, s * 0.5, 8);
+        ctx.fill();
+        ctx.stroke();
+        this.pathRound(ctx, -s * 0.16, s * 0.02, s * 0.4, s * 0.22, 6);
+        ctx.fill();
+        ctx.stroke();
+      } else if (shape === "dress" || shape === "slip") {
+        ctx.beginPath();
+        ctx.moveTo(0, -s * 0.42);
+        ctx.lineTo(s * 0.36, s * 0.34);
+        ctx.lineTo(-s * 0.36, s * 0.34);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        if (shape === "slip") {
+          ctx.beginPath();
+          ctx.moveTo(-s * 0.12, -s * 0.42);
+          ctx.lineTo(0, -s * 0.22);
+          ctx.lineTo(s * 0.12, -s * 0.42);
+          ctx.stroke();
+        }
+      } else {
+        this.pathRound(ctx, -s * 0.34, -s * 0.24, s * 0.68, s * 0.5, 4);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = "rgba(255,255,255,0.45)";
+        ctx.fillRect(-s * 0.34, -s * 0.06, s * 0.68, s * 0.08);
+        ctx.fillRect(-s * 0.34, s * 0.1, s * 0.68, s * 0.06);
+      }
+    }
+    drawParts() {
+      const ctx = this.ctx;
+      for (const p of this.parts) {
+        const a = Math.max(0, p.life / p.max);
+        ctx.globalAlpha = a;
+        if (p.kind === "bubble") {
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          ctx.strokeStyle = "rgba(255,255,255,0.85)";
+          ctx.lineWidth = 1.2;
+          ctx.stroke();
+        } else if (p.kind === "coin") {
+          this.coinIcon(p.x, p.y, p.size);
+        } else if (p.kind === "spark") {
+          ctx.fillStyle = "#ffe08a";
+          ctx.fillRect(p.x, p.y, 3, 3);
+        } else {
+          ctx.fillStyle = "#f6e7c1";
+          ctx.beginPath();
+          ctx.ellipse(p.x, p.y, p.size, p.size * 0.7, -0.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillRect(p.x + p.size * 0.6, p.y - p.size * 2.1, 1.6, p.size * 2);
+        }
+        ctx.globalAlpha = 1;
+      }
+    }
+    drawHUD() {
+      this.ctx.fillStyle = "#2a160e";
+      this.ctx.fillRect(0, 0, W, HUD_H);
+      this.ctx.fillStyle = "#e2c49a";
+      this.ctx.fillRect(0, HUD_H - 3, W, 3);
+      this.button("pause", 10, 10, 52, 44, "II");
+      this.button("hud-mute", W - 62, 10, 52, 44, this.save.muted ? "OFF" : "SND");
+      const title = this.rush ? "SATURDAY RUSH" : `DAY ${this.dayNum}  \xB7  ${["MAIN STREET", "BEACH TOWN", "DOWNTOWN 24HR"][this.loc]}`;
+      this.text(title, W / 2, 24, 15, "#f6e7c1");
+      const clock = this.rush ? this.fmt(this.elapsed) : this.fmt(this.timeLeft);
+      const urgent = !this.rush && this.timeLeft <= 10;
+      this.text(clock, W / 2, 46, 14, urgent ? "#ff8d7a" : "#f0d2a4");
+    }
+    hint() {
+      if ([...this.washers, ...this.dryers].some((m) => m.state === "jam")) return "Jammed \u2014 tap the machine to kick it loose.";
+      if (this.washers.some((m) => m.state === "flood")) return "Flood! Tap the washer until the suds are mopped.";
+      if (this.quarters <= 0) return "Out of quarters. Tap the change machine.";
+      if (this.dayNum === 1 && !this.save.tutorialDone && !this.rush) {
+        if (this.tutorialPhase <= 0) return "Drag Donna's white clothes into any washer.";
+        if (this.tutorialPhase === 1) return "Gary mixed whites and colors. Use two washers or it all goes pink.";
+        if (this.tutorialPhase === 2) return "Linda's delicate only goes in the blue GENTLE washer. Towels take longer.";
+        return "Kick jams, mop floods, and keep the patience bars up.";
+      }
+      if (this.washers.some((m) => m.state === "done")) return "Washer's done. Drag each piece into a dryer.";
+      if (this.dryers.some((m) => m.state === "done")) return "Dry clothes go on the folding table.";
+      return "";
+    }
+    drawBanner() {
+      const msg = this.hint();
+      if (!msg) return;
+      const lines = this.wrap(msg, W - 64, 15);
+      const h = 28 + lines.length * 20;
+      const y = H - h - 16;
+      this.fillRound(16, y, W - 32, h, 12, "rgba(244,226,196,0.94)");
+      lines.forEach((ln, i) => this.text(ln, W / 2, y + 18 + i * 20, 15, "#3a2414"));
+    }
+    drawArrows() {
+      if (this.rush || this.dayNum !== 1 || this.save.tutorialDone || this.tutorialPhase >= 3) return;
+      const bob = Math.sin(this.time * 6) * 6;
+      if (this.tutorialPhase === 2) {
+        const g = this.washers[0];
+        if (g) this.arrow(g.rect.x + g.rect.w / 2, g.rect.y - 8 + bob);
+      }
+      const focus = this.items.find((i) => i.stage === "basket" && (this.tutorialPhase !== 2 || i.kind === "delicate")) || this.items.find((i) => i.stage === "basket");
+      if (focus) this.arrow(focus.x, focus.y - 28 + bob);
+    }
+    arrow(x, y) {
+      const ctx = this.ctx;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.fillStyle = "#fff6df";
+      ctx.strokeStyle = "#3a2414";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(0, 16);
+      ctx.lineTo(-9, 0);
+      ctx.lineTo(-3, 0);
+      ctx.lineTo(-3, -14);
+      ctx.lineTo(3, -14);
+      ctx.lineTo(3, 0);
+      ctx.lineTo(9, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+    drawToasts() {
+      this.toasts.forEach((t, i) => {
+        const a = clamp(Math.min(1, t.life * 2.2), 0, 1);
+        this.ctx.globalAlpha = a;
+        const y = 704 - i * 36;
+        const width = Math.min(460, 36 + t.text.length * 11);
+        this.fillRound(W / 2 - width / 2, y - 16, width, 32, 8, "#2a160e");
+        this.text(t.text, W / 2, y, 16, "#ffe7b0");
+        this.ctx.globalAlpha = 1;
+      });
+    }
+    drawMode() {
+      if (this.mode === "title") this.drawTitle();
+      else if (this.mode === "howto") this.drawHowto();
+      else if (this.mode === "settings") this.drawSettings();
+      else if (this.mode === "intro") this.drawIntro();
+      else if (this.mode === "pause") this.drawPause();
+      else if (this.mode === "results") this.drawResults();
+      else if (this.mode === "fail") this.drawFail();
+      else if (this.mode === "shop") this.drawShop();
+      else if (this.mode === "victory") this.drawVictory();
+      else if (this.mode === "rushover") this.drawRushOver();
+    }
+    drawTitle() {
+      const x = 48;
+      const y = 508;
+      const w = W - 96;
+      const h = 400;
+      this.card(x, y, w, h, false);
+      let by = y + 22;
+      if (this.save.day <= 30) {
+        this.button("play", x + 24, by, w - 48, 60, `PLAY  \xB7  DAY ${this.save.day}`, true);
+        by += 72;
+      } else {
+        this.text("CAMPAIGN CLEAR", W / 2, by + 16, 18, "#6e8b5a", "center", true);
+        by += 40;
+      }
+      this.button("rush", x + 24, by, w - 48, 54, "SATURDAY RUSH", this.save.day > 30);
+      by += 66;
+      this.button("howto", x + 24, by, w - 48, 50, "HOW TO PLAY");
+      by += 60;
+      this.button("settings", x + 24, by, w - 48, 50, "SETTINGS");
+      const stars = this.save.stars.reduce((a, b) => a + b, 0);
+      this.text(`${stars}/90 STARS    \xB7    RUSH ${this.save.bestRush}`, W / 2, y + h - 36, 13, "#6b4a32");
+      this.text("A COIN-OP BY RETRO GAMING DAD", W / 2, y + h - 16, 11, "#8a6848");
+    }
+    drawHowto() {
+      this.card(28, 70, W - 56, 820, true);
+      this.text("HOW TO RUN THE SHOP", W / 2, 108, 22, "#3a2414", "center", true);
+      const page0 = [
+        "Drag every piece from the basket into a washer, then a dryer, then the folding table.",
+        "The first piece starts the machine and spends one quarter. You can toss in more of the same order while the door is still open.",
+        "One customer per machine. When the drum says READY, drag the clothes onward.",
+        "Happy customers tip in coins. The counter bar is your star goal for the shift."
+      ];
+      const page1 = [
+        "Whites and colors in one washer turn the whole load PINK and crush the tip.",
+        "Delicates only go in the blue GENTLE washer. Towels take longer everywhere.",
+        "Tap a jammed machine to kick it. Tap a flood over and over to mop.",
+        "Tap the change machine when the quarters run out. Between shifts, spend coins on speed, a bigger table, more change, and a radio.",
+        "Thirty shifts. Three laundromats. Saturday Rush keeps score until three customers walk out."
+      ];
+      const lines = this.howtoPage === 0 ? page0 : page1;
+      let y = 150;
+      for (const para of lines) {
+        const wrapped = this.wrap(para, W - 120, 16);
+        for (const ln of wrapped) {
+          this.text(ln, 56, y, 16, "#3a2414", "left");
+          y += 22;
+        }
+        y += 14;
+      }
+      this.text(`${this.howtoPage + 1} / 2`, W / 2, 800, 14, "#6b4a32");
+      if (this.howtoPage > 0) this.button("howto-prev", 48, 830, 140, 48, "BACK");
+      else this.button("back", 48, 830, 140, 48, "CLOSE");
+      if (this.howtoPage < 1) this.button("howto-next", W - 188, 830, 140, 48, "NEXT", true);
+      else this.button("back", W - 188, 830, 140, 48, "CLOSE", true);
+    }
+    drawSettings() {
+      this.card(40, 150, W - 80, 660, true);
+      this.text("SETTINGS", W / 2, 196, 28, "#3a2414", "center", true);
+      this.button("mute", 80, 240, W - 160, 56, this.save.muted ? "SOUND OFF" : "SOUND ON", !this.save.muted);
+      this.text("EFFECTS", 80, 330, 16, "#3a2414", "left");
+      this.button("sfx-minus", 80, 350, 56, 48, "-");
+      this.pips(150, 362, this.save.vol);
+      this.button("sfx-plus", W - 136, 350, 56, 48, "+");
+      this.text("MUSIC", 80, 430, 16, "#3a2414", "left");
+      this.button("mus-minus", 80, 450, 56, 48, "-");
+      this.pips(150, 462, this.save.music);
+      this.button("mus-plus", W - 136, 450, 56, 48, "+");
+      this.button("reset", 80, 540, W - 160, 52, "RESET SAVE");
+      this.button("back", 80, 620, W - 160, 56, "BACK", true);
+      this.text("Progress stays on this device.", W / 2, 700, 13, "#6b4a32");
+    }
+    pips(x, y, value) {
+      const n = Math.round(value * 10);
+      for (let i = 0; i < 10; i++) this.fillRound(x + i * 22, y, 16, 24, 3, i < n ? "#e07a32" : "#e4d2b4");
+    }
+    drawIntro() {
+      this.card(36, 180, W - 72, 560, true);
+      if (this.rush) {
+        this.text("SATURDAY RUSH", W / 2, 230, 28, "#3a2414", "center", true);
+        const lines = this.wrap("No clock. Customers get meaner. Three walkouts and you close. Your score is the till.", W - 140, 18);
+        lines.forEach((ln, i) => this.text(ln, W / 2, 290 + i * 26, 18, "#3a2414"));
+        this.text(`BEST  ${this.save.bestRush}`, W / 2, 430, 18, "#8a5a32");
+        this.upgradeLine(470);
+        this.button("start-shift", 70, 560, W - 140, 64, "OPEN THE DOORS", true);
+        this.button("to-title", 70, 640, W - 140, 50, "NOT NOW");
+        return;
+      }
+      const place = ["MAIN STREET", "BEACH TOWN", "DOWNTOWN 24HR"][this.loc];
+      const flavor = [
+        "Afternoon regulars. Keep the loads apart.",
+        "Sandy towels, and a lot of them.",
+        "The night shift does not actually end."
+      ][this.loc];
+      this.text(`DAY ${this.dayNum}`, W / 2, 220, 16, "#8a5a32");
+      this.text(place, W / 2, 258, 30, "#3a2414", "center", true);
+      const fl = this.wrap(flavor, W - 150, 16);
+      fl.forEach((ln, i) => this.text(ln, W / 2, 300 + i * 22, 16, "#6b4a32"));
+      this.text(`${this.fmt(this.plan.duration + this.pendingBonus)} ON THE CLOCK`, W / 2, 348, 16, "#3a2414");
+      if (this.pendingBonus > 0) this.text(`INCLUDES +${this.pendingBonus}s BONUS`, W / 2, 370, 13, "#2f6f4e");
+      [[1, this.plan.star1], [2, this.plan.star2], [3, this.plan.star3]].forEach((g, i) => {
+        const y = 408 + i * 40;
+        for (let s = 0; s < g[0]; s++) this.star(128 + s * 22, y, 8, "#e6b325", "#8a5a12");
+        this.text(`${g[1]} coins`, 210, y, 18, "#3a2414", "left");
+      });
+      this.upgradeLine(534);
+      this.button("start-shift", 70, 560, W - 140, 64, "START SHIFT", true);
+      this.button("to-title", 70, 640, W - 140, 50, "BACK");
+    }
+    upgradeLine(y) {
+      const u = this.save.up;
+      if (!u.speed && !u.table && !u.change && !u.radio) return;
+      this.text(`SPD ${u.speed}   TBL ${u.table}   CHG ${u.change}   RDO ${u.radio}`, W / 2, y, 13, "#6b4a32");
+    }
+    drawPause() {
+      this.card(70, 250, W - 140, 460, true);
+      this.text("PAUSED", W / 2, 300, 32, "#3a2414", "center", true);
+      this.text("The machines hold still.", W / 2, 338, 14, "#6b4a32");
+      this.button("resume", 100, 370, W - 200, 60, "RESUME", true);
+      this.button("howto", 100, 444, W - 200, 50, "HOW TO PLAY");
+      this.button("settings", 100, 506, W - 200, 50, "SETTINGS");
+      this.button("quit", 100, 568, W - 200, 50, "QUIT SHIFT");
+      this.text("Quitting banks nothing from today.", W / 2, 640, 13, "#8a6848");
+    }
+    drawResults() {
+      this.card(40, 160, W - 80, 660, true);
+      const place = this.dayNum >= 30 ? "DOWNTOWN IS YOURS" : "SHIFT COMPLETE";
+      this.text(place, W / 2, 210, 26, "#3a2414", "center", true);
+      this.text(`DAY ${this.dayNum}`, W / 2, 246, 14, "#8a5a32");
+      const appear = this.time - this.markTime;
+      for (let i = 0; i < 3; i++) {
+        const on = i < this.starsEarned && appear > 0.2 + i * 0.22;
+        this.star(W / 2 - 70 + i * 70, 310, 24, on ? "#e6b325" : "#e7d3b0", on ? "#8a5a12" : "#b89a74");
+      }
+      const shown = this.earned * (this.doubled ? 2 : 1);
+      this.text(`${shown} COINS`, W / 2, 380, 28, "#3a2414", "center", true);
+      this.text(`${this.served} SERVED    \xB7    ${this.angry} WALKED`, W / 2, 414, 14, "#6b4a32");
+      this.text(`Stars needed ${this.plan.star1} / ${this.plan.star2} / ${this.plan.star3}`, W / 2, 442, 13, "#8a6848");
+      if (!this.doubled) this.button("double", 80, 480, W - 160, 56, "DOUBLE COINS", true);
+      else this.text("COINS DOUBLED", W / 2, 508, 18, "#2f6f4e", "center", true);
+      this.button("continue", 80, 560, W - 160, 60, "TO THE SHOP", true);
+      this.text(`Bank ${this.save.coins}`, W / 2, 650, 16, "#3a2414");
+      this.text("Stars count the till before any bonus.", W / 2, 760, 12, "#8a6848");
+    }
+    drawFail() {
+      this.card(40, 200, W - 80, 560, true);
+      this.text("CLOSED EARLY", W / 2, 260, 30, "#3a2414", "center", true);
+      this.text(`You made ${this.earned}. One star needed ${this.plan.star1}.`, W / 2, 310, 16, "#6b4a32");
+      this.text(`${this.served} served, ${this.angry} walked out.`, W / 2, 340, 15, "#6b4a32");
+      this.button("retry", 80, 390, W - 160, 58, "RETRY SHIFT", true);
+      this.button("retry-bonus", 80, 462, W - 160, 58, "+20 SECONDS");
+      this.button("to-title", 80, 534, W - 160, 52, "TITLE");
+      this.text("The bonus is a rewarded ad when one is available.", W / 2, 620, 12, "#8a6848");
+    }
+    drawShop() {
+      this.card(22, 36, W - 44, 888, true);
+      this.text("BETWEEN SHIFTS", W / 2, 68, 13, "#8a5a32");
+      this.text("SPEND THE TILL", W / 2, 100, 28, "#3a2414", "center", true);
+      this.coinIcon(W / 2 - 46, 136, 10);
+      this.text(String(this.save.coins), W / 2 - 28, 136, 20, "#3a2414", "left");
+      UPS.forEach((u, i) => this.drawUpgrade(u, 40, 168 + i * 128, W - 80, 116));
+      const label = this.save.day > 30 ? "FINISH UP" : `OPEN DAY ${this.save.day}`;
+      this.button("next-day", 48, 800, W - 96, 56, label, true);
+      this.button("to-title", 48, 866, W - 96, 44, "TITLE");
+    }
+    drawUpgrade(u, x, y, w, h) {
+      const level = this.save.up[u.key];
+      const maxed = level >= u.max;
+      const cost = maxed ? 0 : u.costs[level];
+      const afford = !maxed && this.save.coins >= cost;
+      this.fillRound(x, y, w, h, 12, "#fff8ec");
+      const ctx = this.ctx;
+      ctx.strokeStyle = "#c4a074";
+      ctx.lineWidth = 2;
+      this.pathRound(ctx, x, y, w, h, 12);
+      ctx.stroke();
+      this.text(u.name, x + 14, y + 26, 16, "#3a2414", "left");
+      this.text(u.blurb, x + 14, y + 48, 13, "#6b4a32", "left");
+      for (let i = 0; i < u.max; i++) this.fillRound(x + 14 + i * 18, y + 74, 12, 12, 3, i < level ? "#e07a32" : "#e4d2b4");
+      if (maxed) this.text("MAXED", x + w - 58, y + h / 2, 14, "#2f6f4e");
+      else this.button(`buy-${u.key}`, x + w - 148, y + 58, 134, 44, `${cost} COINS`, afford, afford);
+    }
+    drawVictory() {
+      this.card(36, 180, W - 72, 560, true);
+      this.text("THE BLOCK IS YOURS", W / 2, 240, 26, "#3a2414", "center", true);
+      const stars = this.save.stars.reduce((a, b) => a + b, 0);
+      this.text(`${stars} / 90 STARS`, W / 2, 300, 20, "#8a5a32");
+      this.text(`${this.save.coins} COINS IN THE TILL`, W / 2, 336, 16, "#3a2414");
+      const lines = this.wrap("Main Street, Beach Town, and the downtown night shift all stayed open. Saturday Rush is still waiting.", W - 140, 16);
+      lines.forEach((ln, i) => this.text(ln, W / 2, 390 + i * 22, 16, "#6b4a32"));
+      this.button("victory-rush", 70, 500, W - 140, 60, "SATURDAY RUSH", true);
+      this.button("victory-title", 70, 576, W - 140, 52, "TITLE");
+    }
+    drawRushOver() {
+      this.card(40, 200, W - 80, 520, true);
+      this.text(this.record ? "NEW RECORD" : "RUSH OVER", W / 2, 260, 30, "#3a2414", "center", true);
+      this.text(`${Math.floor(this.earned)} COINS`, W / 2, 320, 28, "#3a2414", "center", true);
+      this.text(`BEST ${this.save.bestRush}`, W / 2, 360, 16, "#8a5a32");
+      this.text(`Lasted ${this.fmt(this.elapsed)}  \xB7  ${this.served} served`, W / 2, 392, 15, "#6b4a32");
+      this.button("rush-retry", 80, 440, W - 160, 58, "RUN IT BACK", true);
+      this.button("to-title", 80, 514, W - 160, 52, "TITLE");
+    }
+    drawConfirm() {
+      this.ctx.fillStyle = "rgba(12,6,4,0.45)";
+      this.ctx.fillRect(0, 0, W, H);
+      this.card(60, 340, W - 120, 250, false);
+      this.text("ERASE THE SAVE?", W / 2, 390, 22, "#3a2414", "center", true);
+      this.text("Stars, coins, and upgrades go.", W / 2, 428, 14, "#6b4a32");
+      this.button("reset-yes", 90, 470, 160, 52, "ERASE", true);
+      this.button("reset-no", W - 250, 470, 160, 52, "KEEP");
+    }
+    card(x, y, w, h, dim) {
+      const ctx = this.ctx;
+      if (dim) {
+        ctx.fillStyle = "rgba(12,6,4,0.58)";
+        ctx.fillRect(0, 0, W, H);
+      }
+      ctx.fillStyle = "rgba(0,0,0,0.28)";
+      this.pathRound(ctx, x - 4, y + 8, w + 8, h, 18);
+      ctx.fill();
+      this.fillRound(x - 8, y - 8, w + 16, h + 16, 18, "#6b3e26");
+      this.fillRound(x, y, w, h, 14, "#f4e2c4");
+    }
+    button(id, x, y, w, h, label, primary = false, enabled = true) {
+      const down = enabled && this.pressed === id;
+      const yy = y + (down ? 2 : 0);
+      this.ctx.fillStyle = "rgba(0,0,0,0.25)";
+      this.pathRound(this.ctx, x, y + 4, w, h, 10);
+      this.ctx.fill();
+      this.fillRound(x, yy, w, h, 10, !enabled ? "#d9cbb6" : primary ? "#e07a32" : "#f7edd8");
+      this.ctx.strokeStyle = !enabled ? "#b7a58e" : primary ? "#8a3e12" : "#8a5a32";
+      this.ctx.lineWidth = 2;
+      this.pathRound(this.ctx, x, yy, w, h, 10);
+      this.ctx.stroke();
+      this.text(label, x + w / 2, yy + h / 2 + 1, h > 58 ? 18 : 15, !enabled ? "#8a7b68" : "#2a160e");
+      if (enabled) this.hotspots.push({ id, x, y, w, h });
+    }
+    text(s, x, y, size, color, align = "center", display = false) {
+      const ctx = this.ctx;
+      ctx.fillStyle = color;
+      ctx.font = `700 ${size}px ${display ? DISPLAY : FONT}`;
+      ctx.textAlign = align;
+      ctx.textBaseline = "middle";
+      ctx.fillText(s, x, y);
+    }
+    wrap(s, width, size) {
+      this.ctx.font = `700 ${size}px ${FONT}`;
+      const words = s.split(" ");
+      const lines = [];
+      let cur = "";
+      for (const word of words) {
+        const next = cur ? `${cur} ${word}` : word;
+        if (this.ctx.measureText(next).width > width && cur) {
+          lines.push(cur);
+          cur = word;
+        } else cur = next;
+      }
+      if (cur) lines.push(cur);
+      return lines;
+    }
+    fillRound(x, y, w, h, r, color) {
+      if (w < 1 || h < 1) return;
+      this.ctx.fillStyle = color;
+      this.pathRound(this.ctx, x, y, w, h, r);
+      this.ctx.fill();
+    }
+    pathRound(ctx, x, y, w, h, r) {
+      const rr = Math.max(0, Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2));
+      ctx.beginPath();
+      ctx.moveTo(x + rr, y);
+      ctx.arcTo(x + w, y, x + w, y + h, rr);
+      ctx.arcTo(x + w, y + h, x, y + h, rr);
+      ctx.arcTo(x, y + h, x, y, rr);
+      ctx.arcTo(x, y, x + w, y, rr);
+      ctx.closePath();
+    }
+    star(x, y, r, fill, stroke) {
+      const ctx = this.ctx;
+      ctx.beginPath();
+      for (let i = 0; i < 10; i++) {
+        const ang = -Math.PI / 2 + i * (Math.PI / 5);
+        const rad = i % 2 === 0 ? r : r * 0.46;
+        const px = x + Math.cos(ang) * rad;
+        const py = y + Math.sin(ang) * rad;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.fillStyle = fill;
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = stroke;
+      ctx.stroke();
+    }
+    coinIcon(x, y, r) {
+      const ctx = this.ctx;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fillStyle = "#e6b325";
+      ctx.fill();
+      ctx.lineWidth = Math.max(1, r / 6);
+      ctx.strokeStyle = "#8a5a12";
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(x, y, r * 0.55, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+  };
+  function mountGame(canvas) {
+    const ctx = canvas.getContext("2d", { alpha: false });
+    if (!ctx) return () => {
+    };
+    const game = new Lockdown(canvas, ctx);
+    return () => game.destroy();
+  }
+  return __toCommonJS(laundromat_exports);
+})();
+
+</script>
+<script>
+  Laundromat.mountGame(document.getElementById("game"));
+</script>
+</body>
+</html>

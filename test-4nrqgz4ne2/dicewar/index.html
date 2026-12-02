@@ -1,102 +1,446 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Dice War v0.1.0 — Retro Gaming Dad</title>
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dice War v1.0.0 — Retro Gaming Dad</title>
+<link rel="icon" href="dice-war.png">
 <style>
-body{margin:0;background:#16161e;color:#eee;font:16px/1.4 system-ui,Segoe UI,sans-serif}
-main{max-width:900px;margin:auto;padding:12px}
-h1{margin:4px 0;color:#ffcc33;font-family:monospace;letter-spacing:2px}
-.small{font-size:13px;color:#aaa}
-.card{background:#24243a;border-radius:8px;padding:10px;margin:8px 0}
-.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-button{background:#3b5bdb;color:#fff;border:0;border-radius:6px;padding:9px 14px;font-size:15px;cursor:pointer}
-button:disabled{background:#555;cursor:default}button:focus{outline:3px solid #ffcc33}
-button.ab{background:#2b8a3e}button.red{background:#c92a2a}
-.die{width:46px;height:46px;border-radius:8px;background:#fff;color:#111;font:bold 26px monospace;display:inline-flex;align-items:center;justify-content:center;margin:3px}
-.die.boss{background:#ff8787}.roll{animation:sh .35s}
-@keyframes sh{0%{transform:rotate(0)}30%{transform:rotate(25deg)}60%{transform:rotate(-20deg)}100%{transform:rotate(0)}}
-.bar{height:16px;background:#333;border-radius:8px;overflow:hidden}.bar>div{height:100%;background:#e03131}
-.p{flex:1;min-width:180px}.active{outline:2px solid #ffcc33}.dead{opacity:.4}
-#log{max-height:200px;overflow:auto;font-size:13px;font-family:monospace;white-space:pre-wrap}
-select{font-size:15px;padding:4px}
-</style></head><body><main>
-<h1>DICE WAR</h1><div class="small">Battle for Dominance · v0.1.0 playtest prototype · by <b>Retro Gaming Dad</b> · keys: 3/4/5 commit, B basic, 1–5 ability, Enter continue</div>
-<div id="app"></div>
-<div class="card"><b>Log</b><div id="log"></div></div>
-</main><script>
+:root{--bg:#0d0a12;--panel:#1a1320;--panel2:#241a2c;--edge:#4a3356;--gold:#e8b64c;--blood:#c0392b;--ember:#ff7a2f;--txt:#ece3d6;--dim:#9a8ca3;--good:#4fc26b;--mana:#58a6ff;--leaf:#7bd389}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;color:var(--txt);font:15px/1.4 Georgia,"Palatino Linotype",serif;background:radial-gradient(ellipse at top,#2a1630 0%,#0d0a12 60%) fixed;}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(255,255,255,.015) 0 2px,transparent 2px 4px)}
+#app{max-width:1100px;margin:0 auto;padding:14px}
+h1,h2,h3{font-family:"Trebuchet MS",Impact,sans-serif;letter-spacing:2px;margin:.2em 0;color:var(--gold);text-shadow:0 2px 0 #000,0 0 18px rgba(232,182,76,.35)}
+h1.title{font-size:64px;text-align:center;margin-top:30px}
+.sub{text-align:center;color:var(--dim);letter-spacing:3px}
+.card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--edge);border-radius:10px;padding:12px 14px;margin:10px 0;box-shadow:0 4px 18px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.05)}
+button{font:inherit;font-family:"Trebuchet MS",sans-serif;cursor:pointer;color:var(--txt);background:linear-gradient(180deg,#3b2846,#2a1c33);border:1px solid #6b4a7c;border-radius:7px;padding:8px 14px;margin:3px;transition:.12s}
+button:hover:not(:disabled){border-color:var(--gold);box-shadow:0 0 10px rgba(232,182,76,.4);transform:translateY(-1px)}
+button:disabled{opacity:.35;cursor:not-allowed}
+button.big{font-size:20px;padding:12px 28px;min-width:240px}
+button.prime{background:linear-gradient(180deg,#8a2a1e,#5c160f);border-color:var(--ember)}
+button.ok{border-color:var(--good);box-shadow:0 0 8px rgba(79,194,107,.35)}
+kbd{background:#000;border:1px solid #555;border-radius:3px;padding:0 4px;font-size:12px;color:var(--gold)}
+.center{text-align:center}.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.menu{display:flex;flex-direction:column;align-items:center;gap:6px;margin-top:24px}
+input,select{font:inherit;background:#120d17;color:var(--txt);border:1px solid var(--edge);border-radius:5px;padding:5px 8px}
+.small{font-size:12px;color:var(--dim)}
+/* dice */
+.die{display:inline-grid;grid-template:repeat(3,1fr)/repeat(3,1fr);width:46px;height:46px;padding:6px;margin:4px;border-radius:9px;background:linear-gradient(145deg,#f6efe2,#cbbfa8);box-shadow:inset -2px -3px 0 rgba(0,0,0,.25),0 3px 6px rgba(0,0,0,.6);vertical-align:middle;position:relative}
+.die i{width:8px;height:8px;border-radius:50%;background:#1b1020;place-self:center}
+.die.boss{background:linear-gradient(145deg,#7a1b1b,#3d0909)}.die.boss i{background:#ffd9a0}
+.die.hl{outline:3px solid var(--gold);box-shadow:0 0 14px var(--gold),inset -2px -3px 0 rgba(0,0,0,.25)}
+.die.rolling{animation:shake .08s infinite}
+.die.sm{width:30px;height:30px;padding:4px;border-radius:6px;margin:2px}.die.sm i{width:5px;height:5px}
+@keyframes shake{0%{transform:rotate(-12deg) translateY(-3px)}50%{transform:rotate(10deg) translateY(2px)}100%{transform:rotate(-6deg)}}
+@keyframes pop{0%{transform:scale(.3);opacity:0}70%{transform:scale(1.1)}100%{transform:scale(1);opacity:1}}
+@keyframes flash{0%,100%{filter:none}50%{filter:brightness(2) saturate(2)}}
+@keyframes banner{0%{transform:scaleX(0);opacity:0}15%{transform:scaleX(1);opacity:1}85%{opacity:1}100%{opacity:0}}
+.hitfx{animation:flash .35s 2}
+/* bars */
+.bar{height:16px;background:#0a060c;border:1px solid #000;border-radius:8px;overflow:hidden;position:relative}
+.bar>div{height:100%;transition:width .5s;background:linear-gradient(90deg,#7a0f0f,var(--blood),var(--ember))}
+.bar.army>div{background:linear-gradient(90deg,#1e5e2e,var(--good))}
+.bar .temp{position:absolute;top:0;right:0;height:100%;background:repeating-linear-gradient(45deg,#58a6ff88 0 4px,transparent 4px 8px)}
+.bar span{position:absolute;inset:0;text-align:center;font-size:11px;line-height:16px;text-shadow:0 1px 1px #000}
+/* battle layout */
+.top{display:grid;grid-template-columns:150px 1fr 280px;gap:12px;align-items:stretch}
+.portrait{display:flex;align-items:center;justify-content:center}
+.intent{border:1px solid var(--ember);background:linear-gradient(180deg,#3a1510,#1d0b08)}
+.intent .nm{font-size:22px;color:var(--ember);font-family:"Trebuchet MS",sans-serif;letter-spacing:2px}
+.players{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.pc{border-radius:9px;padding:9px;border:1px solid var(--edge);background:var(--panel)}
+.pc.active{border-color:var(--gold);box-shadow:0 0 14px rgba(232,182,76,.45)}
+.pc.dead{opacity:.4;filter:grayscale(1)}
+.pc .cls{font-size:12px;padding:1px 6px;border-radius:9px;margin-left:4px}
+.Fighter{background:#6b2a1a;color:#ffc9a8}.Wizard{background:#1d3566;color:#bcd7ff}.Druid{background:#1f4d2a;color:#c3f5cc}
+.pip20{display:flex;flex-wrap:wrap;gap:2px;margin-top:5px}.pip20 b{width:8px;height:8px;border-radius:2px;background:var(--good)}.pip20 b.x{background:#2a2030}
+.tag{display:inline-block;font-size:11px;padding:0 6px;border-radius:8px;background:#000;margin-left:3px;border:1px solid #555}
+.tag.sh{border-color:var(--mana);color:var(--mana)}.tag.ex{border-color:var(--ember);color:var(--ember)}.tag.ai{border-color:#aaa;color:#ccc}
+.abil{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:6px}
+.abil button{text-align:left;margin:0;position:relative}
+.abil button .pt{display:block;font-size:11px;color:var(--dim)}
+.abil button.match{border-color:var(--gold);background:linear-gradient(180deg,#5a4214,#2e200a)}
+.tip{position:relative}.tip:hover:after{content:attr(data-tip);position:absolute;left:0;bottom:105%;z-index:20;width:240px;background:#000;border:1px solid var(--gold);padding:7px;border-radius:6px;font-size:12px;color:var(--txt);white-space:normal;pointer-events:none}
+#log{height:210px;overflow:auto;font:13px/1.45 Consolas,monospace;background:#08050a;border:1px solid #2c2133;border-radius:8px;padding:8px}
+#log div{border-bottom:1px dotted #221a28;padding:1px 0}
+#log .r{color:var(--gold);font-weight:bold;margin-top:4px}#log .b{color:#ff8f7a}#log .a{color:#c9b5ff}#log .g{color:var(--good)}#log .w{color:#fff}
+.flow{display:flex;gap:4px;font-size:12px;margin-bottom:6px;flex-wrap:wrap}.flow span{padding:2px 8px;border-radius:10px;background:#140f19;border:1px solid #33263c;color:var(--dim)}.flow span.on{color:#000;background:var(--gold);border-color:var(--gold)}
+#banner{position:fixed;top:30%;left:0;right:0;text-align:center;pointer-events:none;z-index:40}
+#banner div{display:inline-block;padding:16px 60px;background:linear-gradient(90deg,transparent,rgba(120,20,10,.92),transparent);font:bold 34px "Trebuchet MS",sans-serif;letter-spacing:4px;color:#ffe2b0;text-shadow:0 0 12px #f60;animation:banner 1.6s forwards}
+.overlay{position:fixed;inset:0;background:rgba(5,2,8,.82);display:flex;align-items:center;justify-content:center;z-index:50}
+.overlay .card{min-width:340px;text-align:center}
+.float{position:absolute;font:bold 26px "Trebuchet MS";color:var(--ember);text-shadow:0 2px 0 #000;animation:fl 1s forwards;pointer-events:none}
+@keyframes fl{to{transform:translateY(-50px);opacity:0}}
+.how p,.how li{max-width:820px}
+table{border-collapse:collapse}td,th{border:1px solid #3a2a44;padding:3px 7px;font-size:13px}
+.setupP{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}
+footer{text-align:center;color:var(--dim);font-size:12px;margin:18px 0}
+@media(max-width:800px){.top{grid-template-columns:1fr}h1.title{font-size:42px}}
+.pip20 b{width:7px;height:7px}
+.perk{display:inline-block;font-size:12px;padding:1px 8px;margin:2px;border-radius:9px;background:#2a1f10;border:1px solid var(--gold);color:#ffe2a0}
+.map{display:flex;flex-direction:column;gap:0}.node{position:relative}.link{height:14px;width:4px;margin:0 0 0 60px;background:linear-gradient(var(--gold),#6b4a7c)}
+.nodec{display:flex;gap:14px;align-items:center;margin:0}.node.next .nodec{border-color:var(--gold);box-shadow:0 0 18px rgba(232,182,76,.45)}.node.done .nodec{opacity:.75}.node.lock .nodec{opacity:.5}
+.locked{width:70px;height:76px;display:flex;align-items:center;justify-content:center;font-size:44px;color:#555;border:2px dashed #444;border-radius:12px}
+.offers{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-top:14px}.offer{width:220px;padding:16px;border:2px solid var(--gold);background:linear-gradient(180deg,#3a2a10,#1d1408)}
+button .pt{display:block;font-size:11px;color:var(--dim)}
+</style></head><body><div id="app"></div><div id="banner"></div><div id="ov"></div>
+<script>
+"use strict";
+const VERSION="1.0.0";
+/* ================= ENGINE (no DOM) ================= */
 const CLASSES={
-Fighter:[["Mighty Strike","3-of-a-kind","Deal sum + 5"],["Shield Bash","pair of odds","Boss deals half damage next Boss turn"],["Rallying Cry","three consecutive","Each ally (you if solo) returns 1 die"],["Iron Defense","equal odd & even","You take 0 from Boss this round"],["Battle Fury","three odds","Deal sum, then roll 2 more army dice and add"]],
-Wizard:[["Arcane Blast","3-of-a-kind","Deal sum + 3"],["Mana Shield","pair of evens","You take 0 from Boss this round"],["Frost Nova","three consecutive","Boss rolls 1 fewer die next turn (min 1)"],["Fireball","pair of odds","Deal sum"],["Time Warp","full house","Deal sum + extra Basic Attack with 3 new dice"]],
-Druid:[["Nature's Embrace","three evens","Return 2 dice to army"],["Entangling Vines","pair of odds","Boss deals half damage next Boss turn"],["Wild Growth","three consecutive","Return 1 die and deal 5"],["Shapeshifter","4-of-a-kind","Deal sum x 2"],["Stormcaller","three odds","Deal sum + 4"]]};
-const BOSS=[["Cripple","Player with most dice loses 1 before damage"],["Barrier","Boss gains 5 temp HP this round"],["Rage","+3 to Boss sum"],["Sweep","+1 damage to each living player"],["Focus","All damage hits the top damage dealer this round"],["Recover","Boss heals 5 (max start HP)"]];
-const d6=()=>1+Math.floor(Math.random()*6),sum=a=>a.reduce((x,y)=>x+y,0);
-function counts(a){const c={};a.forEach(v=>c[v]=(c[v]||0)+1);return c}
-const PAT={
-"3-of-a-kind":a=>Object.values(counts(a)).some(n=>n>=3),
-"4-of-a-kind":a=>Object.values(counts(a)).some(n=>n>=4),
-"pair of odds":a=>Object.entries(counts(a)).some(([v,n])=>v%2&&n>=2),
-"pair of evens":a=>Object.entries(counts(a)).some(([v,n])=>v%2==0&&n>=2),
-"three consecutive":a=>[1,2,3,4].some(s=>a.includes(s)&&a.includes(s+1)&&a.includes(s+2)),
-"three odds":a=>a.filter(v=>v%2).length>=3,
-"three evens":a=>a.filter(v=>v%2==0).length>=3,
-"equal odd & even":a=>a.filter(v=>v%2).length*2==a.length,
-"full house":a=>{const n=Object.values(counts(a)).sort();return n.length==2&&n[0]==2&&n[1]==3}};
-let G,app=document.getElementById('app'),logEl=document.getElementById('log');
-function log(s){logEl.textContent=s+"\n"+logEl.textContent}
-function dice(a,cls=''){return a.map(v=>`<span class="die roll ${cls}">${v}</span>`).join('')}
-function setup(){let n=+(G&&G.n||1);let h=`<div class="card"><b>Setup</b><div class="row">Players: <select id="np">${[1,2,3,4].map(i=>`<option ${i==n?'selected':''}>${i}</option>`).join('')}</select>
-Boss HP: <select id="hpm"><option value="s">Scaled (60 +20/extra)</option><option value="f">Fixed 80 (2–4p)</option></select></div><div class="row" id="cls"></div><br><button id="go">Start battle</button></div>
-<div class="card small">Each die in your army = 1 HP (start 20). Commit 3–5 dice, roll, then Basic Attack (sum) or a matching Class Ability. Boss then rolls and splits damage among living players. Drop the Boss to 0 to win.</div>`;
-app.innerHTML=h;const draw=()=>{n=+np.value;cls.innerHTML=[...Array(n)].map((_,i)=>`P${i+1}: <select id="c${i}">${Object.keys(CLASSES).map((c,j)=>`<option ${j==i%3?'selected':''}>${c}</option>`).join('')}</select>`).join(' ')};
-np.onchange=draw;draw();go.onclick=()=>start(n);go.focus()}
-function start(n){const ps=[...Array(n)].map((_,i)=>({name:'P'+(i+1),cls:document.getElementById('c'+i).value,army:20,lost:0,dmg:0,shield:false}));
-const hp=hpm.value=='f'&&n>1?80:60+20*(n-1);G={n,ps,max:hp,hp,pool:2,enrage:false,q:false,round:0,half:false,frost:false};logEl.textContent='';log(`Battle starts. Boss HP ${hp}.`);newRound()}
+Fighter:[["Mighty Strike","3-of-a-kind","Deal sum + 5","dmg"],["Shield Bash","pair of odds","Boss deals half damage this Boss turn","util"],["Rallying Cry","three consecutive","Each ally returns 1 die to Army (solo: you)","heal"],["Iron Defense","equal odd & even","You take 0 from the Boss this round","shield"],["Battle Fury","three odds","Deal sum, then roll 2 more dice and deal their sum too","dmg"]],
+Wizard:[["Arcane Blast","3-of-a-kind","Deal sum + 3","dmg"],["Mana Shield","pair of evens","You take 0 from the Boss this round","shield"],["Frost Nova","three consecutive","Boss rolls 1 fewer die this Boss turn (min 1)","util"],["Fireball","pair of odds","Deal sum","dmg"],["Time Warp","full house","Deal sum, then an extra Basic Attack with 3 new dice","dmg"]],
+Druid:[["Nature's Embrace","three evens","Return 2 dice to your Army","heal"],["Entangling Vines","pair of odds","Boss deals half damage this Boss turn","util"],["Wild Growth","three consecutive","Return 1 die AND deal 5","heal"],["Shapeshifter","4-of-a-kind","Deal sum × 2","dmg"],["Stormcaller","three odds","Deal sum + 4","dmg"]]};
+const CLASS_BLURB={Fighter:"Burst + team protection. Shield Bash halves the Boss hit.",Wizard:"Glass cannon with Mana Shield and Frost Nova control.",Druid:"Sustain — returns dice to your Army and halves Boss damage."};
+/* ---- Bosses: each has its own 6-entry Boss Action table ---- */
+const BOSSES=[
+{id:'grim',ch:'I',name:'Grimtooth',title:'the Dice Tyrant',art:'horns',c1:'#5b2a4a',c2:'#1e0b18',eye:'#ff7a00',hp:94,pool:1,poolPer:1,
+ blurb:'The warlord of the Pip Wastes. Balanced, brutal, and fond of focusing whoever hurts him most.',
+ acts:[["Cripple","The hero with the most Army dice loses 1 die before damage."],["Barrier","Boss gains 5 temp HP that absorbs damage this round."],["Rage","+3 to the Boss damage total."],["Sweep","Normal split, then +1 damage to each living hero."],["Focus","ALL Boss damage hits whoever dealt the most damage this round."],["Recover","Boss heals 5 at the end of the round."]]},
+{id:'mire',ch:'II',name:'Mirelda',title:'the Bog Witch',art:'witch',c1:'#2f5a32',c2:'#0c1f10',eye:'#b6ff4a',hp:110,pool:1,poolPer:1,
+ blurb:'Curses your rolls and drinks your strength. Hex and Swamp blunt big attacks; Leech heals her.',
+ acts:[["Hex","Basic Attacks deal −3 this round."],["Swamp","Heroes can commit at most 4 dice this round."],["Leech","Mirelda heals half the damage she deals this round."],["Toil","The hero who dealt the LEAST damage this round loses 2 dice before damage."],["Hunt","The hero with the most Army dice takes a double share."],["Brew","Gains 6 barrier now and heals 3 at the end of the round."]]},
+{id:'golem',ch:'III',name:'Ironclad',title:'the Siege Golem',art:'golem',c1:'#5d6670',c2:'#1d2228',eye:'#4fd7ff',hp:104,pool:1,poolPer:1,
+ blurb:'A walking fortress. Armor shaves every hit, Slam crushes one hero — but Overheat hurts it too.',
+ acts:[["Armor","Every hit on the Golem is reduced by 2 this round."],["Slam","+2 damage, and ALL of it lands on one random hero."],["Fortify","Gains 10 barrier this round."],["Grind","Every living hero loses 1 die before damage."],["Overheat","+6 damage — but the Golem takes 6 damage itself afterwards."],["Quake","+1 Boss die, and +1 damage to each living hero."]]},
+{id:'lich',ch:'IV',name:'Vesper',title:'the Lich Queen',art:'lich',c1:'#3a3f66',c2:'#0f0f22',eye:'#c49bff',hp:124,pool:1,poolPer:1,
+ blurb:'Silences spells, drains life and dooms the unlucky. Strike hard on rounds she cannot answer.',
+ acts:[["Silence","No class abilities can be used this round (Basic Attack only)."],["Drain","Vesper heals all damage she deals this round (max 10)."],["Raise Dead","Skeletons give 8 barrier this round."],["Doom","A random hero is Doomed and takes a double share."],["Wither","No dice can return to Armies this round, and +2 damage."],["Soul Rend","ALL Boss damage hits whoever dealt the most damage this round."]]},
+{id:'tyrant',ch:'V',name:'Grimtooth Unbound',title:'the Dice Tyrant Ascended',art:'crown',c1:'#7a5a12',c2:'#2a1004',eye:'#ff2a2a',hp:122,pool:1,poolPer:1,phases:[[.6,.5,2],[.3,1,3]],
+ blurb:'The Tyrant returns crowned in gold. Loaded dice, jackpots and rewritten fate. Phases hit at 60% and 30%.',
+ acts:[["Loaded Dice","Boss rerolls its lowest die, and +2 damage."],["Jackpot","If the Boss rolls any doubles, +8 damage."],["All-In","Every hero counts as Exposed (+1 damage) this round."],["Tyranny","Normal split, then +2 damage to each living hero."],["House Edge","Gains 6 barrier, and the hero with the most dice loses 1 before damage."],["Rewrite Fate","Boss heals 8 at the end of the round."]]}];
+const ARMY_PARTY=40,ARMY_SOLO=45;
+const DEFAULT_PHASES=[[.5,.5,2],[.25,1,2]]; // [hp fraction, +pool dice as fraction of base pool (min 1), enrage]
+const PERKS=[
+{id:'reinf',ic:'🛡',name:'Reinforcements',max:3,d:'Every hero starts each fight with +3 Army dice (max too).'},
+{id:'whet',ic:'🗡',name:'Whetstone',max:3,d:'Basic Attacks deal +3.'},
+{id:'reroll',ic:'🎲',name:'Lucky Die',max:2,d:'Each hero may reroll their lowest die once per fight (+1 charge per pick).'},
+{id:'ward',ic:'✨',name:'Opening Ward',max:1,d:'The Boss deals half damage in round 1 and 2.'},
+{id:'mastery',ic:'📖',name:'Class Mastery',max:2,d:'Damage abilities +3; healing abilities return +1 extra die.'},
+{id:'hardened',ic:'🪖',name:'Battle Hardened',max:1,d:'Each hero takes 1 less damage from every Boss turn.'},
+{id:'second',ic:'❤',name:'Second Wind',max:1,d:'Once per fight, a hero who drops to 5 or fewer dice returns 4 dice.'}];
+/* Skirmish has no campaign upgrades, so later bosses grant a fixed 'veteran kit' equal to the campaign upgrade count */
+const SK_KIT=['whet','reinf','mastery','hardened'];
+function skirmishPerks(id){const k=BOSSES.findIndex(b=>b.id==id),p={};SK_KIT.slice(0,Math.max(0,k)).forEach(x=>p[x]=(p[x]||0)+1);return p}
+let RNG=Math.random;const d6=()=>1+Math.floor(RNG()*6),sum=a=>a.reduce((x,y)=>x+y,0);
+function byVal(a){const m={};a.forEach((v,i)=>(m[v]=m[v]||[]).push(i));return m}
+function kind(n){return a=>{const m=byVal(a);let best=null;for(const v in m)if(m[v].length>=n&&(!best||+v>best))best=+v;return best?m[best].slice(0,n):null}}
+function pairP(odd){return a=>{const m=byVal(a);let best=null;for(const v in m)if((v%2==1)==odd&&m[v].length>=2&&(!best||+v>best))best=+v;return best?m[best].slice(0,2):null}}
+function threeP(odd){return a=>{const ix=a.map((v,i)=>i).filter(i=>(a[i]%2==1)==odd);return ix.length>=3?ix:null}}
+const PAT={"3-of-a-kind":kind(3),"4-of-a-kind":kind(4),"pair of odds":pairP(true),"pair of evens":pairP(false),"three odds":threeP(true),"three evens":threeP(false),
+"three consecutive":a=>{const m=byVal(a);for(let v=4;v>=1;v--)if(m[v]&&m[v+1]&&m[v+2])return[m[v][0],m[v+1][0],m[v+2][0]];return null},
+"equal odd & even":a=>{const o=a.filter(v=>v%2).length;return a.length>=4&&o*2==a.length?a.map((v,i)=>i):null},
+"full house":a=>{const n=Object.values(byVal(a)).map(x=>x.length).sort();return a.length==5&&n.length==2&&n[0]==2&&n[1]==3?a.map((v,i)=>i):null}};
+const PAT_HELP={"3-of-a-kind":"3 dice showing the same number","4-of-a-kind":"4 dice showing the same number","pair of odds":"two dice showing the same odd number (1,3,5)","pair of evens":"two dice showing the same even number (2,4,6)","three odds":"at least three odd dice (any values)","three evens":"at least three even dice (any values)","three consecutive":"three different numbers in a row, e.g. 3-4-5","equal odd & even":"same count of odd and even dice (needs 4 committed)","full house":"three of one number + two of another (needs 5)"};
+
+let G=null,LOG=[];const listeners={log:[],fx:[]};
+function log(s,c=''){LOG.push([s,c]);listeners.log.forEach(f=>f(s,c))}
+function fx(t,d){listeners.fx.forEach(f=>f(t,d))}
+function bossById(id){return BOSSES.find(b=>b.id==id)||BOSSES[0]}
+const HP_SCALE=[1,2.05,3.1,4.9]; // Boss HP multiplier by party size 1-4
+function bossStats(b,n){return{hp:Math.round(b.hp*HP_SCALE[n-1]),pool:b.pool+Math.round(b.poolPer*(n-1))}}
+function perkN(id){return (G&&G.perks&&G.perks[id])||0}
+function act(){return G.boss.acts[G.act-1][0]}
+function newGame(cfg){ // cfg:{players:[{name,cls,ai}],overcommit,boss:id,perks:{id:count}}
+  const B=bossById(cfg.boss),n=cfg.players.length,perks=cfg.perks||{};
+  const base=(n==1?ARMY_SOLO:ARMY_PARTY)+3*(perks.reinf||0);
+  const ps=cfg.players.map((p,i)=>({id:i,name:p.name||('P'+(i+1)),cls:p.cls,ai:!!p.ai,army:base,max:base,lost:0,dmg:0,shield:false,exposed:false,rerolls:perks.reroll||0,rerolled:false,sw:false}));
+  const st=bossStats(B,n);
+  G={boss:B,ps,max:st.hp,hp:st.hp,basePool:st.pool,pool:st.pool,enrage:0,phase:1,phases:B.phases||DEFAULT_PHASES,perks,round:0,overcommit:cfg.overcommit!==false,stage:'intent',turn:0,roll:[],stats:{dealt:0,taken:0,abil:0,start:Date.now()}};
+  LOG=[];log(`${B.name}, ${B.title} rises! Boss HP ${st.hp}, pool ${st.pool}d6 (${n} hero${n>1?'es':''}).`,'w');newRound();return G}
 function alive(){return G.ps.filter(p=>p.army>0)}
-function newRound(){G.round++;G.temp=0;G.halfDmg=false;G.frostNow=G.frost;G.frost=false;G.ps.forEach(p=>{p.dmg=0;p.shield=false});
-G.act=d6();const a=BOSS[G.act-1];log(`— Round ${G.round}: Boss intent ${G.act} ${a[0]}: ${a[1]}`);if(a[0]=='Barrier')G.temp=5;
-G.turn=G.ps.findIndex(p=>p.army>0);G.stage='commit';render()}
-function hit(p,amt,why){let a=amt;if(G.temp>0){const t=Math.min(G.temp,a);G.temp-=t;a-=t;if(t)log(`  Barrier absorbs ${t}.`)}G.hp=Math.max(0,G.hp-a);p.dmg+=amt;log(`  ${p.name} ${why}: ${amt} damage → Boss ${G.hp}/${G.max}`);phase()}
-function phase(){if(!G.half&&G.hp<=G.max/2&&G.hp>0){G.half=true;G.pool=Math.max(G.pool,3);G.enrage=true;log('  BOSS PHASE 2: pool 3d6 + Enrage (+2 damage).')}
-if(!G.q&&G.hp<=G.max/4&&G.hp>0){G.q=true;G.pool=4;log('  BOSS PHASE 3: pool 4d6.')}}
-function ret(p,k){const r=Math.min(k,p.lost,20-p.army);p.army+=r;p.lost-=r;log(`  ${p.name} returns ${r} die/dice to army.`)}
-function commit(k){const p=G.ps[G.turn];if(k>p.army)k=p.army;G.roll=[...Array(k)].map(d6);G.stage='choose';log(`${p.name} (${p.cls}) commits ${k}: ${G.roll.join(' ')}`);render()}
-function useAbility(i){const p=G.ps[G.turn],[nm]=CLASSES[p.cls][i],s=sum(G.roll);log(`  ${p.name} uses ${nm}!`);
-switch(nm){case"Mighty Strike":hit(p,s+5,nm);break;case"Arcane Blast":hit(p,s+3,nm);break;case"Fireball":hit(p,s,nm);break;
-case"Stormcaller":hit(p,s+4,nm);break;case"Shapeshifter":hit(p,s*2,nm);break;
-case"Shield Bash":case"Entangling Vines":G.halfDmg=true;log('  Boss will deal half damage this round.');break;
-case"Iron Defense":case"Mana Shield":p.shield=true;log(`  ${p.name} takes 0 from the Boss this round.`);break;
-case"Frost Nova":G.frost=true;G.frostNow=true;log('  Boss rolls 1 fewer die this round.');break;
-case"Rallying Cry":{const al=alive().filter(q=>q!==p);(al.length?al:[p]).forEach(q=>ret(q,1));break}
-case"Nature's Embrace":ret(p,2);break;case"Wild Growth":ret(p,1);hit(p,5,nm);break;
-case"Battle Fury":{hit(p,s,nm);const x=[d6(),d6()];if(p.army>=2){log(`  Fury bonus roll: ${x.join(' ')}`);hit(p,sum(x),'Fury bonus')}break}
-case"Time Warp":{hit(p,s,nm);if(p.army>=3){const x=[d6(),d6(),d6()];log(`  Extra Basic Attack: ${x.join(' ')}`);hit(p,sum(x),'extra Basic Attack')}break}}
-next()}
-function basic(){const p=G.ps[G.turn];hit(p,sum(G.roll),'Basic Attack');next()}
-function next(){if(G.hp<=0)return end(true);let i=G.turn+1;while(i<G.n&&G.ps[i].army<=0)i++;if(i<G.n){G.turn=i;G.stage='commit';render()}else{G.stage='boss';render()}}
-function bossTurn(){const a=BOSS[G.act-1][0];let al=alive();
-if(a=='Cripple'){const t=al.reduce((m,p)=>p.army>m.army?p:m);t.army--;t.lost++;log(`  Cripple: ${t.name} loses 1 die.`)}
-if(a=='Recover'){G.hp=Math.min(G.max,G.hp+5);log(`  Recover: Boss heals to ${G.hp}.`)}
-let n=G.pool-(G.frostNow?1:0);n=Math.max(1,n);G.broll=[...Array(n)].map(d6);let t=sum(G.broll);
-let msg=`Boss rolls ${n}d6: ${G.broll.join(' ')} = ${t}`;if(a=='Rage'){t+=3;msg+=' +3 Rage'}if(G.enrage){t+=2;msg+=' +2 Enrage'}
-if(G.halfDmg){t=Math.floor(t/2);msg+=' → halved'}log(msg+` → ${t} total`);
-al=alive();let share=new Map();
-if(a=='Focus'){const m=Math.max(...al.map(p=>p.dmg));const top=al.filter(p=>p.dmg==m);share.set(top[Math.floor(Math.random()*top.length)],t)}
-else{const b=Math.floor(t/al.length),r=t%al.length;al.forEach((p,i)=>share.set(p,b+(i==0?r:0)+(a=='Sweep'?1:0)))}
-share.forEach((v,p)=>{if(p.shield){log(`  ${p.name} shielded (would take ${v}).`);return}const l=Math.min(v,p.army);p.army-=l;p.lost+=l;log(`  ${p.name} takes ${v} → army ${p.army}${p.army?'':' — ELIMINATED'}`)});
-if(!alive().length)return end(false);newRound()}
-function end(win){G.stage='end';G.win=win;log(win?'VICTORY!':'DEFEAT.');render()}
-function render(){if(G.stage=='end'){app.innerHTML=`<div class="card" style="text-align:center"><h1>${G.win?'VICTORY!':'DEFEAT'}</h1><p>${G.win?'The Boss falls':'Your armies are gone'} in round ${G.round}.</p><p class="small">Dice War v0.1.0 · Retro Gaming Dad</p><button id="again">Play again</button></div>`;again.onclick=setup;again.focus();return}
-const a=BOSS[G.act-1];let h=`<div class="card"><div class="row"><b>BOSS</b> ${G.hp}/${G.max} HP ${G.temp?'(+'+G.temp+' barrier)':''} · pool ${G.pool}d6 ${G.enrage?'· ENRAGED':''} · Round ${G.round}</div><div class="bar"><div style="width:${100*G.hp/G.max}%"></div></div><div>Intent: <b>${G.act} ${a[0]}</b> — ${a[1]}${G.halfDmg?' · <i>half damage</i>':''}${G.frostNow?' · <i>frozen (-1 die)</i>':''}</div></div><div class="row">`;
-G.ps.forEach((p,i)=>h+=`<div class="card p ${i==G.turn&&G.stage!='boss'?'active':''} ${p.army?'':'dead'}"><b>${p.name} ${p.cls}</b><br>Army: <b>${p.army}</b> dice · set aside ${p.lost}<br>Dmg this round: ${p.dmg}${p.shield?' · 🛡':''}</div>`);
-h+='</div><div class="card">';const p=G.ps[G.turn];
-if(G.stage=='commit'){h+=`<b>${p.name} (${p.cls})</b> — commit dice:<div class="row">${[3,4,5].map(k=>`<button data-k="${k}" ${k>p.army&&k>3?'disabled':''}>Commit ${Math.min(k,p.army)}</button>`).join('')}</div>`}
-else if(G.stage=='choose'){h+=`<div>${dice(G.roll)} = ${sum(G.roll)}</div><div class="row"><button id="bas">[B] Basic Attack (${sum(G.roll)})</button></div><div class="row">`;
-CLASSES[p.cls].forEach((ab,i)=>{const ok=PAT[ab[1]](G.roll);h+=`<button class="ab" data-a="${i}" ${ok?'':'disabled'} title="${ab[2]}">[${i+1}] ${ab[0]} <span class="small">(${ab[1]})</span></button>`});h+='</div>'}
-else{h+=`All players acted. <button class="red" id="bt">Boss turn ▶ (Enter)</button>`}
-h+=`</div><div class="card small"><b>${p.cls} abilities</b><br>${CLASSES[p.cls].map(a=>`${a[0]} — ${a[1]}: ${a[2]}`).join('<br>')}</div>`;
-app.innerHTML=h;app.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>commit(+b.dataset.k));app.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>useAbility(+b.dataset.a));
-if(window.bas)bas.onclick=basic;if(window.bt){bt.onclick=bossTurn;bt.focus()}}
-document.onkeydown=e=>{if(!G||!G.stage)return;const k=e.key;
-if(G.stage=='commit'&&'345'.includes(k)){const b=app.querySelector(`[data-k="${k}"]`);if(b&&!b.disabled)b.click()}
-else if(G.stage=='choose'){if(k=='b'||k=='B')basic();else if('12345'.includes(k)){const b=app.querySelector(`[data-a="${k-1}"]`);if(b&&!b.disabled)b.click()}}
-else if(G.stage=='boss'&&k=='Enter'){e.preventDefault();bossTurn()}};
-setup();
+function poolNow(){return Math.max(1,G.pool+G.mods.pool-(G.frost?1:0))}
+function newRound(){G.round++;G.temp=0;G.halfDmg=false;G.frost=false;G.mods={armor:0,silence:false,maxCommit:5,atkMinus:0,noHeal:false,pool:0,doom:null,allExposed:false};
+  G.ps.forEach(p=>{p.dmg=0;p.shield=false;p.exposed=false;p.rerolled=false});
+  G.act=d6();const a=G.boss.acts[G.act-1],nm=a[0],M=G.mods;log(`ROUND ${G.round} — Boss intent: ${nm}`,'r');log(`  ${a[1]}`,'b');
+  if(nm=='Barrier')G.temp=5;if(nm=='Brew'||nm=='House Edge')G.temp=6;if(nm=='Raise Dead')G.temp=8;if(nm=='Fortify')G.temp=10;
+  if(nm=='Armor')M.armor=2;if(nm=='Swamp')M.maxCommit=4;if(nm=='Silence')M.silence=true;if(nm=='Hex')M.atkMinus=3;if(nm=='Wither')M.noHeal=true;if(nm=='Quake')M.pool=1;if(nm=='All-In')M.allExposed=true;
+  if(nm=='Doom'){const al=alive();M.doom=al[Math.floor(RNG()*al.length)].id;log(`  ${G.ps[M.doom].name} is DOOMED.`,'b')}
+  if(perkN('ward')&&G.round<=2){G.halfDmg=true;log('  ✨ Opening Ward: Boss deals half damage this round.','a')}
+  G.turn=G.ps.findIndex(p=>p.army>0);G.stage='intent';G.roll=[];fx('intent',nm)}
+function beginTurns(){G.stage='commit'}
+function cur(){return G.ps[G.turn]}
+function commit(k){const p=cur();k=Math.min(k,p.army,G.mods.maxCommit);G.roll=[...Array(k)].map(d6);G.committed=k;
+  p.exposed=G.overcommit&&(k>=5||G.mods.allExposed);log(`${p.name} (${p.cls}) commits ${k}${p.exposed?' — EXPOSED (+1 Boss dmg)':''}: ${G.roll.join(' ')}`);G.stage='choose';fx('roll',G.roll)}
+function canReroll(){const p=cur();return G.stage=='choose'&&p.rerolls>0&&!p.rerolled&&G.roll.length>0}
+function reroll(){if(!canReroll())return false;const p=cur();let mi=0;G.roll.forEach((v,i)=>{if(v<G.roll[mi])mi=i});const o=G.roll[mi];G.roll[mi]=d6();p.rerolls--;p.rerolled=true;
+  log(`  🎲 ${p.name} rerolls a ${o} → ${G.roll[mi]} (${G.roll.join(' ')})`,'a');fx('roll',G.roll);return true}
+function matches(p,roll){return CLASSES[p.cls].map(ab=>G&&G.mods&&G.mods.silence?null:PAT[ab[1]](roll))}
+function hit(p,amt,why){let a=amt;if(G.mods.armor){a=Math.max(0,a-G.mods.armor);why+=` (armor −${Math.min(amt,G.mods.armor)})`}const tot=a;
+  if(G.temp>0){const t=Math.min(G.temp,a);G.temp-=t;a-=t;if(t)log(`  Barrier absorbs ${t}.`,'b')}
+  G.hp=Math.max(0,G.hp-a);p.dmg+=tot;G.stats.dealt+=a;log(`  ${p.name} — ${why}: ${tot} dmg → Boss ${G.hp}/${G.max}`,'g');fx('hitBoss',a);phase()}
+function phase(){G.phases.forEach(([at,pl,en],i)=>{const ph=i+2;if(G.phase<ph&&G.hp<=G.max*at&&G.hp>0){G.phase=ph;G.pool=G.basePool+Math.max(1,Math.round(pl*G.basePool));G.enrage=en;log(`  ⚠ BOSS PHASE ${ph}: pool ${G.pool}d6 + Enrage (+${en} damage)!`,'b');fx('phase',ph)}})}
+function ret(p,k,force){if(G.mods.noHeal&&!force){log(`  Wither: ${p.name} cannot return dice this round.`,'b');return}const r=Math.min(k,p.lost,p.max-p.army);p.army+=r;p.lost-=r;log(`  ${p.name} returns ${r} ${r==1?'die':'dice'} to Army (${p.army}).`,'g');if(r)fx('heal',p.id)}
+function useAbility(i){const p=cur(),ab=CLASSES[p.cls][i],nm=ab[0],s=sum(G.roll);if(G.mods.silence||!PAT[ab[1]](G.roll))return false;G.stats.abil++;
+  const m=3*perkN('mastery'),hm=perkN('mastery');log(`  ${p.name} uses ${nm}!`,'a');
+  switch(nm){case"Mighty Strike":hit(p,s+5+m,nm);break;case"Arcane Blast":hit(p,s+3+m,nm);break;case"Stormcaller":hit(p,s+4+m,nm);break;case"Fireball":hit(p,s+m,nm);break;case"Shapeshifter":hit(p,s*2+m,nm);break;
+  case"Shield Bash":case"Entangling Vines":G.halfDmg=true;log('  Boss will deal HALF damage this round.','a');fx('shield');break;
+  case"Iron Defense":case"Mana Shield":p.shield=true;log(`  ${p.name} is shielded this round.`,'a');fx('shield');break;
+  case"Frost Nova":G.frost=true;log('  Boss rolls 1 fewer die this round.','a');fx('shield');break;
+  case"Nature's Embrace":ret(p,2+hm);break;case"Wild Growth":ret(p,1+hm);hit(p,5+m,nm);break;
+  case"Rallying Cry":{const al=alive().filter(q=>q!==p);(al.length?al:[p]).forEach(q=>ret(q,1+hm));break}
+  case"Battle Fury":{hit(p,s+m,nm);if(G.hp>0&&p.army>=2){const x=[d6(),d6()];log(`  Fury bonus roll: ${x.join(' ')}`);hit(p,sum(x),'Fury bonus')}break}
+  case"Time Warp":{hit(p,s+m,nm);if(G.hp>0&&p.army>=3){const x=[d6(),d6(),d6()];log(`  Extra Basic Attack: ${x.join(' ')}`);hit(p,sum(x),'Time Warp extra')}break}}
+  return next()}
+function basicDmg(){return Math.max(0,sum(G.roll)-G.mods.atkMinus+3*perkN('whet'))}
+function basic(){const p=cur();const b=basicDmg();hit(p,b,'Basic Attack'+(G.mods.atkMinus?' (hexed −3)':'')+(perkN('whet')?` (whetstone +${3*perkN('whet')})`:''));return next()}
+function next(){if(G.hp<=0)return end(true);let i=G.turn+1;while(i<G.ps.length&&G.ps[i].army<=0)i++;
+  if(i<G.ps.length){G.turn=i;G.stage='commit';G.roll=[]}else{G.stage='boss'}return true}
+function loseDie(p,k,why){const l=Math.min(k,p.army);p.army-=l;p.lost+=l;G.stats.taken+=l;log(`  ${why}: ${p.name} loses ${l} → Army ${p.army}${p.army?'':' — ELIMINATED'}`,'b');if(l)fx('hitP',p.id)}
+function bossTurn(){const a=act();let al=alive();
+  if(a=='Cripple'||a=='House Edge'){const t=al.reduce((m,p)=>p.army>m.army?p:m);loseDie(t,1,a)}
+  if(a=='Grind')al.forEach(p=>loseDie(p,1,'Grind'));
+  if(a=='Toil'){const m=Math.min(...al.map(p=>p.dmg));const t=al.find(p=>p.dmg==m);loseDie(t,2,'Toil')}
+  al=alive();if(!al.length)return end(false);
+  const n=poolNow();const r=[...Array(n)].map(d6);let extra='';
+  if(a=='Loaded Dice'){let mi=0;r.forEach((v,i)=>{if(v<r[mi])mi=i});const o=r[mi];r[mi]=Math.max(o,d6());extra+=` (loaded: ${o}→${r[mi]})`}
+  const bonus={Rage:3,Overheat:6,Wither:2,Slam:2,'Loaded Dice':2}[a]||0;const jack=a=='Jackpot'&&new Set(r).size<r.length?8:0;
+  let t=sum(r)+bonus+jack+G.enrage;
+  let msg=`BOSS rolls ${n}d6: ${r.join(' ')}${extra}${bonus?` +${bonus} ${a.toLowerCase()}`:''}${jack?' +8 JACKPOT':''}${G.enrage?` +${G.enrage} enrage`:''}`;if(G.halfDmg){t=Math.floor(t/2);msg+=' → halved'}if(al.length==1&&G.ps.length>1&&t>0){t=Math.max(0,t-3);msg+=' −3 last stand'}log(msg+` = ${t}`,'b');G.bossRoll=r;fx('bossRoll',r);
+  const share=new Map();al.forEach(p=>share.set(p,0));
+  if(a=='Focus'||a=='Soul Rend'||a=='Slam'){let tg;if(a=='Slam')tg=al[Math.floor(RNG()*al.length)];else{const m=Math.max(...al.map(p=>p.dmg));const top=al.filter(p=>p.dmg==m);tg=top[Math.floor(RNG()*top.length)]}share.set(tg,t);log(`  ${a} targets ${tg.name}!`,'b')}
+  else{let dbl=null;if(a=='Doom')dbl=G.ps[G.mods.doom];if(a=='Hunt')dbl=al.reduce((m,p)=>p.army>m.army?p:m);if(dbl&&dbl.army<=0)dbl=null;
+    const W=al.length+(dbl?1:0),b=Math.floor(t/W);let rm=t-b*W;al.forEach(p=>{let v=b*(p===dbl?2:1);if(rm>0){v++;rm--}share.set(p,v)});if(dbl)log(`  ${dbl.name} takes a double share!`,'b')}
+  const each={Sweep:1,Quake:1,Tyranny:2}[a]||0;let dealt=0;
+  share.forEach((v,p)=>{v+=each;if(p.exposed)v+=1;if(perkN('hardened'))v=Math.max(0,v-1);if(p.shield){log(`  ${p.name} is shielded (would take ${v}).`,'a');return}if(!v)return;const l=Math.min(v,p.army);p.army-=l;p.lost+=l;G.stats.taken+=l;dealt+=l;
+    log(`  ${p.name} takes ${v}${p.exposed?' (incl. +1 exposed)':''} → Army ${p.army}${p.army?'':' — ELIMINATED'}`,'b');fx('hitP',p.id)});
+  const heal=h=>{h=Math.min(h,G.max-G.hp);if(h>0){G.hp+=h;log(`  Boss heals ${h} HP → ${G.hp}/${G.max}`,'b')}};
+  if(G.hp>0){if(a=='Recover')heal(5);if(a=='Brew')heal(3);if(a=='Rewrite Fate')heal(8);if(a=='Leech')heal(Math.floor(dealt/2));if(a=='Drain')heal(Math.min(10,dealt))}
+  if(a=='Overheat'){G.hp=Math.max(0,G.hp-6);log(`  The Golem overheats and takes 6 → ${G.hp}/${G.max}`,'g');phase();if(G.hp<=0)return end(true)}
+  if(perkN('second'))alive().forEach(p=>{if(!p.sw&&p.army<=5){p.sw=true;log(`  ❤ Second Wind!`,'a');ret(p,4,true)}});
+  if(!alive().length)return end(false);newRound();return true}
+function end(win){G.stage='end';G.win=win;log(win?`★ VICTORY! ${G.boss.name} falls!`:'☠ DEFEAT. Your armies are dust.','w');fx(win?'win':'lose');return true}
+
+/* ================= AI ================= */
+function expectedIncoming(p){const a=act(),al=alive();let t=poolNow()*3.5+({Rage:3,Overheat:6,Wither:2,Slam:2,'Loaded Dice':2,Jackpot:3}[a]||0)+G.enrage;if(G.halfDmg)t/=2;
+  const focus=a=='Focus'||a=='Soul Rend';let mine=focus?(p.dmg+15>=Math.max(...al.map(q=>q.dmg))?t:t*0.3):a=='Slam'?t/al.length*1.5:t/al.length*((a=='Doom'&&G.mods.doom==p.id)||(a=='Hunt')?2:1)+({Sweep:1,Quake:1,Tyranny:2}[a]||0);return{team:t,mine}}
+function aiCommit(p){const a=act();if(G.mods.maxCommit<5)return 4;if(!G.overcommit||G.mods.allExposed)return 5;
+  if(p.army<=6||a=='Focus'||a=='Soul Rend'||a=='Rage'||G.enrage&&p.army<=10)return 4;return 5}
+function aiChoose(p){const inc=expectedIncoming(p),s=sum(G.roll),bd=basicDmg(),m=matches(p,G.roll),low=p.army<=7?2:p.army<=12?1.4:1,a=act(),threat=(a=='Focus'||a=='Soul Rend'||a=='Rage'||a=='Slam'||G.enrage)?1.3:1;
+  const arm=G.mods.armor,M=3*perkN('mastery'),hm=perkN('mastery'),nh=G.mods.noHeal?0:1;let best={v:Math.max(0,bd-arm),i:-1,why:`Basic Attack for ${bd}`};
+  if(G.hp+G.temp<=bd-arm)best.v+=100;
+  CLASSES[p.cls].forEach((ab,i)=>{if(!m[i])return;const nm=ab[0];let v=0;const mine=inc.mine+(p.exposed?1:0);
+    switch(nm){case"Mighty Strike":v=s+5+M-arm;break;case"Arcane Blast":v=s+3+M-arm;break;case"Stormcaller":v=s+4+M-arm;break;case"Fireball":v=s+M-arm;break;case"Shapeshifter":v=s*2+M-arm;break;
+    case"Battle Fury":v=s+M-arm+(p.army>=2?7-arm:0);break;case"Time Warp":v=s+M-arm+(p.army>=3?10.5-arm:0);break;
+    case"Iron Defense":case"Mana Shield":v=mine*2.2*low*threat;break;
+    case"Shield Bash":case"Entangling Vines":v=G.halfDmg?0:inc.team/2*1.9*threat*(low>1?1.3:1);break;
+    case"Frost Nova":v=G.frost?0:3.5*1.9*threat;break;
+    case"Nature's Embrace":v=nh*Math.min(2+hm,p.lost)*2.2*low;break;case"Wild Growth":v=5+M-arm+nh*Math.min(1+hm,p.lost)*2.2*low;break;
+    case"Rallying Cry":{const al=alive().filter(q=>q!==p);v=nh*(al.length?al:[p]).reduce((x,q)=>x+(q.lost>0?2.2*(1+hm)*(q.army<=7?2:1):0),0);break}}
+    if(ab[3]=='dmg'&&G.hp+G.temp<=v)v+=100;
+    if(v>best.v+0.01)best={v,i,why:`${nm} (${ab[3]=='dmg'?'big damage':ab[3]=='shield'?'blocking the Boss':ab[3]=='heal'?'restoring dice':'blunting the Boss'})`}});
+  return best}
+function aiWantsReroll(p){if(!canReroll())return false;const m=matches(p,G.roll);if(m.some(Boolean))return false;return Math.min(...G.roll)<=2}
+
+/* ================= SIM (headless) ================= */
+function simFight(cfg){newGame(cfg);let guard=0;while(G.stage!='end'&&guard++<500){if(G.stage=='intent'){beginTurns();continue}
+  if(G.stage=='commit'){commit(aiCommit(cur()));continue}if(G.stage=='choose'){const p=cur();if(aiWantsReroll(p))reroll();const c=aiChoose(p);c.i>=0?useAbility(c.i):basic();continue}if(G.stage=='boss')bossTurn()}
+  return{win:G.win,rounds:G.round,hpLeft:G.hp/G.max}}
+/* ================= AUDIO ================= */
+let AC=null,muted=false;function ac(){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state=='suspended')AC.resume();return AC}
+function tone(f,d,type='square',v=.12,slide=0,delay=0){const c=ac();if(!c||muted)return;const t=c.currentTime+delay,o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(30,f+slide),t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(c.destination);o.start(t);o.stop(t+d+.02)}
+function noise(d,v=.15,delay=0,hp=800){const c=ac();if(!c||muted)return;const b=c.createBuffer(1,c.sampleRate*d,c.sampleRate),x=b.getChannelData(0);for(let i=0;i<x.length;i++)x[i]=(Math.random()*2-1)*(1-i/x.length);const s=c.createBufferSource(),g=c.createGain(),f=c.createBiquadFilter();f.type='highpass';f.frequency.value=hp;s.buffer=b;g.gain.value=v;s.connect(f).connect(g).connect(c.destination);s.start(c.currentTime+delay)}
+const SFX={roll(){for(let i=0;i<6;i++)noise(.04,.12,i*.06,2000);tone(900,.05,'square',.05,0,.4)},hit(){noise(.18,.25,0,300);tone(180,.2,'sawtooth',.15,-120)},
+shield(){tone(520,.35,'sine',.12,500);tone(780,.35,'sine',.08,600,.06)},heal(){[523,659,784].forEach((f,i)=>tone(f,.18,'triangle',.1,0,i*.08))},
+roar(){tone(110,.7,'sawtooth',.2,-60);tone(73,.8,'square',.12,-30);noise(.6,.12,0,200)},hurt(){tone(220,.25,'square',.12,-150)},
+win(){[392,523,659,784,1046].forEach((f,i)=>tone(f,.3,'square',.09,0,i*.13))},lose(){[392,330,262,196].forEach((f,i)=>tone(f,.4,'sawtooth',.1,0,i*.22))},click(){tone(660,.04,'square',.04)},
+perk(){[659,784,988,1318].forEach((f,i)=>tone(f,.22,'triangle',.1,0,i*.09))}};
+</script>
+<script>
+/* ================= UI ================= */
+const $=s=>document.querySelector(s),app=$('#app'),ov=$('#ov');
+let screen='title',paused=false,busy=false,setupCfg=null,SPEED=1,timers=[],CTX='skirmish',skBoss='grim';
+const PIPS={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
+function dieHTML(v,cls=''){let h='';for(let i=0;i<9;i++)h+=PIPS[v].includes(i)?'<i></i>':'<span></span>';return `<span class="die ${cls}" data-v="${v}">${h}</span>`}
+function wait(ms){return new Promise(r=>{const t=setTimeout(r,ms*SPEED);timers.push(t)})}
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+/* ---- storage ---- */
+const SAVE_KEY='dicewar.v1.campaign',UNL_KEY='dicewar.v1.unlocked';
+function lsGet(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
+function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+function getSave(){return lsGet(SAVE_KEY,null)}function setSave(s){s?lsSet(SAVE_KEY,s):localStorage.removeItem(SAVE_KEY)}
+function unlocked(){const u=lsGet(UNL_KEY,['grim']);return BOSSES.filter(b=>u.includes(b.id)).map(b=>b.id)}
+function unlock(id){const u=lsGet(UNL_KEY,['grim']);if(!u.includes(id)){u.push(id);lsSet(UNL_KEY,u)}}
+/* ---- portraits ---- */
+let svgN=0;
+function bossSVG(B,rage,sz=130,dead){const k='g'+(svgN++),eye=dead?'#333':rage?'#ff2000':B.eye,sk=dead?'#333':`url(#${k}s)`;
+ let h=`<svg viewBox="0 0 120 130" width="${sz}" height="${Math.round(sz*1.08)}"><defs><radialGradient id="${k}e"><stop offset="0" stop-color="#fff6c0"/><stop offset="1" stop-color="${eye}"/></radialGradient><linearGradient id="${k}s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${B.c1}"/><stop offset="1" stop-color="${B.c2}"/></linearGradient></defs>`;
+ const eyes=`<path d="M30 55 L52 62 L48 70 L28 64Z M90 55 L68 62 L72 70 L92 64Z" fill="url(#${k}e)">${dead?'':`<animate attributeName="opacity" values="1;.5;1" dur="${rage?'.6':'2'}s" repeatCount="indefinite"/>`}</path>`;
+ const head=`<path d="M60 12 C95 12 108 40 104 70 C101 92 88 104 80 118 L40 118 C32 104 19 92 16 70 C12 40 25 12 60 12Z" fill="${sk}" stroke="#000" stroke-width="3"/>`;
+ const teeth=`<path d="M38 92 Q60 104 82 92 L78 108 L42 108Z" fill="#000"/><path d="M44 94 L48 104 L52 95 L56 105 L60 96 L64 105 L68 95 L72 104 L76 94" fill="none" stroke="#eee" stroke-width="2"/>`;
+ if(B.art=='horns'||B.art=='crown'){h+=`<path d="M18 40 L2 2 L38 28Z M102 40 L118 2 L82 28Z" fill="${B.art=='crown'?'#e8c060':'#c9b79a'}" stroke="#000" stroke-width="2"/>`+head+eyes+`<path d="M56 78 L60 70 L64 78Z" fill="#000"/>`+teeth;
+  if(B.art=='crown')h+=`<path d="M32 26 L36 4 L46 18 L60 0 L74 18 L84 4 L88 26Z" fill="#ffd34a" stroke="#000" stroke-width="2"/><circle cx="60" cy="16" r="4" fill="#ff2a2a" stroke="#000"/>`;
+  else h+=`<rect x="49" y="22" width="22" height="22" rx="4" fill="#e8b64c" stroke="#000" transform="rotate(45 60 33)"/><circle cx="60" cy="33" r="3" fill="#000"/>`}
+ else if(B.art=='witch'){h+=`<path d="M60 14 C92 14 102 44 100 72 C98 96 82 116 60 118 C38 116 22 96 20 72 C18 44 28 14 60 14Z" fill="${sk}" stroke="#000" stroke-width="3"/>`+eyes.replace(/M30 55 L52 62 L48 70 L28 64Z M90 55 L68 62 L72 70 L92 64Z/,'M32 58 Q42 50 52 60 Q42 66 32 58Z M88 58 Q78 50 68 60 Q78 66 88 58Z')+
+  `<path d="M60 64 L52 86 L64 84Z" fill="#1c3a1e" stroke="#000"/><circle cx="66" cy="80" r="3" fill="#6b8f2a"/><path d="M42 98 Q60 108 78 96" fill="none" stroke="#000" stroke-width="4"/><path d="M6 44 L114 44 L96 36 L70 2 L58 0 L40 36Z" fill="#1d1028" stroke="#000" stroke-width="2"/><rect x="40" y="32" width="40" height="6" fill="#7a4fbf"/><circle cx="76" cy="12" r="3" fill="#b6ff4a"/>`}
+ else if(B.art=='golem'){h+=`<rect x="14" y="14" width="92" height="104" rx="10" fill="${sk}" stroke="#000" stroke-width="3"/><rect x="24" y="50" width="72" height="18" rx="4" fill="#000"/><rect x="28" y="54" width="64" height="10" rx="3" fill="url(#${k}e)">${dead?'':`<animate attributeName="opacity" values="1;.4;1" dur="${rage?'.5':'1.8'}s" repeatCount="indefinite"/>`}</rect>`+
+  [22,98].map(x=>[24,108].map(y=>`<circle cx="${x}" cy="${y}" r="3.5" fill="#aab4bf" stroke="#000"/>`).join('')).join('')+`<path d="M36 86 L84 86 M36 96 L84 96 M48 80 L48 102 M60 80 L60 102 M72 80 L72 102" stroke="#000" stroke-width="3"/><rect x="50" y="2" width="20" height="14" fill="#8a949e" stroke="#000" stroke-width="2"/>`}
+ else if(B.art=='lich'){h+=`<path d="M60 18 C92 18 102 42 100 64 C98 80 90 86 86 96 L80 116 L40 116 L34 96 C30 86 22 80 20 64 C18 42 28 18 60 18Z" fill="${dead?'#333':'#d9d2e8'}" stroke="#000" stroke-width="3"/><path d="M30 52 Q42 44 52 58 Q42 72 30 62Z M90 52 Q78 44 68 58 Q78 72 90 62Z" fill="#0b0618"/><circle cx="42" cy="58" r="5" fill="url(#${k}e)"><animate attributeName="r" values="5;3;5" dur="${rage?'.6':'2'}s" repeatCount="indefinite"/></circle><circle cx="78" cy="58" r="5" fill="url(#${k}e)"><animate attributeName="r" values="5;3;5" dur="${rage?'.6':'2'}s" repeatCount="indefinite"/></circle>`+
+  `<path d="M56 80 L60 70 L64 80Z" fill="#0b0618"/><path d="M42 96 L78 96 M46 92 L46 104 M54 92 L54 106 M62 92 L62 106 M70 92 L70 104" stroke="#0b0618" stroke-width="2.5"/><path d="M24 30 L30 4 L42 22 L52 0 L60 18 L68 0 L78 22 L90 4 L96 30Z" fill="${sk}" stroke="#000" stroke-width="2"/><circle cx="60" cy="24" r="4" fill="${B.eye}"/>`}
+ return h+'</svg>'}
+const PERK=id=>PERKS.find(p=>p.id==id);
+function perkList(perks){const ks=Object.keys(perks||{}).filter(k=>perks[k]);return ks.length?ks.map(k=>`<span class="perk tip" data-tip="${esc(PERK(k).d)}">${PERK(k).ic} ${PERK(k).name}${perks[k]>1?' ×'+perks[k]:''}</span>`).join(''):'<span class="small">none yet</span>'}
+
+function go(s){screen=s;paused=false;ov.innerHTML='';render()}
+function render(){({title:rTitle,how:rHow,setup:rSetup,map:rMap,battle:rBattle,end:rEnd,upgrade:rUpgrade,finale:rFinale})[screen]()}
+function rTitle(){const sv=getSave(),cont=sv&&!sv.done;
+app.innerHTML=`<h1 class="title">⚔ DICE WAR ⚔</h1><div class="sub">BATTLE FOR DOMINANCE · v${VERSION}</div>
+<div class="center" style="margin-top:10px">${bossSVG(BOSSES[0],false)}</div>
+<div class="center">${[6,6,6,3,5].map(v=>dieHTML(v)).join('')}</div>
+<div class="menu">${cont?`<button class="big prime" id="bCont">▶ Continue Campaign <kbd>Enter</kbd><span class="pt">Boss ${sv.idx+1}/${BOSSES.length}: ${BOSSES[sv.idx].name}</span></button>`:''}
+<button class="big ${cont?'':'prime'}" id="bNew">🗺 New Campaign${cont?'':' <kbd>Enter</kbd>'}</button><button class="big" id="bSk">⚔ Skirmish <kbd>S</kbd><span class="pt">${unlocked().length}/${BOSSES.length} bosses unlocked</span></button><button class="big" id="bHow">📜 How to Play <kbd>H</kbd></button>
+<button class="big" id="bMute">${muted?'🔇 Sound: Off':'🔊 Sound: On'} <kbd>M</kbd></button></div>
+<footer>Dice War v${VERSION} · Retro Gaming Dad · Arthur McConnell</footer>`;
+if(cont)bCont.onclick=()=>{SFX.click();go(sv.offer?'upgrade':'map')};
+bNew.onclick=()=>{SFX.click();if(cont&&!confirm('Start a new campaign? Your current campaign progress will be lost.'))return;CTX='campaign';setupCfg=null;go('setup')};
+bSk.onclick=()=>{SFX.click();CTX='skirmish';go('setup')};bHow.onclick=()=>go('how');bMute.onclick=()=>{muted=!muted;render()}}
+function rHow(){app.innerHTML=`<div class="card how"><h2>How to Play</h2>
+<p><b>Goal:</b> co-op — knock the Boss to 0 HP before every hero's Army is gone. <b>Campaign:</b> beat 5 bosses in a row, picking an upgrade after each win. <b>Skirmish:</b> one fight vs any boss you have unlocked.</p>
+<ul><li><b>Army = HP.</b> Each hero starts with <b>${ARMY_PARTY}</b> dice (<b>${ARMY_SOLO}</b> if fighting alone). Each Boss damage point removes a die. 0 dice = eliminated.</li>
+<li><b>Round flow:</b> ① Boss reveals an <b>intent</b> from <i>its own</i> action table ② each hero <b>commits 3, 4 or 5</b> dice and rolls (committed dice are not lost) ③ choose <b>Basic Attack</b> (sum of dice) <i>or</i> a <b>class ability</b> whose pattern you rolled — glowing dice show the pattern ④ <b>Boss turn</b>: Boss rolls its pool and splits damage among living heroes.</li>
+<li><b>Overcommit:</b> committing 5 dice <b>exposes</b> you — +1 Boss damage to you this round (unless shielded).</li>
+<li><b>Boss pool & HP scale with party size:</b> pool = 1 die per hero; HP × ${HP_SCALE.join(' / ')} for 1/2/3/4 heroes.</li>
+<li><b>Phases:</b> at ½ HP the pool grows by half (min +1) + Enrage +2; at ¼ HP the pool doubles. (The Ascended Tyrant: 60% / 30%, Enrage +3.)</li>
+<li><b>Last Stand:</b> in a party of 2+, when only one hero is left the Boss total is −3.</li></ul>
+<h3>Bosses</h3>${BOSSES.map(b=>`<p><b>${b.ch}. ${b.name}, ${b.title}</b> — ${b.blurb}</p><table>${b.acts.map((a,i)=>`<tr><td>${i+1}</td><td><b>${a[0]}</b></td><td>${a[1]}</td></tr>`).join('')}</table>`).join('')}
+<h3>Upgrades (campaign)</h3><table>${PERKS.map(p=>`<tr><td>${p.ic} <b>${p.name}</b></td><td>${p.d}</td><td>max ${p.max}</td></tr>`).join('')}</table>
+<h3>Classes</h3>${Object.keys(CLASSES).map(c=>`<p><span class="cls ${c}" style="padding:1px 8px;border-radius:8px">${c}</span> ${CLASS_BLURB[c]}</p><table>${CLASSES[c].map(a=>`<tr><td><b>${a[0]}</b></td><td>${a[1]}</td><td>${a[2]}</td></tr>`).join('')}</table>`).join('')}
+<h3>Keys</h3><p><kbd>3</kbd><kbd>4</kbd><kbd>5</kbd> commit · <kbd>B</kbd> Basic Attack · <kbd>1</kbd>–<kbd>5</kbd> ability · <kbd>R</kbd> Lucky Die reroll · <kbd>Enter</kbd>/<kbd>Space</kbd> continue / Boss turn · <kbd>Esc</kbd>/<kbd>P</kbd> pause · <kbd>M</kbd> mute</p>
+<button class="prime" id="bBack">◀ Back <kbd>Esc</kbd></button></div>`;bBack.onclick=()=>{if(window._fromPause&&G){window._fromPause=false;screen='battle';render();pause()}else go('title')}}
+function defaultCfg(){return{mode:'solo',n:2,overcommit:true,players:[{name:'Arthur',cls:'Fighter',ai:false},{name:'Thorn (AI)',cls:'Druid',ai:true},{name:'Vex (AI)',cls:'Wizard',ai:true},{name:'Brakk (AI)',cls:'Fighter',ai:true}]}}
+const HOT_NAMES=['P1','P2','P3','P4'],AI_NAMES=['Thorn (AI)','Vex (AI)','Brakk (AI)'];
+function rSetup(){const c=setupCfg||(setupCfg=defaultCfg()),camp=CTX=='campaign';const ul=unlocked();if(!ul.includes(skBoss))skBoss='grim';
+const B=camp?BOSSES[0]:bossById(skBoss),st=bossStats(B,c.n);
+const cnt=c.mode=='solo'?`<label>AI allies: <select id="sN">${[0,1,2,3].map(i=>`<option value="${i+1}" ${c.n==i+1?'selected':''}>${i}${i==1?' (recommended)':''}</option>`).join('')}</select></label>`:`<label>Players: <select id="sN">${[1,2,3,4].map(i=>`<option ${c.n==i?'selected':''}>${i}</option>`).join('')}</select></label>`;
+let h=`<div class="card"><h2>${camp?'🗺 New Campaign — Party':'⚔ Skirmish Setup'}</h2><div class="row"><button id="mSolo" class="${c.mode=='solo'?'ok':''}">🧙 Solo + AI allies</button><button id="mHot" class="${c.mode=='hot'?'ok':''}">👪 Hotseat co-op</button>${cnt}
+<label><input type="checkbox" id="sOC" ${c.overcommit?'checked':''}> Overcommit rule (commit 5 = +1 Boss dmg to you)</label></div>
+${camp?`<p class="small">Your party is fixed for the whole campaign. 5 bosses; pick an upgrade after each win; defeats can be retried. Progress saves automatically.</p>`:
+`<div class="row" style="margin-top:6px">Boss: ${BOSSES.map(b=>{const u=ul.includes(b.id);return `<button data-boss="${b.id}" class="${skBoss==b.id?'ok':''}" ${u?'':'disabled title="Beat it in the Campaign to unlock"'}>${u?'':'🔒 '}${b.ch}. ${b.name}</button>`}).join('')}</div>`}
+${camp?'':`<p class="small">Veteran kit for this boss: ${perkList(skirmishPerks(skBoss))}</p>`}<p class="small">${B.name}: HP <b>${st.hp}</b>, pool <b>${st.pool}d6</b>. ${c.mode=='solo'?'You control hero 1; allies play themselves.':'Pass the keyboard — each hero acts in turn.'}</p></div><div class="setupP">`;
+for(let i=0;i<c.n;i++){const p=c.players[i];const ai=c.mode=='solo'&&i>0;
+h+=`<div class="card"><b>${ai?'AI Ally '+i:'Hero '+(i+1)}</b><br><input id="nm${i}" value="${esc(p.name)}" maxlength="16" style="width:100%;margin:5px 0"><div>${Object.keys(CLASSES).map(k=>`<button data-c="${i}:${k}" class="${p.cls==k?'ok':''}"><span class="cls ${k}" style="padding:0 6px;border-radius:7px">${k}</span></button>`).join('')}</div><div class="small">${CLASS_BLURB[p.cls]}</div></div>`}
+h+=`</div><div class="center"><button class="big" id="sBack">◀ Title</button><button class="big prime" id="sGo">${camp?'🗺 Begin Campaign':'⚔ Fight!'} <kbd>Enter</kbd></button></div>`;app.innerHTML=h;
+const keep=()=>{for(let i=0;i<c.n;i++){const e=$('#nm'+i);if(e)c.players[i].name=e.value.trim()||(c.mode=='solo'&&i>0?AI_NAMES[i-1]:'P'+(i+1))}};
+mSolo.onclick=()=>{keep();if(c.mode!='solo'){c.mode='solo';c.n=2;c.players[0].name=c.players[0].name=='P1'?'Arthur':c.players[0].name;for(let i=1;i<4;i++)c.players[i].name=AI_NAMES[i-1]}render()};
+mHot.onclick=()=>{keep();if(c.mode!='hot'){c.mode='hot';c.n=2;for(let i=1;i<4;i++)c.players[i].name=HOT_NAMES[i]}render()};
+sN.onchange=()=>{keep();c.n=+sN.value;render()};sOC.onchange=()=>{c.overcommit=sOC.checked};
+app.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{keep();const[i,k]=b.dataset.c.split(':');c.players[i].cls=k;SFX.click();render()});
+app.querySelectorAll('[data-boss]').forEach(b=>b.onclick=()=>{keep();skBoss=b.dataset.boss;SFX.click();render()});
+sBack.onclick=()=>go('title');sGo.onclick=()=>{keep();if(camp){setSave({party:JSON.parse(JSON.stringify(c)),idx:0,perks:{},wins:0,defeats:0,done:false,started:Date.now()});go('map')}else startBattle()}}
+function partyPlayers(c){return c.players.slice(0,c.n).map((p,i)=>({...p,ai:c.mode=='solo'&&i>0}))}
+function startBattle(){let cfg;if(CTX=='campaign'){const sv=getSave();cfg={overcommit:sv.party.overcommit,players:partyPlayers(sv.party),boss:BOSSES[sv.idx].id,perks:sv.perks}}
+ else{const c=setupCfg;cfg={overcommit:c.overcommit,players:partyPlayers(c),boss:skBoss,perks:skirmishPerks(skBoss)}}
+ newGame(cfg);screen='battle';render();showBanner()}
+/* campaign map */
+function rMap(){const sv=getSave();if(!sv)return go('title');CTX='campaign';const n=sv.party.n;
+let h=`<div class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">🗺 The Road to the Dice Throne</h2><span class="small">Party: ${partyPlayers(sv.party).map(p=>`${esc(p.name)} <span class="cls ${p.cls}">${p.cls}</span>`).join(' · ')} · Wins ${sv.wins} · Defeats ${sv.defeats}</span></div>
+<div style="margin-top:6px"><b>Upgrades:</b> ${perkList(sv.perks)}</div></div><div class="map">`;
+BOSSES.forEach((b,i)=>{const s=i<sv.idx?'done':i==sv.idx?'next':'lock',st=bossStats(b,n);
+ h+=`<div class="node ${s}">${i?'<div class="link"></div>':''}<div class="card nodec"><div>${s=='lock'?'<div class="locked">?</div>':bossSVG(b,false,70,s=='done')}</div><div style="flex:1"><div class="small">CHAPTER ${b.ch}${i==BOSSES.length-1?' · FINALE':''}</div><b style="font-size:18px">${s=='lock'?'???':b.name+', '+b.title}</b>
+ <div class="small">${s=='lock'?'Defeat the previous boss to reveal.':`${b.blurb} · HP ${st.hp} · pool ${st.pool}d6 · intents: ${b.acts.map(a=>a[0]).join(', ')}`}</div></div>
+ <div>${s=='done'?'<b style="color:var(--good)">✔ Defeated</b>':s=='next'?'<button class="big prime" id="mFight">⚔ Fight <kbd>Enter</kbd></button>':'🔒'}</div></div></div>`});
+h+=`</div><div class="center"><button class="big" id="mTitle">⌂ Title <kbd>Esc</kbd></button><button class="big" id="mAb">✖ Abandon campaign</button></div><footer>Progress is saved in this browser (localStorage).</footer>`;
+app.innerHTML=h;mTitle.onclick=()=>go('title');mAb.onclick=()=>{if(confirm('Abandon this campaign? Unlocked skirmish bosses stay unlocked.')){setSave(null);go('title')}};
+const f=$('#mFight');if(f)f.onclick=()=>{SFX.click();startBattle()}}
+/* upgrade pick */
+function rollOffer(perks){const av=PERKS.filter(p=>(perks[p.id]||0)<p.max).map(p=>p.id);for(let i=av.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[av[i],av[j]]=[av[j],av[i]]}return av.slice(0,3)}
+function rUpgrade(){const sv=getSave();if(!sv||!sv.offer)return go('map');
+app.innerHTML=`<div class="card center" style="margin-top:30px"><h2>★ Spoils of Victory ★</h2><p>${esc(BOSSES[sv.idx-1].name)} is beaten. Choose one upgrade for the rest of the campaign. Next: <b>${BOSSES[sv.idx].name}, ${BOSSES[sv.idx].title}</b>.</p>
+<div class="offers">${sv.offer.map((id,i)=>{const p=PERK(id);return `<button class="offer" data-o="${id}"><div style="font-size:40px">${p.ic}</div><b>${p.name}</b>${sv.perks[id]?` <span class="small">(have ×${sv.perks[id]})</span>`:''}<div class="small" style="margin-top:6px">${p.d}</div><kbd>${i+1}</kbd></button>`}).join('')}</div>
+<div style="margin-top:10px"><b>Current:</b> ${perkList(sv.perks)}</div></div>`;
+app.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>pickPerk(b.dataset.o))}
+function pickPerk(id){const sv=getSave();if(!sv||!sv.offer||!sv.offer.includes(id))return;sv.perks[id]=(sv.perks[id]||0)+1;delete sv.offer;setSave(sv);SFX.perk();go('map')}
+function rFinale(){const sv=getSave()||{wins:0,defeats:0,perks:{}};app.innerHTML=`<div class="card center" style="margin-top:30px"><h1 class="title">👑 CAMPAIGN COMPLETE 👑</h1>
+<div>${bossSVG(BOSSES[4],false,150,true)}</div><p style="font-size:18px">The Dice Throne is shattered. Grimtooth Unbound is no more.</p>
+<p>Bosses defeated: ${BOSSES.length} · Defeats along the way: ${sv.defeats} · Upgrades: ${perkList(sv.perks)}</p><p class="small">All bosses are unlocked in Skirmish.</p>
+<button class="big prime" id="fNew">🗺 New Campaign</button><button class="big" id="fSk">⚔ Skirmish</button><button class="big" id="fT">⌂ Title <kbd>Enter</kbd></button></div>`;
+fNew.onclick=()=>{CTX='campaign';setupCfg=null;go('setup')};fSk.onclick=()=>{CTX='skirmish';go('setup')};fT.onclick=()=>go('title')}
+/* battle rendering */
+function flowStep(){return G.stage=='intent'?0:G.stage=='boss'?2:1}
+function rBattle(){if(G.stage=='end'){screen='end';return render()}
+const B=G.boss,a=B.acts[G.act-1],p=cur(),st=G.stage,M=G.mods,nxt=G.phases[G.phase-1];
+const modTags=[M.armor?'ARMOR −2':'',M.silence?'SILENCE':'',M.maxCommit<5?'MAX COMMIT 4':'',M.atkMinus?'HEX −3':'',M.noHeal?'NO RETURNS':'',M.allExposed?'ALL EXPOSED':'',M.doom!=null?'DOOM: '+G.ps[M.doom].name:''].filter(Boolean);
+let h=`<div class="top"><div class="card portrait" id="bossP">${bossSVG(B,G.enrage>0)}</div><div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">${B.name}, ${B.title}</h3><span class="small">${CTX=='campaign'?`Ch.${B.ch} · `:'Skirmish · '}Round ${G.round} · Pool ${poolNow()}d6${G.frost?' (frozen)':''}${G.enrage?` · <b style="color:var(--ember)">ENRAGED +${G.enrage}</b>`:''}${G.halfDmg?' · <b style="color:var(--mana)">HALF DMG</b>':''}</span></div>
+<div class="bar" style="height:22px;margin:6px 0"><div style="width:${100*G.hp/G.max}%"></div>${G.temp?`<div class="temp" style="width:${Math.min(100,100*G.temp/G.max)}%"></div>`:''}<span style="line-height:22px">${G.hp} / ${G.max} HP${G.temp?' +'+G.temp+' barrier':''}</span></div>
+<div class="small">Phase ${G.phase} · next: ${nxt?`bigger pool + Enrage at ≤${Math.floor(G.max*nxt[0])}`:'—'}${G.perks&&Object.keys(G.perks).length?' · Upgrades: '+perkList(G.perks):''}</div>
+<div id="bossDice" style="min-height:58px">${G.bossRoll&&st=='intent'?G.bossRoll.map(v=>dieHTML(v,'boss sm')).join(''):''}</div></div>
+<div class="card intent"><div class="small">BOSS INTENT · d6 = ${G.act}</div><div class="nm">${a[0].toUpperCase()}</div><div>${a[1]}</div>${modTags.length?`<div style="margin-top:4px">${modTags.map(t=>`<span class="tag ex">${esc(t)}</span>`).join('')}</div>`:''}</div></div>
+<div class="players">${G.ps.map((q,i)=>`<div class="pc ${q.army<=0?'dead':''} ${i==G.turn&&st!='boss'&&st!='intent'?'active':''}" id="pc${i}"><b>${esc(q.name)}</b><span class="cls ${q.cls}">${q.cls}</span>${q.ai?'<span class="tag ai">AI</span>':''}${q.shield?'<span class="tag sh">SHIELD</span>':''}${q.exposed?'<span class="tag ex">EXPOSED</span>':''}${M.doom==i?'<span class="tag ex">DOOMED</span>':''}${q.rerolls?`<span class="tag">🎲${q.rerolls}</span>`:''}
+<div class="bar army" style="margin-top:5px"><div style="width:${100*q.army/q.max}%"></div><span>Army ${q.army}/${q.max}</span></div><div class="pip20">${[...Array(q.max)].map((_,k)=>`<b class="${k<q.army?'':'x'}"></b>`).join('')}</div><div class="small">dmg this round: ${q.dmg}</div></div>`).join('')}</div>
+<div class="card"><div class="flow"><span class="${flowStep()==0?'on':''}">① Boss Intent</span><span class="${flowStep()==1?'on':''}">② Heroes Commit & Act</span><span class="${flowStep()==2?'on':''}">③ Boss Turn</span><span style="margin-left:auto;cursor:pointer" id="bPause">⏸ Pause <kbd>Esc</kbd></span></div><div id="act">`;
+if(st=='intent')h+=`<div class="row"><b>${B.name} prepares ${a[0]}.</b><button class="prime" id="bGo">Heroes, act! <kbd>Enter</kbd></button></div>`;
+else if(st=='boss')h+=`<div class="row"><b>All heroes have acted.</b><button class="prime" id="bBoss">☠ Boss Turn <kbd>Enter</kbd></button></div>`;
+else{h+=`<div><b>${esc(p.name)}</b> <span class="cls ${p.cls}">${p.cls}</span> — Army ${p.army}${p.ai?' · <i>AI is thinking…</i>':''}</div>`;
+ if(st=='commit'){h+=`<div class="row" style="margin-top:6px">Commit: ${[3,4,5].map(k=>`<button data-k="${k}" ${p.ai||busy||k>M.maxCommit?'disabled':''} title="${k==5&&G.overcommit?'Overcommit: +1 Boss damage to you this round':'Safe commit'}">${k} dice${k==5&&G.overcommit?' ⚠':''} <kbd>${k}</kbd></button>`).join('')}<span class="small">${p.army<3?'(you will commit all '+p.army+')':M.maxCommit<5?'Swamp: max 4 dice this round':M.allExposed?'All-In: everyone is exposed this round':G.overcommit?'5 = more damage but EXPOSED (+1 Boss dmg to you)':''}</span></div>`}
+ else{const m=matches(p,G.roll),bd=basicDmg();h+=`<div id="dice" style="margin:6px 0">${G.roll.map(v=>dieHTML(v)).join('')} <b style="font-size:20px;margin-left:8px">Σ ${sum(G.roll)}</b>${canReroll()?` <button id="bRR" ${p.ai||busy?'disabled':''}>🎲 Reroll lowest (${p.rerolls} left) <kbd>R</kbd></button>`:''}</div>
+ <div class="abil"><button data-b="1" ${p.ai||busy?'disabled':''} class="tip" data-tip="Deal the sum of all committed dice (${bd} after modifiers).">⚔ Basic Attack <kbd>B</kbd><span class="pt">deal ${bd}</span></button>
+ ${CLASSES[p.cls].map((ab,i)=>`<button data-a="${i}" class="tip ${m[i]?'match':''}" ${m[i]&&!p.ai&&!busy?'':'disabled'} data-tip="${esc(ab[0]+': '+ab[2]+'. Pattern: '+ab[1]+' — '+PAT_HELP[ab[1]]+(M.silence?' (SILENCED this round)':''))}"><kbd>${i+1}</kbd> ${ab[0]}<span class="pt">${ab[1]} · ${ab[2]}</span></button>`).join('')}</div>`}}
+h+=`</div></div><div id="log"></div><footer>Dice War v${VERSION} · Retro Gaming Dad · hover abilities for tooltips; glowing dice = pattern</footer>`;
+app.innerHTML=h;const L=$('#log');L.innerHTML=LOG.slice(-200).map(([s,c])=>`<div class="${c}">${esc(s)}</div>`).join('');L.scrollTop=1e9;
+$('#bPause').onclick=pause;
+if(st=='intent')bGo.onclick=()=>{beginTurns();render();maybeAI()};
+if(st=='boss')bBoss.onclick=doBoss;
+const rr=$('#bRR');if(rr)rr.onclick=doReroll;
+app.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>doCommit(+b.dataset.k));
+app.querySelectorAll('[data-a]').forEach(b=>{b.onclick=()=>doAct(+b.dataset.a);b.onmouseenter=()=>hl(+b.dataset.a);b.onmouseleave=()=>hl(-1)});
+const bb=app.querySelector('[data-b]');if(bb)bb.onclick=()=>doAct(-1);
+if(st=='choose')hl(-1);}
+function hl(i){const p=cur();if(!G.roll.length)return;const m=matches(p,G.roll);const ds=app.querySelectorAll('#dice .die');ds.forEach(d=>d.classList.remove('hl'));
+ const sets=i>=0?[m[i]]:m.filter(Boolean).slice(0,1);(sets[0]||[]).forEach(k=>ds[k]&&ds[k].classList.add('hl'))}
+async function animRoll(sel,vals,cls=''){const el=$(sel);if(!el||SPEED==0)return;for(let f=0;f<7;f++){el.innerHTML=vals.map(()=>dieHTML(d6(),cls+' rolling')).join('');await wait(65)}}
+async function doCommit(k){if(busy||G.stage!='commit'||paused)return;const p=cur();if(k>G.mods.maxCommit)k=G.mods.maxCommit;busy=true;SFX.roll();
+ const act=$('#act');if(act)act.innerHTML=`<div id="dice"></div>`;await animRoll('#dice',[...Array(Math.min(k,p.army))]);commit(k);busy=false;render();maybeAI()}
+function doReroll(){if(busy||paused||!canReroll())return;SFX.roll();reroll();render();maybeAI()}
+async function doAct(i){if(busy||G.stage!='choose'||paused)return;const p=cur();const ab=i>=0?CLASSES[p.cls][i]:null;
+ if(ab&&(G.mods.silence||!PAT[ab[1]](G.roll)))return;busy=true;if(!ab||ab[3]=='dmg'||ab[0]=='Wild Growth')SFX.hit();if(ab&&(ab[3]=='shield'||ab[3]=='util'))SFX.shield();if(ab&&ab[3]=='heal')SFX.heal();
+ const before=G.hp;i>=0?useAbility(i):basic();floatDmg(before-G.hp);busy=false;
+ if(G.stage=='end'){await wait(700);return finishFight()}render();maybeAI()}
+function floatDmg(n){if(!n||SPEED==0)return;const b=$('#bossP');if(!b)return;b.classList.add('hitfx');const f=document.createElement('div');f.className='float';f.textContent='-'+n;b.style.position='relative';f.style.left='40%';f.style.top='30%';b.appendChild(f)}
+async function doBoss(){if(busy||G.stage!='boss'||paused)return;busy=true;SFX.roar();await animRoll('#bossDice',[...Array(poolNow())],'boss sm');
+ const hpBefore=G.ps.map(p=>p.army);bossTurn();if(G.ps.some((p,i)=>p.army<hpBefore[i]))SFX.hurt();busy=false;
+ if(G.stage=='end'){render();await wait(900);return finishFight()}render();G.ps.forEach((p,i)=>{if(p.army<hpBefore[i]){const e=$('#pc'+i);e&&e.classList.add('hitfx')}});await wait(500);showBanner()}
+function finishFight(){G.recorded=false;recordResult();go('end')}
+function recordResult(){if(G.recorded)return;G.recorded=true;G.win?SFX.win():SFX.lose();if(CTX!='campaign')return;const sv=getSave();if(!sv)return;
+ if(G.win){sv.wins++;if(sv.idx<BOSSES.length-1){unlock(BOSSES[sv.idx+1].id);sv.idx++;sv.offer=rollOffer(sv.perks)}else{sv.done=true;BOSSES.forEach(b=>unlock(b.id))}}else sv.defeats++;setSave(sv)}
+function showBanner(){if(SPEED==0)return;SFX.roar();const a=G.boss.acts[G.act-1];$('#banner').innerHTML=`<div>ROUND ${G.round} · ${a[0].toUpperCase()}</div>`;setTimeout(()=>$('#banner').innerHTML='',1700)}
+let aiLock=false;
+async function maybeAI(){if(aiLock||screen!='battle'||paused||!G||G.stage=='end')return;const p=cur();if(!p||!p.ai||!(G.stage=='commit'||G.stage=='choose'))return;
+ aiLock=true;try{await wait(650);if(paused||screen!='battle'){return}
+ if(G.stage=='commit'){const k=aiCommit(p);log(`  🤖 ${p.name} commits ${k}${k==4&&G.overcommit?' (playing safe)':''}.`,'a');busy=false;aiLock=false;return doCommit(k)}
+ if(G.stage=='choose'){if(aiWantsReroll(p)){aiLock=false;return doReroll()}const c=aiChoose(p);hl(c.i);await wait(700);if(paused||screen!='battle')return;log(`  🤖 AI chose ${c.why}.`,'a');aiLock=false;return doAct(c.i)}}finally{aiLock=false}}
+function rEnd(){const w=G.win,B=G.boss,mins=Math.max(1,Math.round((Date.now()-G.stats.start)/60000)),camp=CTX=='campaign',sv=getSave();
+const finale=camp&&w&&sv&&sv.done;
+app.innerHTML=`<div class="card center" style="margin-top:40px"><h1 class="title" style="color:${w?'var(--gold)':'var(--blood)'}">${w?'★ VICTORY ★':'☠ DEFEAT ☠'}</h1>
+<div>${bossSVG(B,!w,130,w)}</div>
+<p>${w?`${B.name}, ${B.title}, shatters into a thousand pips!`:`${B.name} stands over your fallen armies.`}</p>
+<p>Round ${G.round} · ~${mins} min · Damage dealt ${G.stats.dealt} · Dice lost ${G.stats.taken} · Abilities used ${G.stats.abil}${w?'':` · Boss HP left ${G.hp}/${G.max}`}</p>
+<p>${G.ps.map(p=>`${esc(p.name)} (${p.cls}) — ${p.army} dice`).join(' · ')}</p>
+${camp?(finale?`<button class="big prime" id="eNext">👑 Finale <kbd>Enter</kbd></button>`:w?`<button class="big prime" id="eNext">★ Choose upgrade <kbd>Enter</kbd></button>`:`<button class="big prime" id="eAgain">⟳ Retry fight <kbd>Enter</kbd></button><button class="big" id="eMap">🗺 Campaign map</button>`)
+:`<button class="big prime" id="eAgain">⟳ Rematch <kbd>Enter</kbd></button><button class="big" id="eSetup">⚙ Skirmish setup</button>`}<button class="big" id="eTitle">⌂ Title</button>
+<footer>Dice War v${VERSION} · Retro Gaming Dad</footer></div>`;
+const on=(id,f)=>{const e=$('#'+id);if(e)e.onclick=f};on('eAgain',startBattle);on('eSetup',()=>go('setup'));on('eTitle',()=>go('title'));on('eMap',()=>go('map'));on('eNext',()=>go(finale?'finale':'upgrade'))}
+function pause(){if(screen!='battle')return;paused=true;ov.innerHTML=`<div class="overlay"><div class="card"><h2>⏸ Paused</h2><div class="menu">
+<button class="big prime" id="pRes">▶ Resume <kbd>Esc</kbd></button><button class="big" id="pHow">📜 Rules</button><button class="big" id="pMute">${muted?'🔇 Unmute':'🔊 Mute'}</button><button class="big" id="pRe">⟳ Restart battle</button><button class="big" id="pQuit">${CTX=='campaign'?'🗺 Quit to map':'⌂ Quit to title'}</button></div></div></div>`;
+pRes.onclick=resume;pRe.onclick=()=>{ov.innerHTML='';paused=false;startBattle()};pQuit.onclick=()=>{G=null;go(CTX=='campaign'?'map':'title')};pMute.onclick=()=>{muted=!muted;pause()};
+pHow.onclick=()=>{window._fromPause=true;ov.innerHTML='';screen='how';render()}}
+function resume(){paused=false;ov.innerHTML='';render();maybeAI()}
+document.addEventListener('keydown',e=>{const k=e.key;if(e.target.tagName=='INPUT'&&k!='Enter')return;
+ if(k=='m'||k=='M'){muted=!muted;if(screen=='title')render();return}
+ const click=id=>{const el=$('#'+id);if(el){e.preventDefault();el.click()}};
+ if(screen=='title'){if(k=='Enter')click($('#bCont')?'bCont':'bNew');if(k=='h'||k=='H')go('how');if(k=='s'||k=='S')click('bSk');return}
+ if(screen=='how'){if(k=='Escape')click('bBack');return}
+ if(screen=='setup'){if(k=='Enter')click('sGo');if(k=='Escape')go('title');return}
+ if(screen=='map'){if(k=='Enter')click('mFight');if(k=='Escape')go('title');return}
+ if(screen=='upgrade'){const sv=getSave();if(sv&&sv.offer&&'123'.includes(k)&&sv.offer[+k-1])pickPerk(sv.offer[+k-1]);return}
+ if(screen=='finale'){if(k=='Enter')click('fT');return}
+ if(screen=='end'){if(k=='Enter')click($('#eNext')?'eNext':'eAgain');if(k=='Escape')go('title');return}
+ if(screen!='battle')return;
+ if(k=='Escape'||k=='p'||k=='P'){paused?resume():pause();return}if(paused)return;
+ const p=cur();if(p&&p.ai&&(G.stage=='commit'||G.stage=='choose'))return;
+ if(G.stage=='intent'&&(k=='Enter'||k==' ')){e.preventDefault();$('#bGo').click()}
+ else if(G.stage=='boss'&&(k=='Enter'||k==' ')){e.preventDefault();doBoss()}
+ else if(G.stage=='commit'&&'345'.includes(k))doCommit(+k);
+ else if(G.stage=='choose'){if(k=='b'||k=='B')doAct(-1);else if(k=='r'||k=='R')doReroll();else if('12345'.includes(k)&&k)doAct(+k-1)}});
+window.DW={get G(){return G},newGame,commit,basic,useAbility,bossTurn,aiChoose,aiCommit,matches,simFight,setSpeed:s=>SPEED=s,go,LOG:()=>LOG,getSave,setSave,unlocked,get screen(){return screen},pickPerk};
+render();
 </script></body></html>

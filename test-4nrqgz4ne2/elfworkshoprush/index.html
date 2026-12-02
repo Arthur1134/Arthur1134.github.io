@@ -1,0 +1,2669 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+<title>Elf Workshop Rush</title>
+<style>
+  :root {
+    --sat: env(safe-area-inset-top, 0px);
+    --sab: env(safe-area-inset-bottom, 0px);
+    --sal: env(safe-area-inset-left, 0px);
+    --sar: env(safe-area-inset-right, 0px);
+  }
+  html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    height: 100dvh;
+    height: 100svh;
+    background: #000;
+    border: 0;
+    outline: none;
+    overflow: hidden;
+    touch-action: none;
+    overscroll-behavior: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #safe {
+    position: fixed; left: 0; top: 0; width: 0; height: 0;
+    visibility: hidden; pointer-events: none;
+    padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+  }
+  canvas {
+    display: block;
+    border: 0;
+    outline: none;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+  }
+  .sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+</style>
+<!-- RUN ads bridge (Echo Runner pattern). Stub first; RUN build ships rundot-ads.js (RUN Ads SDK) which replaces it. -->
+<script>window.EchoAds=window.EchoAds||{available:false,isRunHost(){return false},async isRewardedReady(){return false},async showRewarded(){return false},async showInterstitial(){return false}};</script>
+<script type="module">try{await import('./rundot-ads.js')}catch(_){}</script><script>
+/* Elf Workshop Rush v1.1.6 (full-size, no frame; keeps z-order + dash occlusion) — RUN Ads wiring (v1.0.0 RUN build). Real ads only inside a RUN host; offline: rewarded returns false (short toast), interstitial no-op. */
+(function(){
+  function bridge(){try{var a=window.EchoAds;return a&&a.available&&typeof a.isRunHost==="function"&&a.isRunHost()?a:null;}catch(e){return null;}}
+  function to(p,ms){return Promise.race([Promise.resolve(p).catch(function(){return false;}),new Promise(function(r){setTimeout(function(){r(false);},ms);})]);}
+  var nights=0, EVERY=2;
+  window.ElfWorkshopRushAds={
+    requestRewardedAd:async function(placement){
+      var a=bridge(); if(!a) return false;
+      var id=placement==="slow-belts"?"elf_slow_belts":"elf_double_candy_canes";
+      var nm=placement==="slow-belts"?"Slow Belts":"Double Candy Canes";
+      return (await to(a.showRewarded({adDisplayId:id,adDisplayName:nm}),90000))===true;
+    },
+    showInterstitialAd:async function(){
+      nights++; if(nights%EVERY!==0) return;
+      var a=bridge(); if(!a) return;
+      await to(a.showInterstitial({adDisplayId:"elf_between_nights",adDisplayName:"Between Nights"}),60000);
+    }
+  };
+})();
+</script></head>
+<body>
+<p class="sr">Elf Workshop Rush. Steer Christmas toys into the matching gift bags. Made by RetroGamingDad.</p>
+<div id="safe"></div>
+<canvas id="c" tabindex="0" aria-label="Elf Workshop Rush"></canvas>
+<script>
+"use strict";
+
+/* =============================================================================
+   AD INTEGRATION HOOKS
+   -----------------------------------------------------------------------------
+   Wire a real ad SDK by assigning either function BEFORE the player taps a
+   reward, or by replacing the bodies below.
+
+     window.ElfWorkshopRushAds.requestRewardedAd = async function (placement) {
+       // placement is "slow-belts" or "double-candy-canes"
+       // return true ONLY after the viewer finishes the rewarded ad
+       //   slow-belts          -> belt speed is halved for 10 seconds
+       //   double-candy-canes  -> candy canes are doubled for the rest of the night
+       return false;
+     };
+
+     window.ElfWorkshopRushAds.showInterstitialAd = async function () {
+       // Called between nights, after the summary, when Next Night is pressed.
+       // Resolve when the interstitial closes.
+     };
+
+   If those are not functions, the game shows a short local stand-in card so
+   the flow can be played without a network. Replace the hooks to skip it.
+   ============================================================================= */
+window.ElfWorkshopRushAds = window.ElfWorkshopRushAds || {};
+
+const SAVE_KEY = "elf-workshop-rush-v1";
+const STEP = 1 / 60;
+
+const COLORS = [
+  { id: "red", name: "RED", letter: "R", hex: "#e23b3b", dark: "#8e1c1c", ink: "#fff4e0" },
+  { id: "green", name: "GREEN", letter: "G", hex: "#2f9a45", dark: "#17632a", ink: "#fff4e0" },
+  { id: "gold", name: "GOLD", letter: "Y", hex: "#f0c14a", dark: "#8d6410", ink: "#2a1808" },
+  { id: "blue", name: "BLUE", letter: "B", hex: "#3c78d8", dark: "#1c4a96", ink: "#fff4e0" },
+  { id: "pink", name: "PINK", letter: "P", hex: "#e56aa0", dark: "#9a3864", ink: "#fff4e0" },
+  { id: "plum", name: "PLUM", letter: "M", hex: "#8a54d4", dark: "#522e8e", ink: "#fff4e0" },
+];
+
+const TOY_SETS = [
+  { id: "stocking_set", name: "STOCKING STUFFERS", types: ["present", "cane"], need: 0, blurb: "Presents and candy canes. Yours from the first night." },
+  { id: "trim_set", name: "TREE TRIMMINGS", types: ["ornament", "stocking"], need: 2, blurb: "Ornaments and stockings. Clear night 2." },
+  { id: "pole_set", name: "NORTH POLE", types: ["tree", "bell"], need: 5, blurb: "Trees and jingle bells. Clear night 5." },
+];
+
+const DECOR = [
+  { id: "lights", name: "STRING LIGHTS", needNight: 1, blurb: "Clear night 1." },
+  { id: "wreath", name: "PINE WREATH", needNight: 3, blurb: "Clear night 3." },
+  { id: "stockings", name: "STOCKINGS", needNight: 4, blurb: "Clear night 4." },
+  { id: "tree", name: "TABLETOP TREE", needNight: 7, blurb: "Clear night 7." },
+  { id: "globe", name: "SNOW GLOBE", needCanes: 60, blurb: "Bank 60 candy canes." },
+  { id: "garland", name: "STAR GARLAND", needCanes: 150, blurb: "Bank 150 candy canes." },
+];
+
+const HELP_LINES = [
+  "Toys ride the belts into the colored gift bags.",
+  "Drag a toy up or down. Arrows, or W and S, do the same.",
+  "A and D, or left and right, pick which toy you steer.",
+  "A gamepad D-pad steers too. Start pauses.",
+  "Match the letter and the color. A wrong bag costs a heart.",
+  "You have three hearts. A cleared night mends one.",
+  "One belt may reverse and dump toys off the left side.",
+  "Mystery gifts hide their color, then flash it near the end.",
+  "Each night lasts 60 seconds and runs a little faster.",
+  "Sort streaks pay candy canes and dress the workshop.",
+  "Slow Belts and Double Canes are rewarded boosts.",
+];
+
+const canvas = document.getElementById("c");
+const ctx = canvas.getContext("2d", { alpha: false });
+
+let dpr = 1;
+let cssW = 1;
+let cssH = 1;
+let reduceMotion = false;
+try {
+  reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+} catch (e) { /* ignore */ }
+
+const safe = { top: 0, bottom: 0, left: 0, right: 0 };
+const safeBase = { top: 0, bottom: 0, left: 0, right: 0, mobile: false };
+const world = { win: null, hudTop: 0, hudH: 0, footY: 0, footH: 0, cell: 2, toySize: 48 };
+const ui = { buttons: [] };
+const flakes = [];
+for (let i = 0; i < 40; i++) {
+  flakes.push({
+    x: Math.random(),
+    y: Math.random(),
+    s: 0.4 + Math.random() * 1.6,
+    v: 0.08 + Math.random() * 0.22,
+    drift: Math.random() * Math.PI * 2,
+  });
+}
+
+let screen = "title";
+let returnScreen = "title";
+let focusId = "play";
+let hoverId = "";
+let pressedId = "";
+let save = loadSave();
+
+let night = 1;
+let hearts = 3;
+let score = 0;
+let timeLeft = 60;
+let streak = 0;
+let sorted = 0;
+let missed = 0;
+let canesNight = 0;
+let intro = 0;
+let dying = 0;
+let held = false;
+let offerLock = false;
+let spawnIn = 1;
+let manualId = 0;
+let slowTimer = 0;
+let doubleCanes = false;
+let usedSlow = false;
+let usedDouble = false;
+let nextToyId = 1;
+let belts = [];
+let toys = [];
+let particles = [];
+let popups = [];
+let toasts = [];
+let summary = null;
+let modal = null;
+let adCover = null;
+let shake = 0;
+let elfMood = "idle";
+let elfMoodT = 0;
+let clock = 0;
+let lastTickSec = 99;
+
+const audio = { ctx: null, master: null, music: null, sfx: null, noise: null };
+let musicNext = 0;
+let musicStep = 0;
+const MELODY = [72, 76, 79, 76, 74, 72, 74, 76, 79, 81, 79, 76, 74, 72, 71, 72];
+const BASS = [48, 0, 55, 0, 53, 0, 50, 0, 48, 0, 46, 0, 43, 0, 48, 0];
+
+const keyLock = Object.create(null);
+const gpSlot = {
+  buttons: [],
+  zx: 0,
+  zy: 0,
+  hold: { ArrowUp: 0, ArrowDown: 0, ArrowLeft: 0, ArrowRight: 0 },
+};
+
+let pointer = null;
+let acc = 0;
+let lastTs = 0;
+
+function defaultSave() {
+  return {
+    version: 1,
+    bestNight: 0,
+    bestScore: 0,
+    totalCanes: 0,
+    muted: false,
+    unlockHint: false,
+    known: ["stocking_set"],
+  };
+}
+
+function loadSave() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return defaultSave();
+    const data = JSON.parse(raw);
+    if (!data || data.version !== 1) return defaultSave();
+    const merged = Object.assign(defaultSave(), data);
+    if (!Array.isArray(merged.known)) merged.known = ["stocking_set"];
+    merged.known = merged.known.map(function (k) { return ({ nursery: "stocking_set", playroom: "trim_set", wonder: "pole_set" })[k] || k; });
+    return merged;
+  } catch (e) {
+    return defaultSave();
+  }
+}
+
+function persist() {
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify(save));
+  } catch (e) { /* private mode */ }
+}
+
+function hasUnlock(id) {
+  return save.known.indexOf(id) !== -1;
+}
+
+function toyPool() {
+  const list = [];
+  for (let i = 0; i < TOY_SETS.length; i++) {
+    if (save.bestNight >= TOY_SETS[i].need) list.push.apply(list, TOY_SETS[i].types);
+  }
+  if (!list.length) list.push("present", "cane");
+  return list;
+}
+
+function refreshUnlocks() {
+  const ids = ["stocking_set"];
+  for (let i = 0; i < TOY_SETS.length; i++) {
+    if (TOY_SETS[i].need > 0 && save.bestNight >= TOY_SETS[i].need) ids.push(TOY_SETS[i].id);
+  }
+  for (let i = 0; i < DECOR.length; i++) {
+    const d = DECOR[i];
+    if (d.needNight && save.bestNight >= d.needNight) ids.push(d.id);
+    if (d.needCanes && save.totalCanes >= d.needCanes) ids.push(d.id);
+  }
+  const prev = save.known || [];
+  for (let i = 0; i < ids.length; i++) {
+    if (prev.indexOf(ids[i]) === -1) save.unlockHint = true;
+  }
+  save.known = ids;
+}
+
+function snap(v) {
+  return Math.round(v * dpr) / dpr;
+}
+
+function box(x, y, w, h) {
+  const x0 = Math.round(x * dpr);
+  const y0 = Math.round(y * dpr);
+  const x1 = Math.round((x + w) * dpr);
+  const y1 = Math.round((y + h) * dpr);
+  const rw = Math.max(1, x1 - x0);
+  const rh = Math.max(1, y1 - y0);
+  ctx.fillRect(x0 / dpr, y0 / dpr, rw / dpr, rh / dpr);
+}
+
+function readSafe() {
+  let pt = 0, pr = 0, pb = 0, pl = 0;
+  const el = document.getElementById("safe");
+  if (el) {
+    const s = getComputedStyle(el);
+    const n = function (v) { const x = parseFloat(v); return Number.isFinite(x) ? x : 0; };
+    pt = n(s.paddingTop); pr = n(s.paddingRight); pb = n(s.paddingBottom); pl = n(s.paddingLeft);
+  }
+  let touch = false;
+  try { touch = (window.matchMedia && matchMedia("(pointer: coarse)").matches) || navigator.maxTouchPoints > 0; } catch (e) {}
+  const mobile = touch || cssW < 900;
+  // Minimum edge pads clear rounded corners / gesture bars when env() reports 0.
+  const minEdge = mobile ? 10 : 4;
+  const minBottom = mobile ? (pb > 0 ? Math.max(pb + 10, 24) : 28) : 6;
+  safe.top = Math.max(pt, mobile ? 6 : 0);
+  safe.left = Math.max(pl, minEdge);
+  safe.right = Math.max(pr, minEdge);
+  safe.bottom = Math.max(pb + (mobile ? 10 : 0), minBottom);
+  safeBase.top = safe.top; safeBase.left = safe.left; safeBase.right = safe.right; safeBase.bottom = safe.bottom;
+  safeBase.mobile = mobile;
+}
+
+// Extra play-chrome margin so HUD/belts/bags/footer clear rounded corners + RUN host frame.
+function applyPlayInsets(on) {
+  const m = safeBase.mobile;
+  const ex = on ? (m ? 6 : 6) : 0;
+  safe.top = safeBase.top + (on ? (m ? 4 : 2) : 0);
+  safe.left = safeBase.left + ex;
+  safe.right = safeBase.right + ex;
+  safe.bottom = safeBase.bottom + (on ? (m ? 12 : 4) : 0);
+}
+
+function fontOf(size) {
+  return "700 " + Math.max(10, Math.round(size)) + "px \"Courier New\", ui-monospace, monospace";
+}
+
+function measure(text, size) {
+  ctx.font = fontOf(size);
+  return ctx.measureText(text).width;
+}
+
+function drawPlain(text, x, y, size, color, align) {
+  const s = Math.max(10, Math.round(size));
+  ctx.font = fontOf(s);
+  ctx.textBaseline = "top";
+  ctx.textAlign = align === "center" ? "center" : align === "right" ? "right" : "left";
+  ctx.fillStyle = color;
+  ctx.fillText(text, snap(x), snap(y));
+  return s;
+}
+
+function drawOutlined(text, x, y, size, color, align) {
+  const s = Math.max(12, Math.round(size));
+  ctx.font = fontOf(s);
+  ctx.textBaseline = "top";
+  ctx.textAlign = align === "center" ? "center" : align === "right" ? "right" : "left";
+  const px = snap(x);
+  const py = snap(y);
+  ctx.fillStyle = "#140a06";
+  for (let oy = -1; oy <= 1; oy++) {
+    for (let ox = -1; ox <= 1; ox++) {
+      if (!ox && !oy) continue;
+      ctx.fillText(text, snap(px + ox), snap(py + oy));
+    }
+  }
+  ctx.fillStyle = color;
+  ctx.fillText(text, px, py);
+  return s;
+}
+
+function wrapLines(text, maxW, size) {
+  ctx.font = fontOf(size);
+  const words = text.split(/\s+/);
+  const lines = [];
+  let cur = "";
+  for (let i = 0; i < words.length; i++) {
+    const trial = cur ? cur + " " + words[i] : words[i];
+    if (cur && ctx.measureText(trial).width > maxW) {
+      lines.push(cur);
+      cur = words[i];
+    } else {
+      cur = trial;
+    }
+  }
+  if (cur) lines.push(cur);
+  return lines;
+}
+
+let fullW = 1, fullH = 1, insetL = 0, insetR = 0, insetT = 0, insetB = 0;
+function resize() {
+  dpr = Math.max(1, Math.min(3, window.devicePixelRatio || 1));
+  const vv = window.visualViewport;
+  fullW = Math.max(1, Math.round(vv && vv.width ? vv.width : window.innerWidth));
+  fullH = Math.max(1, Math.round(vv && vv.height ? vv.height : window.innerHeight));
+  const touch = ("ontouchstart" in window) || (navigator.maxTouchPoints || 0) > 0 || (window.matchMedia && matchMedia("(pointer: coarse)").matches);
+  const lb = touch || fullW < 900;
+  insetL = 0; insetR = 0; insetT = 0; insetB = 0; void lb; // v1.1.6 full-bleed (no letterbox)
+  cssW = Math.max(1, fullW - insetL - insetR);
+  cssH = Math.max(1, fullH - insetT - insetB);
+  canvas.style.width = fullW + "px";
+  canvas.style.height = fullH + "px";
+  canvas.width = Math.max(1, Math.round(fullW * dpr));
+  canvas.height = Math.max(1, Math.round(fullH * dpr));
+  ctx.setTransform(dpr, 0, 0, dpr, insetL * dpr, insetT * dpr);
+  ctx.imageSmoothingEnabled = false;
+  readSafe();
+  if (belts.length) layoutWorld();
+}
+
+function layoutWorld() {
+  const reserveChrome = screen === "play" || screen === "pause" || screen === "summary" || screen === "over";
+  applyPlayInsets(reserveChrome);
+  const n = Math.max(1, belts.length);
+  const hudH = reserveChrome ? Math.max(52, Math.min(60, Math.round(cssH * 0.072))) : 0;
+  const footH = reserveChrome ? (cssH < 560 ? 48 : 60) : 0;
+  const top = safe.top + (reserveChrome ? hudH : 8);
+  const bottom = cssH - safe.bottom - (reserveChrome ? footH : 8);
+  const avail = Math.max(80, bottom - top);
+  const gap = 8;
+  const gaps = gap * (n - 1);
+  let beltH = Math.min(cssW < 380 ? 96 : cssW < 700 ? 104 : 120, Math.floor((avail - gaps) / n));
+  let winH = Math.min(200, Math.floor(avail * 0.32));
+  while (winH + n * beltH + gaps > avail && winH > 0) winH -= 6;
+  while (winH + n * beltH + gaps > avail && beltH > 64) beltH -= 2;
+  if (winH < 70) winH = 0;
+  let floorH = avail - winH - n * beltH - gaps;
+  if (floorH > 150) {
+    const give = Math.floor((floorH - 110) * 0.65);
+    winH += give;
+    floorH -= give;
+  }
+  if (floorH < 8) floorH = 0;
+  let y = top;
+  world.win = null;
+  if (winH >= 70) {
+    world.win = {
+      x: safe.left + 12,
+      y: y,
+      w: Math.max(80, cssW - safe.left - safe.right - 24),
+      h: winH,
+    };
+    y += winH + 6;
+    floorH = Math.max(0, floorH - 6);
+  }
+  const bagW = cssW < 380 ? Math.max(50, Math.min(64, cssW * 0.16)) : Math.max(56, Math.min(88, cssW * 0.18));
+  const x = safe.left + 10;
+  const w = Math.max(90, cssW - safe.left - safe.right - 20 - bagW - 8);
+  for (let i = 0; i < belts.length; i++) {
+    const b = belts[i];
+    b.x = x;
+    b.y = y + i * (beltH + gap);
+    b.w = w;
+    b.h = beltH;
+    b.bagX = x + w + 8;
+    b.bagW = bagW;
+  }
+  y += n * beltH + gaps;
+  world.floor = floorH >= 28 ? { y: y, h: Math.min(floorH, bottom - y) } : null;
+  const inner = Math.max(36, beltH - 16);
+  const dev = Math.max(2, Math.min(6, Math.round((inner * dpr) / 16)));
+  world.cell = dev / dpr;
+  world.toySize = 16 * world.cell;
+  world.hudTop = safe.top;
+  world.hudH = reserveChrome ? hudH : 0;
+  world.footH = reserveChrome ? footH : 0;
+  world.footY = cssH - safe.bottom - world.footH;
+}
+
+function buildBelts() {
+  const n = night <= 1 ? 2 : night <= 3 ? 3 : 4;
+  const shift = (night - 1) % COLORS.length;
+  const colors = [];
+  for (let i = 0; i < n; i++) colors.push(COLORS[(shift + i) % COLORS.length]);
+  for (let i = colors.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    const tmp = colors[i];
+    colors[i] = colors[j];
+    colors[j] = tmp;
+  }
+  const twist = night >= 4 ? night % n : -1;
+  belts = colors.map(function (color, i) {
+    return {
+      color: color,
+      dir: 1,
+      flipIn: 3.4 + i * 0.45,
+      twist: i === twist,
+      scroll: Math.random() * 20,
+      x: 0, y: 0, w: 200, h: 64, bagX: 0, bagW: 64,
+    };
+  });
+  layoutWorld();
+}
+
+function beltSpeed() {
+  const span = belts[0] ? Math.max(120, belts[0].w) : 480;
+  const base = 86 + Math.min(night - 1, 12) * 13;
+  const scaled = base * (span / 520);
+  return scaled * (slowTimer > 0 ? 0.5 : 1);
+}
+
+function revealLead() {
+  const span = belts[0] ? Math.max(120, belts[0].w) : 480;
+  const travel = span / Math.max(1, beltSpeed());
+  return Math.max(1.15, Math.min(2.45, travel * 0.46));
+}
+
+function timeToExit(toy) {
+  const b = belts[toy.lane];
+  if (!b) return 99;
+  const speed = Math.max(1, beltSpeed());
+  const size = world.toySize || toy.drawSize || 40;
+  if (b.dir > 0) return Math.max(0, (b.x + b.w - (toy.x + size)) / speed);
+  return Math.max(0, (toy.x - b.x) / speed);
+}
+
+function poseToys() {
+  const size = world.toySize || 48;
+  for (let i = 0; i < toys.length; i++) {
+    const t = toys[i];
+    t.drawSize = size;
+    const f = t.laneFloat;
+    const i0 = Math.max(0, Math.min(belts.length - 1, Math.floor(f)));
+    const i1 = Math.max(0, Math.min(belts.length - 1, Math.ceil(f)));
+    const a = belts[i0];
+    const b = belts[i1] || a;
+    const k = Math.min(1, Math.max(0, f - Math.floor(f)));
+    const cy = (a.y + a.h / 2) * (1 - k) + (b.y + b.h / 2) * k;
+    t.drawX = t.x;
+    t.drawY = cy - size / 2;
+  }
+}
+
+function targetToy() {
+  if (manualId) {
+    for (let i = 0; i < toys.length; i++) if (toys[i].id === manualId) return toys[i];
+    manualId = 0;
+  }
+  let best = null;
+  let bestT = 1e9;
+  for (let i = 0; i < toys.length; i++) {
+    const u = timeToExit(toys[i]);
+    if (u < bestT) {
+      bestT = u;
+      best = toys[i];
+    }
+  }
+  return best;
+}
+
+function moveTarget(dir) {
+  if (screen !== "play" || modal || held || intro > 0 || dying > 0) return;
+  const toy = targetToy();
+  if (!toy) return;
+  const next = toy.lane + dir;
+  if (next < 0 || next >= belts.length) {
+    sfx("tick");
+    return;
+  }
+  toy.lane = next;
+  manualId = toy.id;
+  sfx("move");
+}
+
+function cycleTarget(dir) {
+  if (screen !== "play" || modal || !toys.length) return;
+  const list = toys.slice().sort(function (a, b) { return timeToExit(a) - timeToExit(b); });
+  let idx = 0;
+  for (let i = 0; i < list.length; i++) if (list[i].id === manualId) idx = i;
+  if (manualId && list.some(function (t) { return t.id === manualId; })) {
+    idx = (idx + dir + list.length) % list.length;
+  }
+  manualId = list[idx].id;
+  sfx("move");
+}
+
+function laneAtY(y) {
+  let best = 0;
+  let bestD = 1e9;
+  for (let i = 0; i < belts.length; i++) {
+    const cy = belts[i].y + belts[i].h / 2;
+    const d = Math.abs(y - cy);
+    if (d < bestD) {
+      bestD = d;
+      best = i;
+    }
+  }
+  return best;
+}
+
+function toyAt(x, y) {
+  poseToys();
+  const pad = 10;
+  for (let i = toys.length - 1; i >= 0; i--) {
+    const t = toys[i];
+    if (x >= t.drawX - pad && y >= t.drawY - pad && x <= t.drawX + t.drawSize + pad && y <= t.drawY + t.drawSize + pad) {
+      return t;
+    }
+  }
+  return null;
+}
+
+function spawnToy() {
+  if (toys.length >= 8 || !belts.length) return;
+  const open = [];
+  for (let i = 0; i < belts.length; i++) {
+    if (belts[i].dir < 0) continue;
+    let crowded = false;
+    for (let t = 0; t < toys.length; t++) {
+      if (toys[t].lane === i && toys[t].x < belts[i].x + 78) crowded = true;
+    }
+    if (!crowded) open.push(i);
+  }
+  if (!open.length) return;
+  const lane = open[Math.floor(Math.random() * open.length)];
+  const pool = toyPool();
+  const type = pool[Math.floor(Math.random() * pool.length)];
+  const color = belts[Math.floor(Math.random() * belts.length)].color;
+  const mystery = night >= 5 && Math.random() < Math.min(0.45, 0.18 + (night - 5) * 0.045);
+  toys.push({
+    id: nextToyId++,
+    type: type,
+    color: color,
+    mystery: mystery,
+    revealed: false,
+    peek: false,
+    lane: lane,
+    laneFloat: lane,
+    x: belts[lane].x + 8,
+    age: 0,
+    drawX: 0,
+    drawY: 0,
+    drawSize: world.toySize,
+  });
+}
+
+function spawnPopup(toy, text, color, yo) {
+  const size = toy && toy.drawSize ? toy.drawSize : 40;
+  const x = toy && toy.drawX != null ? toy.drawX + size / 2 : cssW / 2;
+  const y = toy && toy.drawY != null ? toy.drawY + (yo || 0) : world.hudTop + world.hudH + 20;
+  popups.push({ x: x, y: y, text: text, color: color, life: 0.9 });
+}
+
+function burstAt(toy, hex) {
+  if (reduceMotion) return;
+  const size = toy && toy.drawSize ? toy.drawSize : 20;
+  const x = toy && toy.drawX != null ? toy.drawX + size / 2 : cssW / 2;
+  const y = toy && toy.drawY != null ? toy.drawY + size / 2 : cssH / 2;
+  for (let i = 0; i < 12; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const sp = 30 + Math.random() * 110;
+    particles.push({
+      x: x,
+      y: y,
+      vx: Math.cos(a) * sp,
+      vy: Math.sin(a) * sp - 40,
+      life: 0.35 + Math.random() * 0.35,
+      color: i % 3 === 0 ? "#fff4e0" : i % 3 === 1 ? hex : "#f0c14a",
+      s: 2 + (i % 3),
+    });
+  }
+}
+
+function toast(msg) {
+  toasts.push({ msg: msg, t: 1.7 });
+}
+
+function grantCanes(n, from) {
+  if (n <= 0) return;
+  canesNight += n;
+  save.totalCanes += n;
+  if (from) spawnPopup(from, "+" + n + " CANE", "#f0c14a", -16);
+  sfx("cane");
+  refreshUnlocks();
+  persist();
+}
+
+function scoreToy(t) {
+  streak += 1;
+  sorted += 1;
+  const gained = Math.round((80 + night * 18) * (1 + Math.min(streak, 10) * 0.1));
+  score += gained;
+  spawnPopup(t, "+" + gained, "#fff4e0", 0);
+  let canes = 0;
+  if (streak === 3 || streak === 5) canes = 1;
+  if (streak === 8 || (streak > 8 && (streak - 8) % 4 === 0)) canes = 2;
+  if (doubleCanes) canes *= 2;
+  if (canes) grantCanes(canes, t);
+  elfMood = "happy";
+  elfMoodT = 0.8;
+  sfx("ok");
+  burstAt(t, t.color.hex);
+}
+
+function missToy(t, why) {
+  streak = 0;
+  missed += 1;
+  hearts = Math.max(0, hearts - 1);
+  shake = 1;
+  elfMood = "sad";
+  elfMoodT = 0.9;
+  sfx("bad");
+  spawnPopup(t, why === "drop" ? "DROP!" : "WRONG!", "#ffb4a8", 0);
+  burstAt(t, "#6a442e");
+  if (hearts <= 0) dying = 0.72;
+}
+
+function removeToy(t) {
+  if (manualId === t.id) manualId = 0;
+  const i = toys.indexOf(t);
+  if (i >= 0) toys.splice(i, 1);
+}
+
+function sim(dt) {
+  const speed = beltSpeed();
+  for (let i = 0; i < belts.length; i++) {
+    const b = belts[i];
+    if (!b.twist) continue;
+    const before = b.flipIn;
+    b.flipIn -= dt;
+    if (before > 1 && b.flipIn <= 1) sfx("tick");
+    if (b.flipIn <= 0) {
+      b.dir *= -1;
+      b.flipIn = 4.2 + Math.random() * 1.5;
+      sfx("flip");
+    }
+  }
+  if (slowTimer > 0) slowTimer = Math.max(0, slowTimer - dt);
+
+  const prevTime = timeLeft;
+  timeLeft -= dt;
+  if (prevTime > 5 && timeLeft <= 5) sfx("tick");
+  if (timeLeft < 5 && timeLeft > 0 && Math.ceil(timeLeft) !== Math.ceil(prevTime)) sfx("tick");
+  if (timeLeft <= 0) {
+    timeLeft = 0;
+    completeNight();
+    return;
+  }
+
+  spawnIn -= dt;
+  if (spawnIn <= 0) {
+    spawnToy();
+    const every = Math.max(0.68, 2.12 - Math.min(night - 1, 14) * 0.12);
+    spawnIn = every * (slowTimer > 0 ? 1.2 : 1);
+    if (night >= 6 && Math.random() < 0.26) spawnToy();
+  }
+
+  const lead = revealLead();
+  for (let i = 0; i < toys.length; i++) {
+    const t = toys[i];
+    t.age += dt;
+    const lerp = reduceMotion ? 1 : Math.min(1, dt * 14);
+    t.laneFloat += (t.lane - t.laneFloat) * lerp;
+    const b = belts[t.lane];
+    t.x += b.dir * speed * dt;
+    if (t.mystery && !t.revealed) {
+      const cyc = t.age % 1.85;
+      t.peek = cyc > 1.62;
+      if (timeToExit(t) < lead) {
+        t.revealed = true;
+        t.peek = false;
+        sfx("reveal");
+      }
+    }
+  }
+  poseToys();
+
+  for (let i = toys.length - 1; i >= 0; i--) {
+    const t = toys[i];
+    const b = belts[t.lane];
+    const size = t.drawSize || world.toySize;
+    if (b.dir > 0 && t.x + size >= b.x + b.w) {
+      const colorId = t.color.id;
+      const bagId = b.color.id;
+      removeToy(t);
+      if (colorId === bagId) scoreToy(t);
+      else missToy(t, "wrong");
+    } else if (b.dir < 0 && t.x <= b.x - 2) {
+      removeToy(t);
+      missToy(t, "drop");
+    }
+    if (dying > 0) break;
+  }
+}
+
+function completeNight() {
+  if (screen !== "play") return;
+  screen = "summary";
+  focusId = "next";
+  const healed = hearts < 3;
+  if (healed) hearts += 1;
+  let bonus = 2 + hearts;
+  if (doubleCanes) bonus *= 2;
+  grantCanes(bonus, null);
+  if (night > save.bestNight) save.bestNight = night;
+  if (score > save.bestScore) save.bestScore = score;
+  refreshUnlocks();
+  persist();
+  summary = {
+    night: night,
+    sorted: sorted,
+    missed: missed,
+    canes: canesNight,
+    bonus: bonus,
+    healed: healed,
+    score: score,
+  };
+  sfx("win");
+  elfMood = "happy";
+  elfMoodT = 1.4;
+}
+
+function endRun() {
+  if (screen !== "play") return;
+  screen = "over";
+  focusId = "again";
+  if (score > save.bestScore) save.bestScore = score;
+  refreshUnlocks();
+  persist();
+  summary = { night: night, score: score, sorted: sorted, missed: missed };
+  sfx("lose");
+  elfMood = "sad";
+  elfMoodT = 1.6;
+}
+
+function startNight() {
+  timeLeft = 60;
+  sorted = 0;
+  missed = 0;
+  canesNight = 0;
+  streak = 0;
+  toys = [];
+  particles = [];
+  popups = [];
+  slowTimer = 0;
+  doubleCanes = false;
+  usedSlow = false;
+  usedDouble = false;
+  intro = 1.05;
+  dying = 0;
+  spawnIn = 0.35;
+  manualId = 0;
+  held = false;
+  lastTickSec = 99;
+  buildBelts();
+  screen = "play";
+  focusId = "slow";
+}
+
+function newRun() {
+  score = 0;
+  hearts = 3;
+  night = 1;
+  held = false;
+  offerLock = false;
+  startNight();
+}
+
+function updateJuice(dt) {
+  if (shake > 0) shake = Math.max(0, shake - dt * 1.8);
+  if (elfMoodT > 0) elfMoodT -= dt;
+  for (let i = 0; i < particles.length; i++) {
+    const p = particles[i];
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+    p.vy += 340 * dt;
+    p.life -= dt;
+  }
+  if (particles.length) particles = particles.filter(function (p) { return p.life > 0; });
+  if (particles.length > 100) particles.splice(0, particles.length - 100);
+  for (let i = 0; i < popups.length; i++) {
+    popups[i].y -= 28 * dt;
+    popups[i].life -= dt;
+  }
+  if (popups.length) popups = popups.filter(function (p) { return p.life > 0; });
+  for (let i = 0; i < toasts.length; i++) toasts[i].t -= dt;
+  if (toasts.length) toasts = toasts.filter(function (t) { return t.t > 0; });
+  const snowDt = reduceMotion ? dt * 0.35 : dt;
+  for (let i = 0; i < flakes.length; i++) {
+    const f = flakes[i];
+    f.y += f.v * snowDt;
+    f.drift += snowDt;
+    if (f.y > 1.05) {
+      f.y = -0.05;
+      f.x = Math.random();
+    }
+  }
+}
+
+function update(dt) {
+  clock += dt;
+  updateJuice(dt);
+  if (belts.length && (screen === "play" || screen === "pause" || screen === "summary" || screen === "over")) {
+    layoutWorld();
+  }
+  if (modal) {
+    modal.t += dt;
+    if (modal.t >= modal.dur) closeModal(modal.type === "reward");
+    return;
+  }
+  if (screen !== "play" || held) return;
+  const speed = beltSpeed();
+  for (let i = 0; i < belts.length; i++) belts[i].scroll += belts[i].dir * speed * dt;
+  if (dying > 0) {
+    dying -= dt;
+    if (dying <= 0) endRun();
+    return;
+  }
+  if (intro > 0) {
+    intro -= dt;
+    return;
+  }
+  sim(dt);
+}
+
+function setScreen(name) {
+  screen = name;
+  if (name === "title") focusId = "play";
+  else if (name === "help" || name === "unlocks") focusId = "back";
+  else if (name === "pause") focusId = "resume";
+  else if (name === "summary") focusId = "next";
+  else if (name === "over") focusId = "again";
+}
+
+function colsOf(buttons) {
+  if (!buttons || buttons.length < 2) return 1;
+  return Math.abs(buttons[0].y - buttons[1].y) < 4 ? 2 : 1;
+}
+
+function moveFocus(dx, dy) {
+  const buttons = ui.buttons.filter(function (b) { return !b.hud; });
+  if (!buttons.length) return;
+  let i = 0;
+  for (let k = 0; k < buttons.length; k++) if (buttons[k].id === focusId) i = k;
+  const cols = colsOf(buttons);
+  let col = i % cols;
+  let row = Math.floor(i / cols);
+  const rows = Math.ceil(buttons.length / cols);
+  const nc = col + dx;
+  const nr = row + dy;
+  if (nc < 0 || nc >= cols || nr < 0 || nr >= rows) return;
+  const ni = nr * cols + nc;
+  if (ni < 0 || ni >= buttons.length) return;
+  focusId = buttons[ni].id;
+  sfx("ui");
+}
+
+function activate(id) {
+  if (!id) return;
+  const btn = null;
+  for (let i = 0; i < ui.buttons.length; i++) {
+    if (ui.buttons[i].id === id && ui.buttons[i].disabled) return;
+  }
+  if (id !== "mute") sfx("ui");
+  switch (id) {
+    case "play":
+      newRun();
+      break;
+    case "howto":
+      returnScreen = screen === "pause" ? "pause" : "title";
+      setScreen("help");
+      break;
+    case "unlocks":
+      save.unlockHint = false;
+      persist();
+      returnScreen = "title";
+      setScreen("unlocks");
+      break;
+    case "mute": {
+      const wasMuted = save.muted;
+      toggleMute();
+      if (wasMuted) sfx("ui");
+      break;
+    }
+    case "back":
+      setScreen(returnScreen || "title");
+      break;
+    case "resume":
+      setScreen("play");
+      break;
+    case "quit":
+    case "menu":
+      setScreen("title");
+      break;
+    case "again":
+      newRun();
+      break;
+    case "next":
+      goNext();
+      break;
+    case "slow":
+      offerReward("slow-belts");
+      break;
+    case "double":
+      offerReward("double-candy-canes");
+      break;
+    case "skip-ad":
+      if (modal) closeModal(modal.type !== "reward");
+      break;
+    case "pause":
+      if (screen === "play") setScreen("pause");
+      break;
+    default:
+      break;
+  }
+  void btn;
+}
+
+async function offerReward(placement) {
+  if (offerLock || screen !== "play") return;
+  if (placement === "slow-belts" && usedSlow) return;
+  if (placement === "double-candy-canes" && usedDouble) return;
+  offerLock = true;
+  held = true;
+  let ok = false;
+  try {
+    ok = await requestRewardedAd(placement);
+  } catch (e) {
+    ok = false;
+  }
+  held = false;
+  offerLock = false;
+  if (screen !== "play") return;
+  if (!ok) {
+    toast("No reward this time");
+    return;
+  }
+  if (placement === "slow-belts") {
+    usedSlow = true;
+    slowTimer = 10;
+    toast("Belts slowed for 10s");
+    sfx("tick");
+  } else {
+    usedDouble = true;
+    doubleCanes = true;
+    toast("Candy canes doubled");
+    sfx("cane");
+  }
+}
+
+async function goNext() {
+  if (offerLock) return;
+  offerLock = true;
+  try {
+    await showInterstitialAd();
+  } catch (e) { /* keep going */ }
+  offerLock = false;
+  if (screen !== "summary") return;
+  night += 1;
+  startNight();
+}
+
+function closeModal(grant) {
+  const current = modal;
+  if (!current) return;
+  modal = null;
+  if (current.type === "reward") current.resolve(!!grant);
+  else current.resolve();
+}
+
+function builtinReward(placement) {
+  return new Promise(function (resolve) {
+    modal = {
+      type: "reward",
+      placement: placement,
+      t: 0,
+      dur: 1.4,
+      resolve: resolve,
+    };
+    focusId = "skip-ad";
+  });
+}
+
+function builtinInterstitial() {
+  return new Promise(function (resolve) {
+    modal = { type: "inter", t: 0, dur: 1.15, resolve: resolve };
+    focusId = "skip-ad";
+  });
+}
+
+async function requestRewardedAd(placement) {
+  const ext = window.ElfWorkshopRushAds && window.ElfWorkshopRushAds.requestRewardedAd;
+  if (typeof ext === "function") {
+    adCover = placement === "slow-belts" ? "SLOW BELTS" : "DOUBLE CANES";
+    try {
+      return !!(await ext(placement));
+    } catch (e) {
+      return false;
+    } finally {
+      adCover = null;
+    }
+  }
+  return builtinReward(placement);
+}
+
+async function showInterstitialAd() {
+  const ext = window.ElfWorkshopRushAds && window.ElfWorkshopRushAds.showInterstitialAd;
+  if (typeof ext === "function") {
+    adCover = "BETWEEN NIGHTS";
+    try {
+      await ext();
+    } finally {
+      adCover = null;
+    }
+    return;
+  }
+  await builtinInterstitial();
+}
+
+window.ElfWorkshopRush = {
+  requestRewardedAd: requestRewardedAd,
+  showInterstitialAd: showInterstitialAd,
+  hooks: window.ElfWorkshopRushAds,
+};
+
+function onKey(code, down, repeat) {
+  if (!down) return;
+  unlockAudio();
+  const now = performance.now();
+  if (repeat && now < (keyLock[code] || 0)) return;
+  keyLock[code] = now + 140;
+  if (code === "KeyM") {
+    const wasMuted = save.muted;
+    toggleMute();
+    if (wasMuted) sfx("ui");
+    return;
+  }
+  if (modal) {
+    if (code === "Escape") activate("skip-ad");
+    else if ((code === "Enter" || code === "Space") && modal.type === "inter") activate("skip-ad");
+    return;
+  }
+  if (screen === "play") {
+    if (code === "ArrowUp" || code === "KeyW") moveTarget(-1);
+    else if (code === "ArrowDown" || code === "KeyS") moveTarget(1);
+    else if (code === "ArrowLeft" || code === "KeyA") cycleTarget(-1);
+    else if (code === "ArrowRight" || code === "KeyD") cycleTarget(1);
+    else if (code === "Escape" || code === "KeyP") setScreen("pause");
+    return;
+  }
+  if (code === "Escape" || code === "KeyP") {
+    if (screen === "pause") setScreen("play");
+    else if (screen === "help" || screen === "unlocks") setScreen(returnScreen || "title");
+    else if (screen === "summary" || screen === "over") setScreen("title");
+    return;
+  }
+  if (code === "ArrowUp" || code === "KeyW") moveFocus(0, -1);
+  else if (code === "ArrowDown" || code === "KeyS") moveFocus(0, 1);
+  else if (code === "ArrowLeft" || code === "KeyA") moveFocus(-1, 0);
+  else if (code === "ArrowRight" || code === "KeyD") moveFocus(1, 0);
+  else if (code === "Enter" || code === "Space") activate(focusId);
+}
+
+function pollGamepad() {
+  let pads;
+  try {
+    pads = navigator.getGamepads ? navigator.getGamepads() : null;
+  } catch (e) {
+    return;
+  }
+  if (!pads) return;
+  let pad = null;
+  for (let i = 0; i < pads.length; i++) if (pads[i]) { pad = pads[i]; break; }
+  if (!pad) return;
+  const buttons = [];
+  for (let i = 0; i < pad.buttons.length; i++) buttons[i] = !!(pad.buttons[i] && pad.buttons[i].pressed);
+  const prev = gpSlot.buttons;
+  const edge = function (i) { return buttons[i] && !prev[i]; };
+  if (edge(12)) onKey("ArrowUp", true, false);
+  if (edge(13)) onKey("ArrowDown", true, false);
+  if (edge(14)) onKey("ArrowLeft", true, false);
+  if (edge(15)) onKey("ArrowRight", true, false);
+  if (edge(0)) onKey("Enter", true, false);
+  if (edge(1)) onKey("Escape", true, false);
+  if (edge(9) || edge(8)) onKey("KeyP", true, false);
+  const now = performance.now();
+  const ax = pad.axes && pad.axes.length ? pad.axes[0] : 0;
+  const ay = pad.axes && pad.axes.length > 1 ? pad.axes[1] : 0;
+  const zx = Math.abs(ax) > 0.55 ? Math.sign(ax) : 0;
+  const zy = Math.abs(ay) > 0.55 ? Math.sign(ay) : 0;
+  const holdFire = function (code, active) {
+    const slot = gpSlot.hold;
+    if (!active) {
+      slot[code] = 0;
+      return;
+    }
+    if (!slot[code] || now >= slot[code]) {
+      onKey(code, true, slot[code] > 0);
+      slot[code] = now + (slot[code] ? 160 : 280);
+    }
+  };
+  if (!buttons[12]) holdFire("ArrowUp", zy < 0);
+  if (!buttons[13]) holdFire("ArrowDown", zy > 0);
+  if (!buttons[14]) holdFire("ArrowLeft", zx < 0);
+  if (!buttons[15]) holdFire("ArrowRight", zx > 0);
+  gpSlot.buttons = buttons;
+  gpSlot.zx = zx;
+  gpSlot.zy = zy;
+}
+
+function hitButton(x, y) {
+  for (let i = ui.buttons.length - 1; i >= 0; i--) {
+    const b = ui.buttons[i];
+    if (x >= b.x && y >= b.y && x <= b.x + b.w && y <= b.y + b.h) return b;
+  }
+  return null;
+}
+
+function canvasPos(e) {
+  const r = canvas.getBoundingClientRect();
+  return {
+    x: (e.clientX - r.left) * (fullW / Math.max(1, r.width)) - insetL,
+    y: (e.clientY - r.top) * (fullH / Math.max(1, r.height)) - insetT,
+  };
+}
+
+function onPointerDown(e) {
+  unlockAudio();
+  canvas.focus();
+  const p = canvasPos(e);
+  const btn = hitButton(p.x, p.y);
+  if (btn && !btn.disabled) {
+    pointer = { id: e.pointerId, kind: "btn", btn: btn.id };
+    pressedId = btn.id;
+    focusId = btn.id;
+  } else if (!modal && screen === "play" && intro <= 0 && dying <= 0 && !held) {
+    const toy = toyAt(p.x, p.y);
+    if (toy) {
+      manualId = toy.id;
+      pointer = { id: e.pointerId, kind: "toy", toy: toy.id, sx: p.x, sy: p.y };
+    } else {
+      pointer = { id: e.pointerId, kind: "swipe", sx: p.x, sy: p.y };
+    }
+  } else {
+    pointer = null;
+  }
+  try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+}
+
+function onPointerMove(e) {
+  const p = canvasPos(e);
+  if (!pointer || pointer.id !== e.pointerId) {
+    const btn = hitButton(p.x, p.y);
+    hoverId = btn ? btn.id : "";
+    canvas.style.cursor = hoverId && !btn.disabled ? "pointer" : "default";
+    return;
+  }
+  if (pointer.kind === "toy") {
+    const toy = toys.filter(function (t) { return t.id === pointer.toy; })[0];
+    if (!toy) return;
+    const lane = laneAtY(p.y);
+    if (lane !== toy.lane) {
+      toy.lane = lane;
+      sfx("move");
+    }
+  }
+}
+
+function onPointerUp(e) {
+  if (!pointer || pointer.id !== e.pointerId) {
+    pressedId = "";
+    return;
+  }
+  const p = canvasPos(e);
+  const start = pointer;
+  pointer = null;
+  pressedId = "";
+  if (start.kind === "btn") {
+    const btn = hitButton(p.x, p.y);
+    if (btn && btn.id === start.btn && !btn.disabled) activate(btn.id);
+    return;
+  }
+  if (start.kind === "swipe") {
+    const dx = p.x - start.sx;
+    const dy = p.y - start.sy;
+    if (Math.abs(dy) > 28 && Math.abs(dy) > Math.abs(dx)) moveTarget(dy > 0 ? 1 : -1);
+    else if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) cycleTarget(dx > 0 ? 1 : -1);
+  }
+}
+
+function unlockAudio() {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return;
+  if (!audio.ctx) {
+    audio.ctx = new AC({ latencyHint: "interactive" });
+    audio.master = audio.ctx.createGain();
+    audio.music = audio.ctx.createGain();
+    audio.sfx = audio.ctx.createGain();
+    audio.music.gain.value = 0.55;
+    audio.sfx.gain.value = 0.85;
+    audio.master.gain.value = save.muted ? 0 : 1;
+    audio.music.connect(audio.master);
+    audio.sfx.connect(audio.master);
+    audio.master.connect(audio.ctx.destination);
+    const len = Math.floor(audio.ctx.sampleRate * 0.25);
+    const buf = audio.ctx.createBuffer(1, len, audio.ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+    audio.noise = buf;
+    musicNext = audio.ctx.currentTime + 0.05;
+    musicStep = 0;
+  }
+  if (audio.ctx.state === "suspended") audio.ctx.resume();
+}
+
+function toggleMute() {
+  save.muted = !save.muted;
+  persist();
+  if (!audio.ctx || !audio.master) return;
+  const t = audio.ctx.currentTime;
+  audio.master.gain.cancelScheduledValues(t);
+  audio.master.gain.setTargetAtTime(save.muted ? 0 : 1, t, 0.02);
+  if (!save.muted) musicNext = Math.max(musicNext, t + 0.02);
+}
+
+function midi(m) {
+  return 440 * Math.pow(2, (m - 69) / 12);
+}
+
+function tone(note, when, dur, type, bus, vel) {
+  if (!audio.ctx) return;
+  const o = audio.ctx.createOscillator();
+  const g = audio.ctx.createGain();
+  o.type = type;
+  o.frequency.value = midi(note);
+  const v = Math.max(0.001, vel * (0.92 + Math.random() * 0.08));
+  g.gain.setValueAtTime(0.0001, when);
+  g.gain.exponentialRampToValueAtTime(v, when + 0.018);
+  g.gain.exponentialRampToValueAtTime(0.0001, when + Math.max(0.03, dur));
+  o.connect(g);
+  g.connect(bus);
+  o.start(when);
+  o.stop(when + dur + 0.03);
+  o.onended = function () {
+    try { o.disconnect(); g.disconnect(); } catch (e) { /* already gone */ }
+  };
+}
+
+function thud() {
+  if (!audio.ctx || !audio.noise) return;
+  const src = audio.ctx.createBufferSource();
+  src.buffer = audio.noise;
+  const filter = audio.ctx.createBiquadFilter();
+  filter.type = "lowpass";
+  filter.frequency.value = 220;
+  const g = audio.ctx.createGain();
+  const t = audio.ctx.currentTime;
+  g.gain.setValueAtTime(0.35, t);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
+  src.connect(filter);
+  filter.connect(g);
+  g.connect(audio.sfx);
+  src.start(t);
+  src.stop(t + 0.2);
+  src.onended = function () {
+    try { src.disconnect(); filter.disconnect(); g.disconnect(); } catch (e) { /* ignore */ }
+  };
+}
+
+function sfx(kind) {
+  if (!audio.ctx || audio.ctx.state !== "running") return;
+  const t = audio.ctx.currentTime;
+  if (kind === "ok") {
+    tone(72, t, 0.07, "triangle", audio.sfx, 0.18);
+    tone(79, t + 0.06, 0.09, "triangle", audio.sfx, 0.16);
+    tone(84, t + 0.12, 0.12, "sine", audio.sfx, 0.1);
+  } else if (kind === "bad") {
+    tone(46, t, 0.16, "square", audio.sfx, 0.05);
+    thud();
+  } else if (kind === "move") {
+    tone(86 + Math.random() * 6, t, 0.035, "square", audio.sfx, 0.035);
+  } else if (kind === "ui") {
+    tone(78, t, 0.045, "square", audio.sfx, 0.05);
+  } else if (kind === "cane") {
+    tone(88, t, 0.09, "sine", audio.sfx, 0.12);
+    tone(96, t + 0.07, 0.14, "sine", audio.sfx, 0.09);
+  } else if (kind === "win") {
+    [72, 76, 79, 84, 88].forEach(function (n, i) { tone(n, t + i * 0.08, 0.16, "triangle", audio.sfx, 0.14); });
+  } else if (kind === "lose") {
+    [72, 67, 64, 60].forEach(function (n, i) { tone(n, t + i * 0.13, 0.2, "triangle", audio.sfx, 0.12); });
+  } else if (kind === "reveal") {
+    tone(91, t, 0.08, "sine", audio.sfx, 0.08);
+  } else if (kind === "flip") {
+    tone(50, t, 0.1, "square", audio.sfx, 0.04);
+  } else if (kind === "tick") {
+    tone(98, t, 0.03, "square", audio.sfx, 0.03);
+  }
+}
+
+function pumpMusic() {
+  if (!audio.ctx || audio.ctx.state !== "running") return;
+  const eighth = 60 / 96 / 2;
+  const ctxTime = audio.ctx.currentTime;
+  if (musicNext < ctxTime - 0.05) musicNext = ctxTime + 0.05;
+  let guard = 0;
+  while (musicNext < ctxTime + 0.28 && guard++ < 8) {
+    const m = MELODY[musicStep % MELODY.length];
+    const b = BASS[musicStep % BASS.length];
+    if (m) tone(m, musicNext, eighth * 0.92, "triangle", audio.music, 0.07);
+    if (b) tone(b, musicNext, eighth * 0.95, "sine", audio.music, 0.09);
+    if (musicStep % 8 === 0) tone(m + 12, musicNext, eighth * 1.4, "sine", audio.music, 0.035);
+    musicStep += 1;
+    musicNext += eighth;
+  }
+}
+
+function addButton(b) {
+  ui.buttons.push(b);
+}
+
+function clockText() {
+  const s = Math.max(0, Math.ceil(timeLeft - 1e-6));
+  const m = Math.floor(s / 60);
+  const r = s % 60;
+  return m + ":" + (r < 10 ? "0" : "") + r;
+}
+
+function slowLabel(narrow) {
+  if (slowTimer > 0) return "SLOW " + Math.ceil(slowTimer);
+  if (usedSlow) return narrow ? "USED" : "SLOW USED";
+  return narrow ? "SLOW" : "SLOW BELTS";
+}
+
+function doubleLabel(narrow) {
+  if (usedDouble) return narrow ? "2x ON" : "2x ON";
+  return narrow ? "2x CANES" : "DOUBLE CANES";
+}
+
+function drawBackdrop() {
+  const g = ctx.createLinearGradient(0, 0, 0, cssH);
+  g.addColorStop(0, "#4a2c1c");
+  g.addColorStop(0.45, "#2a1810");
+  g.addColorStop(1, "#140c08");
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, cssW, cssH);
+  ctx.fillStyle = "rgba(0,0,0,0.18)";
+  for (let y = 8; y < cssH; y += 22) box(0, y, cssW, 1);
+}
+
+function drawFlakesIn(rect, alpha) {
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(rect.x, rect.y, rect.w, rect.h);
+  ctx.clip();
+  ctx.fillStyle = "#f7fbff";
+  ctx.globalAlpha = alpha;
+  for (let i = 0; i < flakes.length; i++) {
+    const f = flakes[i];
+    const px = rect.x + ((f.x + Math.sin(f.drift) * 0.02) % 1) * rect.w;
+    const py = rect.y + f.y * rect.h;
+    box(px, py, Math.max(1, f.s), Math.max(1, f.s));
+  }
+  ctx.restore();
+}
+
+function fillDisc(cx, cy, r, color) {
+  ctx.fillStyle = color;
+  const step = 2;
+  for (let yy = -r; yy <= r; yy += step) {
+    const half = Math.sqrt(Math.max(0, r * r - yy * yy));
+    box(cx - half, cy + yy, half * 2, step);
+  }
+}
+
+function drawPine(x, ground, h) {
+  ctx.fillStyle = "#124832";
+  const layers = 3;
+  for (let i = 0; i < layers; i++) {
+    const top = ground - h + i * h * 0.22;
+    const layerH = h * 0.42;
+    const layerW = h * (0.62 - i * 0.1);
+    for (let row = 0; row < layerH; row += 2) {
+      const t = row / layerH;
+      const w = Math.max(4, layerW * (0.15 + 0.85 * t));
+      box(x - w / 2, top + row, w, 2);
+    }
+  }
+  ctx.fillStyle = "#5a3824";
+  box(x - h * 0.06, ground - h * 0.16, h * 0.12, h * 0.16);
+}
+
+function drawGiftPx(x, y, s, col) {
+  ctx.fillStyle = col;
+  box(x, y, s, s);
+  ctx.fillStyle = "#fff4e0";
+  box(x + s * 0.4, y, Math.max(1, s * 0.2), s);
+  box(x, y + s * 0.4, s, Math.max(1, s * 0.2));
+}
+
+function drawMiniElf(x, y, u, step, carry, giftCol) {
+  // 6x9 cell elf, feet at y.
+  const p = function (cx, cy, cw, ch, col) { ctx.fillStyle = col; box(x + cx * u, y - 9 * u + cy * u, cw * u, ch * u); };
+  p(2, 0, 2, 1, "#d64545"); p(4, 0, 1, 1, "#fff4e0");
+  p(1, 1, 4, 1, "#d64545");
+  p(1, 2, 4, 2, "#f0c3a0");
+  p(2, 2, 1, 1, "#1a120c"); p(4, 2, 1, 1, "#1a120c");
+  p(1, 4, 4, 3, "#2f8a4a");
+  p(1, 5, 4, 1, "#f0c14a");
+  if (carry) { p(0, 4, 1, 1, "#f0c3a0"); p(5, 4, 1, 1, "#f0c3a0"); }
+  else { p(0, 4 + (step ? 1 : 0), 1, 2, "#2f8a4a"); p(5, 5 - (step ? 1 : 0), 1, 2, "#2f8a4a"); }
+  p(1 + (step ? 0 : 0.5), 7, 1, 2, "#1d5e33"); p(3.5 - (step ? 0 : 0.5), 7, 1, 2, "#1d5e33");
+  p(step ? 0 : 0.5, 8.4, 2, 0.6, "#3a2416"); p(step ? 3.5 : 3, 8.4, 2, 0.6, "#3a2416");
+  if (carry) drawGiftPx(x - 0.5 * u, y - 13 * u, 4 * u + u, giftCol);
+}
+
+// Looping outdoor vignette: elves load presents into Santa's sleigh.
+function drawSleighScene(ix, iy, iw, ih, ground, snowH) {
+  if (iw < 110 || ih < 50) return;
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(ix, iy, iw, ih);
+  ctx.clip();
+  const u = Math.max(1, Math.min(3, Math.floor(ih / 45)));
+  const floorY = ground - snowH * 0.45;
+  // Sleigh: right of center.
+  const sw = 26 * u, shh = 12 * u;
+  const sx = ix + iw * 0.62;
+  const sy = floorY - shh - 2 * u;
+  ctx.fillStyle = "#c8a24a"; // runners
+  box(sx - 2 * u, floorY - 2 * u, sw + 6 * u, u);
+  box(sx + sw + 3 * u, floorY - 5 * u, u, 4 * u);
+  box(sx + 3 * u, floorY - 4 * u, u, 2 * u);
+  box(sx + sw - 5 * u, floorY - 4 * u, u, 2 * u);
+  ctx.fillStyle = "#a82a2a"; // body
+  box(sx, sy + 4 * u, sw, shh - 6 * u);
+  box(sx, sy, 6 * u, shh - 2 * u);
+  box(sx + sw - 4 * u, sy + 2 * u, 4 * u, shh - 4 * u);
+  ctx.fillStyle = "#f0c14a";
+  box(sx, sy + 4 * u, sw, u);
+  // Gift pile in sleigh grows over the cycle, then resets.
+  const cols = ["#3c78d8", "#2f9a45", "#f0c14a", "#d64545", "#9b59d0"];
+  const T = 6;
+  const cyc = reduceMotion ? 2.5 : clock % (T * 4);
+  const loaded = Math.floor(cyc / T);
+  const slots = [[7, 0], [12, 0], [17, 0], [10, -4], [15, -4]];
+  for (let i = 0; i < Math.min(slots.length, 1 + loaded); i++) {
+    drawGiftPx(sx + slots[i][0] * u, sy + slots[i][1] * u, 4 * u, cols[i % cols.length]);
+  }
+  // Present stack by the workshop door (left).
+  const pileX = ix + iw * 0.27;
+  drawGiftPx(pileX, floorY - 5 * u, 5 * u, "#d64545");
+  drawGiftPx(pileX + 6 * u, floorY - 4 * u, 4 * u, "#2f9a45");
+  // Two elves, offset in phase: walk to sleigh with gift, drop, walk back.
+  for (let e = 0; e < 2; e++) {
+    const t = reduceMotion ? 0.3 + e * 0.4 : ((clock / T) + e * 0.5) % 1;
+    const a = pileX + 10 * u, b = sx - 6 * u;
+    let ex, carry;
+    if (t < 0.42) { ex = a + (b - a) * (t / 0.42); carry = true; }
+    else if (t < 0.55) { ex = b; carry = t < 0.48; }
+    else { ex = b + (a - b) * ((t - 0.55) / 0.45); carry = false; }
+    const step = !reduceMotion && Math.floor(clock * 6 + e) % 2 === 0 && !(t >= 0.42 && t < 0.55);
+    const lift = t >= 0.42 && t < 0.48 ? -2 * u : 0;
+    drawMiniElf(ex, floorY + lift * 0 , u, step, carry, cols[(loaded + e + 2) % cols.length]);
+  }
+  ctx.restore();
+}
+
+function drawWindow(rect, bigMoon) {
+  const x = rect.x;
+  const y = rect.y;
+  const w = rect.w;
+  const h = rect.h;
+  ctx.fillStyle = "#6b4328";
+  box(x, y, w, h);
+  ctx.fillStyle = "#3a2416";
+  box(x + 4, y + 4, w - 8, h - 8);
+  const ix = x + 8;
+  const iy = y + 8;
+  const iw = Math.max(20, w - 16);
+  const ih = Math.max(20, h - 16);
+  const sky = ctx.createLinearGradient(0, iy, 0, iy + ih);
+  sky.addColorStop(0, "#243e68");
+  sky.addColorStop(0.55, "#172a4a");
+  sky.addColorStop(1, "#101e36");
+  ctx.fillStyle = sky;
+  box(ix, iy, iw, ih);
+  const moonR = bigMoon ? Math.min(22, ih * 0.22) : Math.min(16, ih * 0.18);
+  fillDisc(ix + iw - moonR - 14, iy + moonR + 8, moonR, "#f7f1df");
+  fillDisc(ix + iw - moonR - 8, iy + moonR + 4, moonR * 0.35, "#e7ecf4");
+  const ground = iy + ih - 2;
+  if (ih > 48) {
+    drawPine(ix + iw * 0.16, ground, Math.min(ih * 0.72, 90));
+    drawPine(ix + iw * 0.34, ground, Math.min(ih * 0.5, 64));
+    if (iw > 220) drawPine(ix + iw * 0.78, ground, Math.min(ih * 0.62, 78));
+  }
+  ctx.fillStyle = "#e7eef6";
+  box(ix, ground - Math.max(6, ih * 0.14), iw, Math.max(6, ih * 0.14));
+  ctx.fillStyle = "#f7fbff";
+  for (let i = 0; i < 7; i++) {
+    const hx = ix + ((i * 47 + 12) % Math.max(8, iw - 10));
+    box(hx, ground - Math.max(6, ih * 0.14) - (i % 3), 3 + (i % 2), 2);
+  }
+  drawSleighScene(ix, iy, iw, ih, ground, Math.max(6, ih * 0.14));
+  drawFlakesIn({ x: ix, y: iy, w: iw, h: ih }, 0.85);
+  ctx.fillStyle = "#6b4328";
+  box(ix + iw / 2 - 3, iy, 6, ih);
+  box(ix, iy + ih * 0.42, iw, 6);
+  if (hasUnlock("wreath") && iw > 90 && ih > 50) {
+    const wr = Math.min(26, ih * 0.32);
+    fillDisc(ix + 18 + wr / 2, iy + 8 + wr / 2, wr / 2, "#1e6b34");
+    fillDisc(ix + 18 + wr / 2, iy + 8 + wr / 2, wr / 2 - 5, "#172a4a");
+    ctx.fillStyle = "#d64545";
+    box(ix + 16 + wr / 2, iy + wr, 5, 5);
+  }
+  if (hasUnlock("stockings") && iw > 140) {
+    const colors = ["#d64545", "#2f8a4a", "#f0c14a"];
+    const sy = iy + ih - Math.max(8, ih * 0.12) - 4;
+    for (let i = 0; i < 3; i++) {
+      ctx.fillStyle = "#fff4e0";
+      box(ix + iw * 0.46 + i * 18, sy - 12, 12, 4);
+      ctx.fillStyle = colors[i];
+      box(ix + iw * 0.46 + 1 + i * 18, sy - 8, 10, 12);
+    }
+  }
+}
+
+function drawLights(x, y, w) {
+  ctx.fillStyle = "#2a180c";
+  box(x, y, w, 2);
+  const n = Math.max(5, Math.floor(w / 26));
+  for (let i = 0; i < n; i++) {
+    const cols = ["#e23b3b", "#f0c14a", "#2f9a45"];
+    const flicker = reduceMotion ? 1 : 0.62 + 0.38 * (0.5 + 0.5 * Math.sin(clock * 4 + i * 1.3));
+    ctx.globalAlpha = flicker;
+    ctx.fillStyle = cols[i % 3];
+    const bx = x + 6 + i * ((w - 16) / n);
+    box(bx, y + 4, 7, 7);
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = "rgba(255,244,224,0.35)";
+    box(bx + 2, y + 5, 2, 2);
+  }
+}
+
+function drawFloorScene() {
+  if (!world.floor || world.floor.h < 32) return;
+  const f = world.floor;
+  const mood = elfMoodT > 0 ? elfMood : "idle";
+  const elfH = 16;
+  let u = 2;
+  if (f.h >= elfH * 3 + 6) u = 3;
+  if (f.h >= elfH * u + 2) {
+    drawElf(safe.left + 14, f.y + f.h - elfH * u - 2, u, mood);
+  }
+  if (hasUnlock("tree") && f.h >= 46 && cssW > 280) {
+    const tx = safe.left + 14 + 12 * u + 16;
+    ctx.fillStyle = "#1e6b34";
+    box(tx + 10, f.y + 6, 8, 10);
+    box(tx + 4, f.y + 14, 20, 12);
+    box(tx, f.y + 24, 28, 12);
+    ctx.fillStyle = "#6b3a22";
+    box(tx + 12, f.y + 36, 5, f.h - 40);
+    ctx.fillStyle = "#f0c14a";
+    box(tx + 12, f.y + 2, 5, 5);
+  }
+  if (hasUnlock("globe") && f.h >= 40) {
+    const gx = cssW * 0.46;
+    fillDisc(gx, f.y + f.h - 22, 12, "#9fd0e8");
+    ctx.fillStyle = "#6b3a22";
+    box(gx - 10, f.y + f.h - 12, 20, 5);
+  }
+  const gifts = ["#e23b3b", "#2f9a45", "#3c78d8", "#f0c14a"];
+  const count = f.h > 70 ? 3 : 2;
+  for (let i = 0; i < count; i++) {
+    const gx = cssW - safe.right - 26 - i * 28;
+    const gy = f.y + f.h - 20;
+    if (gx < safe.left + 90) continue;
+    ctx.fillStyle = gifts[i % gifts.length];
+    box(gx, gy, 18, 16);
+    ctx.fillStyle = "#fff4e0";
+    box(gx + 7, gy, 4, 16);
+    box(gx, gy + 6, 18, 3);
+  }
+}
+
+function drawElf(x, y, u, mood) {
+  const happy = mood === "happy";
+  const sad = mood === "sad";
+  const blink = !reduceMotion && Math.sin(clock * 3.2) > 0.96;
+  const px = function (cx, cy, cw, ch, col) {
+    ctx.fillStyle = col;
+    box(x + cx * u, y + cy * u, cw * u, ch * u);
+  };
+  px(4, 0, 5, 2, "#d64545");
+  px(8, 0, 2, 2, "#fff4e0");
+  px(5, 2, 3, 1, "#d64545");
+  px(4, 3, 5, 4, "#f0c3a0");
+  if (!blink && !happy) {
+    px(5, 4, 1, 1, "#1a120c");
+    px(7, 4, 1, 1, "#1a120c");
+  } else {
+    px(5, 5, 1, 1, "#a85a48");
+    px(7, 5, 1, 1, "#a85a48");
+  }
+  if (sad) px(5, 6, 2, 1, "#8d4a3a");
+  else px(5, 6, 2, 1, "#e07a8a");
+  px(3, 7, 6, 1, "#f0c14a");
+  px(3, 8, 6, 5, "#217a3c");
+  px(5, 8, 2, 1, "#f0c14a");
+  const lift = happy ? -1 : 0;
+  px(1, 9 + lift, 2, 2, "#f0c3a0");
+  px(9, 9 + lift, 2, 2, "#f0c3a0");
+  px(4, 13, 2, 3, "#5a3824");
+  px(7, 13, 2, 3, "#5a3824");
+  px(3, 15, 3, 1, "#3a2416");
+  px(7, 15, 3, 1, "#3a2416");
+}
+
+function toyRows(type) {
+  if (type === "present") {
+    return [
+      "................",
+      "......G..G......",
+      ".....GKGGKG.....",
+      "......GGGG......",
+      "..KKKKKGGKKKKK..",
+      "..KPPPPGGPPPPK..",
+      "..KPPPPGGPPPPK..",
+      "..KGGGGGGGGGGK..",
+      "..KGGGGGGGGGGK..",
+      "..KPPPPGGPPPPK..",
+      "..KPPPPGGPPPPK..",
+      "..KDDDDGGDDDDK..",
+      "..KDDDDGGDDDDK..",
+      "..KKKKKKKKKKKK..",
+      "................",
+      "................",
+    ];
+  }
+  if (type === "cane") {
+    return [
+      "................",
+      ".....KKKKK......",
+      "....KWPPWWK.....",
+      "...KPWKKKPPK....",
+      "...KWK...KWK....",
+      "...KPK...KPK....",
+      "....K....KWK....",
+      ".........KPK....",
+      ".........KWK....",
+      ".........KPK....",
+      ".........KWK....",
+      ".........KPK....",
+      ".........KWK....",
+      ".........KPK....",
+      "..........K.....",
+      "................",
+    ];
+  }
+  if (type === "ornament") {
+    return [
+      ".......KK.......",
+      "......K..K......",
+      "......KGGK......",
+      ".....KGGGGK.....",
+      "....KKKKKKKK....",
+      "...KPPPPPPPPK...",
+      "..KPWWPPPPPPPK..",
+      "..KPWPPPPPPPPK..",
+      "..KGGGGGGGGGGK..",
+      "..KDPPPPPPPPDK..",
+      "..KPPPPPPPPPPK..",
+      "..KDPPPPPPPPDK..",
+      "...KDPPPPPPDK...",
+      "....KKDDDDKK....",
+      "......KKKK......",
+      "................",
+    ];
+  }
+  if (type === "stocking") {
+    return [
+      "................",
+      "....KKKKKKKK....",
+      "....KWWWWWWK....",
+      "....KWWWWWWK....",
+      "....KKKKKKKK....",
+      "....KPPPPPPK....",
+      "....KPGGPPPK....",
+      "....KPPPPPPK....",
+      "....KPPPGGPK....",
+      "....KPPPPPPPKK..",
+      "...KPPPPPPPPPPK.",
+      "..KPPPPPPPPPWWK.",
+      "..KWWPPPPPPWWWK.",
+      "..KWWWKKKKKKKK..",
+      "...KKK..........",
+      "................",
+    ];
+  }
+  if (type === "tree") {
+    return [
+      ".......GG.......",
+      "......GGGG......",
+      ".......GG.......",
+      "......KPPK......",
+      ".....KPPGPK.....",
+      "....KPPPPPPK....",
+      ".....KPPPDK.....",
+      "....KPGPPPPK....",
+      "...KPPPPPWPPK...",
+      "....KPPPPPPK....",
+      "...KPPPPGPPPK...",
+      "..KPWPPPPPPGPK..",
+      ".KDDDDDDDDDDDDK.",
+      "......KBBK......",
+      "......KBBK......",
+      "................",
+    ];
+  }
+  if (type === "bell") {
+    return [
+      "................",
+      ".......KK.......",
+      "......KGGK......",
+      "......KKKK......",
+      ".....KPPPPK.....",
+      "....KPWPPPPK....",
+      "....KPWPPPPK....",
+      "...KPPPPPPPPK...",
+      "...KPPPPPPPPK...",
+      "..KPPPPPPPPPPK..",
+      "..KPPPPPPPPPPK..",
+      ".KDDDDDDDDDDDDK.",
+      ".KKKKKKKKKKKKKK.",
+      "......KGGK......",
+      ".......KK.......",
+      "................",
+    ];
+  }
+  return [
+    "................",
+    "...KKKKKKKKKK...",
+    "..KGGGGGGGGGGK..",
+    ".KGWWWWWWWWWWGK.",
+    ".KGWPPPPPPPPWGK.",
+    ".KGWWWWWWWWWWGK.",
+    ".KGGGGGGGGGGGGK.",
+    ".KWWWWGGGGWWWWK.",
+    ".KWWWWGGGGWWWWK.",
+    ".KGGGGGGGGGGGGK.",
+    ".KGWWWWWWWWWWGK.",
+    ".KGWPPPPPPPPWGK.",
+    ".KGWWWWWWWWWWGK.",
+    "..KGGGGGGGGGGK..",
+    "...KKKKKKKKKK...",
+    "................",
+  ];
+}
+
+function drawSprite(rows, x, y, u, color) {
+  const map = {
+    K: "#1a120c",
+    P: color.hex,
+    D: color.dark,
+    W: "#fff8ee",
+    S: "#f0c3a0",
+    B: "#6b3a22",
+    G: "#f0c14a",
+    E: "#1a120c",
+    C: "#d5dbe4",
+  };
+  for (let r = 0; r < rows.length; r++) {
+    const row = rows[r];
+    for (let c = 0; c < row.length; c++) {
+      const ch = row.charAt(c);
+      if (ch === "." || ch === " ") continue;
+      ctx.fillStyle = map[ch] || "#fff";
+      box(x + c * u, y + r * u, u, u);
+    }
+  }
+}
+
+function drawBag(b) {
+  const x = b.bagX;
+  const y = b.y + 3;
+  const w = b.bagW;
+  const h = Math.max(36, b.h - 6);
+  ctx.fillStyle = "rgba(0,0,0,0.28)";
+  box(x + 3, y + 5, w, h);
+  ctx.fillStyle = "#23140e";
+  box(x, y + 6, w, h - 4);
+  ctx.fillStyle = b.color.dark;
+  box(x + 2, y + 10, w - 4, h - 12);
+  ctx.fillStyle = b.color.hex;
+  box(x + 5, y + 14, w - 10, h - 20);
+  ctx.fillStyle = "#fff4e0";
+  box(x + 3, y + 6, w - 6, Math.max(6, h * 0.14));
+  ctx.fillStyle = b.color.dark;
+  box(x + w * 0.28, y, w * 0.44, 8);
+  const letter = Math.max(16, Math.min(30, h * 0.34));
+  drawPlain(b.color.letter, x + w / 2, y + h * 0.36, letter, b.color.ink, "center");
+  if (h > 62 && w > 48) {
+    const nameSize = w < 64 ? 10 : 11;
+    if (measure(b.color.name, nameSize) <= w - 8) {
+      drawPlain(b.color.name, x + w / 2, y + h * 0.36 + letter + 1, nameSize, b.color.ink, "center");
+    }
+  }
+}
+
+function drawBelt(b) {
+  const x = b.x;
+  const y = b.y;
+  const w = b.w;
+  const h = b.h;
+  ctx.fillStyle = "#1a100c";
+  box(x, y, w, h);
+  ctx.fillStyle = b.twist ? "#2a3648" : "#3d342b";
+  box(x + 5, y + 6, w - 10, h - 12);
+  ctx.fillStyle = b.color.hex;
+  box(x + 5, y + h - 11, w - 10, 4);
+  const offset = ((b.scroll % 18) + 18) % 18;
+  ctx.fillStyle = b.dir < 0 ? "#f0c14a" : "#e6d3b4";
+  // Clip dashes to the inner tread so they never leak past the belt into the bag gap.
+  ctx.save();
+  ctx.beginPath();
+  const innerL = Math.round(x + 7), innerW = Math.max(0, Math.round(w - 14)), innerR = innerL + innerW;
+  const treadTop = Math.round(y + 6), treadBot = Math.round(y + h - 11); // above colored stripe
+  const dashW = 8, dashH = 4, period = 18;
+  const dashY = treadTop + Math.round((treadBot - treadTop - dashH) / 2);
+  ctx.rect(innerL, treadTop, innerW, treadBot - treadTop);
+  ctx.clip();
+  const off = Math.round(offset) % period;
+  for (let dashX = innerL + off - period; dashX < innerR; dashX += period) {
+    const l = Math.max(dashX, innerL), r = Math.min(dashX + dashW, innerR); // hard stop at tread edges
+    if (r <= l) continue;
+    let covered = false; // items occlude dashes: skip any dash under a toy's footprint
+    for (let ti = 0; ti < toys.length && !covered; ti++) {
+      const t = toys[ti];
+      if (t.drawX == null) continue;
+      const ts = t.drawSize || 0;
+      if (r > t.drawX - 2 && l < t.drawX + ts + 2 && dashY + dashH > t.drawY && dashY < t.drawY + ts) covered = true;
+    }
+    if (!covered) box(l, dashY, r - l, dashH);
+  }
+  ctx.restore();
+  ctx.fillStyle = "#4a3826";
+  box(x, y + 4, 7, h - 8);
+  box(x + w - 7, y + 4, 7, h - 8);
+  ctx.fillStyle = "#8a7558";
+  box(x + 2, Math.round(y + h / 2 - 3), 3, 6);
+  box(x + w - 5, Math.round(y + h / 2 - 3), 3, 6);
+  if (slowTimer > 0) {
+    ctx.fillStyle = "rgba(150, 200, 230, 0.2)";
+    box(x, y, w, h);
+  }
+  if (b.twist && b.flipIn < 1.05) {
+    ctx.fillStyle = "rgba(240,193,74," + (0.25 + 0.25 * Math.sin(clock * 18)) + ")";
+    box(x, y, w, h);
+    drawPlain("FLIP", x + w / 2, y + 3, 12, "#fff4e0", "center");
+  } else if (b.twist) {
+    drawPlain(b.dir < 0 ? "< REV" : "REV >", x + 12, y + 3, 11, "#b9dcff", "left");
+  }
+}
+
+function drawToys() {
+  const ordered = toys.slice().sort(function (a, b) { return a.laneFloat - b.laneFloat; });
+  const focus = targetToy();
+  for (let i = 0; i < ordered.length; i++) {
+    const t = ordered[i];
+    const u = world.cell;
+    const x = t.drawX;
+    const y = t.drawY;
+    const hidden = t.mystery && !t.revealed && !t.peek;
+    ctx.fillStyle = "rgba(0,0,0,0.28)";
+    box(x + u * 2, y + t.drawSize - u * 1.2, t.drawSize - u * 4, u);
+    const rows = toyRows(hidden ? "gift" : t.type);
+    drawSprite(rows, x, y, u, hidden ? { hex: "#f4efe4", dark: "#c8bba6" } : t.color);
+    if (!hidden) {
+      const badge = Math.max(12, Math.round(u * 5));
+      ctx.fillStyle = "#1a120c";
+      box(x + t.drawSize - badge - u, y + u, badge, badge);
+      drawPlain(t.color.letter, x + t.drawSize - badge / 2 - u, y + u + 1, Math.max(10, badge - 4), t.color.ink === "#2a1808" ? "#f0c14a" : "#fff4e0", "center");
+    } else {
+      drawPlain("?", x + t.drawSize / 2, y + t.drawSize * 0.34, Math.max(14, u * 5), "#8d6410", "center");
+    }
+    if (focus && focus.id === t.id) {
+      const manual = manualId === t.id;
+      ctx.fillStyle = manual ? "#fff4e0" : "#f0c14a";
+      const len = Math.max(6, t.drawSize * 0.22);
+      const th = Math.max(2, u);
+      box(x - 2, y - 2, len, th);
+      box(x - 2, y - 2, th, len);
+      box(x + t.drawSize - len + 2, y - 2, len, th);
+      box(x + t.drawSize, y - 2, th, len);
+      box(x - 2, y + t.drawSize, len, th);
+      box(x - 2, y + t.drawSize - len + 2, th, len);
+      box(x + t.drawSize - len + 2, y + t.drawSize, len, th);
+      box(x + t.drawSize, y + t.drawSize - len + 2, th, len);
+    }
+  }
+}
+
+function drawHeart(x, y, s, filled) {
+  ctx.fillStyle = filled ? "#e23b3b" : "#4a302c";
+  const rows = ["01100110", "11111111", "11111111", "11111111", "01111110", "00111100", "00011000"];
+  const u = s / 8;
+  for (let r = 0; r < rows.length; r++) {
+    for (let c = 0; c < 8; c++) if (rows[r].charAt(c) === "1") box(x + c * u, y + r * u, u, u);
+  }
+}
+
+function drawCane(x, y, s) {
+  const u = s / 8;
+  const rows = ["00111100", "01100010", "01000000", "01100000", "00110000", "00011000", "00001100", "00011110"];
+  for (let r = 0; r < 8; r++) {
+    for (let c = 0; c < 8; c++) {
+      if (rows[r].charAt(c) !== "1") continue;
+      ctx.fillStyle = ((r + c) % 2 === 0) ? "#e23b3b" : "#fff4e0";
+      box(x + c * u, y + r * u, u, u);
+    }
+  }
+}
+
+function drawIcon(kind, b) {
+  const s = Math.min(b.w, b.h) * 0.46;
+  const x = b.x + (b.w - s) / 2;
+  const y = b.y + (b.h - s) / 2;
+  ctx.fillStyle = "#fff4e0";
+  if (kind === "pause") {
+    box(x + s * 0.12, y, s * 0.22, s);
+    box(x + s * 0.62, y, s * 0.22, s);
+    return;
+  }
+  const rows = ["00110000", "00111000", "11111100", "11111110", "11111110", "11111100", "00111000", "00110000"];
+  const u = s / 8;
+  for (let r = 0; r < 8; r++) {
+    for (let c = 0; c < 8; c++) if (rows[r].charAt(c) === "1") box(x + c * u, y + r * u, u, u);
+  }
+  if (kind === "mute") {
+    ctx.fillStyle = "#e23b3b";
+    box(x + s * 0.72, y + s * 0.15, u * 1.2, u);
+    box(x + s * 0.78, y + s * 0.28, u * 1.2, u);
+    box(x + s * 0.86, y + s * 0.42, u * 1.2, u);
+    box(x + s * 0.78, y + s * 0.56, u * 1.2, u);
+    box(x + s * 0.72, y + s * 0.7, u * 1.2, u);
+    box(x + s * 0.95, y + s * 0.15, u * 1.2, u);
+    box(x + s * 0.88, y + s * 0.28, u * 1.2, u);
+    box(x + s * 0.8, y + s * 0.42, u * 1.2, u);
+    box(x + s * 0.88, y + s * 0.56, u * 1.2, u);
+    box(x + s * 0.95, y + s * 0.7, u * 1.2, u);
+  } else {
+    ctx.fillStyle = "#fff4e0";
+    box(x + s * 0.82, y + s * 0.28, u, u * 1.3);
+    box(x + s * 0.98, y + s * 0.12, u, u * 1.6);
+    box(x + s * 0.82, y + s * 0.58, u, u * 1.3);
+    box(x + s * 0.98, y + s * 0.55, u, u * 2.2);
+  }
+}
+
+function drawPlaque(b, hot) {
+  const x = b.x;
+  const y = b.y;
+  const w = b.w;
+  const h = b.h;
+  ctx.fillStyle = "rgba(0,0,0,0.35)";
+  box(x + 2, y + 3, w, h);
+  ctx.fillStyle = b.disabled ? "#3a2a22" : hot ? "#a85b32" : "#6e3e24";
+  box(x, y, w, h);
+  ctx.fillStyle = b.disabled ? "#6a5848" : "#f0d7a4";
+  box(x, y, w, 2);
+  box(x, y, 2, h);
+  ctx.fillStyle = "#2a160e";
+  box(x, y + h - 2, w, 2);
+  box(x + w - 2, y, 2, h);
+  if (b.id === focusId) {
+    ctx.fillStyle = "#f0c14a";
+    box(x - 3, y - 3, w + 6, 2);
+    box(x - 3, y + h + 1, w + 6, 2);
+    box(x - 3, y - 3, 2, h + 6);
+    box(x + w + 1, y - 3, 2, h + 6);
+  }
+}
+
+function drawButtonLabel(b) {
+  let size = b.h < 46 ? 13 : 15;
+  while (size > 10 && measure(b.label, size) > b.w - 14) size -= 1;
+  const color = b.disabled ? "#b7a28e" : "#fff4e0";
+  drawPlain(b.label, b.x + b.w / 2, b.y + (b.h - size) / 2 - 1, size, color, "center");
+}
+
+function drawButtons() {
+  for (let i = 0; i < ui.buttons.length; i++) {
+    const b = ui.buttons[i];
+    const hot = b.id === hoverId || b.id === pressedId;
+    drawPlaque(b, hot);
+    if (b.icon) drawIcon(b.icon, b);
+    else if (b.label) drawButtonLabel(b);
+  }
+}
+
+function drawHUD() {
+  const y = world.hudTop;
+  const h = world.hudH;
+  ctx.fillStyle = "rgba(12,6,4,0.72)";
+  box(0, 0, cssW, y + h);
+  const hs = Math.min(22, h - 18);
+  const heartY = y + (h - hs) / 2;
+  for (let i = 0; i < 3; i++) drawHeart(safe.left + 8 + i * (hs + 5), heartY, hs, i < hearts);
+  const bs = Math.max(44, Math.min(48, h - 8));
+  const muteX = cssW - safe.right - 8 - bs;
+  const pauseX = muteX - 6 - bs;
+  const by = y + (h - bs) / 2;
+  addButton({ id: "pause", label: "", x: pauseX, y: by, w: bs, h: bs, icon: "pause", hud: true });
+  addButton({ id: "mute", label: "", x: muteX, y: by, w: bs, h: bs, icon: save.muted ? "mute" : "speaker", hud: true });
+  const left = safe.left + 8 + 3 * (hs + 5) + 6;
+  const right = pauseX - 8;
+  if (right - left > 64) {
+    const cx = (left + right) / 2;
+    const wide = right - left > 150;
+    drawPlain(wide ? "NIGHT " + night : "N" + night, cx, y + 6, wide ? 13 : 12, "#f0c14a", "center");
+    drawPlain(clockText(), cx, y + (wide ? 24 : 22), wide ? 20 : 16, "#fff4e0", "center");
+  }
+
+  const fy = world.footY;
+  const fh = world.footH;
+  ctx.fillStyle = "rgba(12,6,4,0.78)";
+  box(0, fy, cssW, fh + safe.bottom + 2);
+  const cane = String(save.totalCanes) + (streak > 1 ? " x" + streak : "");
+  const cin = safeBase.mobile ? 8 : 0; // v1.1.6 rounded-corner inset for footer
+  drawCane(safe.left + cin + 8, fy + (fh - 18) / 2, 18);
+  drawPlain(cane, safe.left + cin + 30, fy + (fh - 16) / 2, 15, "#fff4e0", "left");
+  const used = 30 + measure(cane, 15);
+  const gap = 6;
+  const bx = safe.left + cin + 8 + used + 8;
+  const avail = cssW - safe.right - cin - 8 - bx;
+  const bw = (avail - gap) / 2;
+  const bh = Math.min(44, fh - 12);
+  const bty = fy + (fh - bh) / 2;
+  if (bw >= 64) {
+    const narrow = bw < 120;
+    addButton({
+      id: "slow",
+      label: slowLabel(narrow),
+      x: bx,
+      y: bty,
+      w: bw,
+      h: bh,
+      disabled: usedSlow,
+    });
+    addButton({
+      id: "double",
+      label: doubleLabel(narrow),
+      x: bx + bw + gap,
+      y: bty,
+      w: bw,
+      h: bh,
+      disabled: usedDouble,
+    });
+  }
+}
+
+function drawParticles() {
+  for (let i = 0; i < particles.length; i++) {
+    const p = particles[i];
+    ctx.globalAlpha = Math.max(0, Math.min(1, p.life * 2));
+    ctx.fillStyle = p.color;
+    box(p.x, p.y, p.s, p.s);
+    ctx.globalAlpha = 1;
+  }
+  for (let i = 0; i < popups.length; i++) {
+    const p = popups[i];
+    ctx.globalAlpha = Math.max(0, Math.min(1, p.life * 1.4));
+    drawOutlined(p.text, p.x, p.y, 14, p.color, "center");
+    ctx.globalAlpha = 1;
+  }
+}
+
+function drawPlayfield(withHud) {
+  drawBackdrop();
+  if (hasUnlock("garland")) {
+    const y = world.win ? world.win.y - 4 : world.hudTop + world.hudH + 2;
+    const n = Math.max(5, Math.floor(cssW / 36));
+    for (let i = 0; i < n; i++) {
+      ctx.fillStyle = i % 2 ? "#f0c14a" : "#fff4e0";
+      box(12 + i * ((cssW - 24) / n), y, 5, 5);
+    }
+  }
+  if (world.win) {
+    drawWindow(world.win, false);
+    drawLights(world.win.x + 16, world.win.y + 12, Math.max(40, world.win.w * 0.62));
+    if (hasUnlock("lights")) drawLights(world.win.x + 16, world.win.y + world.win.h - 18, world.win.w - 32);
+  }
+  drawWallSign();
+  drawFloorScene();
+  const sx = !reduceMotion && shake > 0.05 ? (Math.random() * 2 - 1) * 5 * shake : 0;
+  const sy = !reduceMotion && shake > 0.05 ? (Math.random() * 2 - 1) * 3 * shake : 0;
+  ctx.save();
+  ctx.translate(snap(sx), snap(sy));
+  // v1.1.5 z-order: belts (+dashes) first, then items on belts, then bags.
+  poseToys();
+  for (let i = 0; i < belts.length; i++) drawBelt(belts[i]);
+  drawToys();
+  for (let i = 0; i < belts.length; i++) drawBag(belts[i]);
+  drawParticles();
+  ctx.restore();
+  if (withHud) drawHUD();
+}
+
+// Decorative frame stroked in-canvas, fully inside the letterbox gutters (never CSS chrome).
+function drawContentFrame() {
+  return; // v1.1.6: frame removed
+  ctx.fillStyle = "#c8902e";
+  box(0, 0, cssW, 2); box(0, cssH - 2, cssW, 2); box(0, 0, 2, cssH); box(cssW - 2, 0, 2, cssH);
+}
+
+function drawWallSign() {
+  if (screen !== "play" || intro > 0 || !world.win || !belts.length) return;
+  const top = world.win.y + world.win.h + 8;
+  const gap = belts[0].y - top;
+  if (gap < 30) return;
+  const w = Math.min(230, cssW - 48);
+  const h = Math.min(32, gap - 8);
+  const x = (cssW - w) / 2;
+  ctx.fillStyle = "#5c3a22";
+  box(x, top, w, h);
+  ctx.fillStyle = "#f0d7a4";
+  box(x, top, w, 2);
+  box(x, top + h - 2, w, 2);
+  drawPlain("SORT BY COLOR", x + w / 2, top + (h - 14) / 2, 13, "#fff4e0", "center");
+}
+
+function drawIntro() {
+  const y = world.win ? world.win.y + world.win.h + 6 : world.hudTop + world.hudH + 8;
+  const text = "NIGHT " + night;
+  const sub = "MATCH THE BAGS";
+  const tw = Math.max(measure(text, 22), measure(sub, 13)) + 28;
+  const x = (cssW - tw) / 2;
+  ctx.fillStyle = "rgba(16,8,4,0.78)";
+  box(x, y, tw, 48);
+  drawOutlined(text, cssW / 2, y + 4, 22, "#f0c14a", "center");
+  drawPlain(sub, cssW / 2, y + 28, 13, "#fff4e0", "center");
+}
+
+function placeButtons(items, top, bottom) {
+  const n = items.length;
+  const cols = cssH < 500 ? 2 : 1;
+  const rows = Math.ceil(n / cols);
+  let btnH = cssH < 560 ? 44 : 48;
+  let gap = 8;
+  let block = rows * btnH + (rows - 1) * gap;
+  const avail = Math.max(40, bottom - top);
+  if (block > avail) {
+    gap = 6;
+    btnH = Math.floor((avail - (rows - 1) * gap) / rows);
+    btnH = Math.max(40, btnH);
+    block = rows * btnH + (rows - 1) * gap;
+  }
+  let y = bottom - block;
+  if (y < top) y = top;
+  const gapX = 8;
+  const bw = cols === 1
+    ? Math.min(340, cssW - safe.left - safe.right - 32)
+    : Math.min(220, (cssW - safe.left - safe.right - 32 - gapX) / 2);
+  const totalW = cols * bw + (cols - 1) * gapX;
+  const x0 = (cssW - totalW) / 2;
+  for (let i = 0; i < n; i++) {
+    const c = i % cols;
+    const r = Math.floor(i / cols);
+    addButton({
+      id: items[i].id,
+      label: items[i].label,
+      x: x0 + c * (bw + gapX),
+      y: y + r * (btnH + gap),
+      w: bw,
+      h: btnH,
+      disabled: !!items[i].disabled,
+    });
+  }
+  return { top: y, bottom: y + block };
+}
+
+function drawTitle() {
+  drawBackdrop();
+  const bottomSafe = cssH - safe.bottom - 14;
+  const items = [
+    { id: "play", label: "PLAY" },
+    { id: "howto", label: "HOW TO PLAY" },
+    { id: "unlocks", label: save.unlockHint ? "UNLOCKS *" : "UNLOCKS" },
+    { id: "mute", label: save.muted ? "SOUND OFF" : "SOUND ON" },
+  ];
+  const cols = cssH < 500 ? 2 : 1;
+  const rows = Math.ceil(items.length / cols);
+  const btnH = cssH < 560 ? 44 : 48;
+  const blockGuess = rows * btnH + (rows - 1) * 8 + 22;
+  let y = safe.top + 10;
+  const artBottom = bottomSafe - blockGuess - 8;
+  const artSpace = artBottom - y;
+  const titleSize = artSpace > 300 ? (cssW < 420 ? 28 : 36) : artSpace > 190 ? 24 : 18;
+  const titleBlock = titleSize * 2 + 6 + 20;
+  const elfU = artSpace > 280 ? 3 : 2;
+  const elfH = 16 * elfU;
+  let winH = 0;
+  if (artSpace - titleBlock - elfH > 70) winH = Math.min(120, artSpace - titleBlock - elfH - 8);
+  if (winH >= 56) {
+    drawWindow({ x: safe.left + 16, y: y, w: cssW - safe.left - safe.right - 32, h: winH }, true);
+    drawLights(safe.left + 28, y + winH - 6, cssW - safe.left - safe.right - 56);
+    y += winH + 6;
+  }
+  if (artSpace > titleBlock + elfH * 0.8) {
+    drawElf((cssW - 12 * elfU) / 2, y, elfU, "happy");
+    y += elfH + 4;
+  }
+  drawOutlined("ELF WORKSHOP", cssW / 2, y, titleSize, "#f0c14a", "center");
+  y += titleSize + 2;
+  drawOutlined("RUSH", cssW / 2, y, titleSize, "#fff4e0", "center");
+  y += titleSize + 6;
+  drawPlain("Made by RetroGamingDad", cssW / 2, y, 13, "#f0d7b0", "center");
+  y += 20;
+  const placed = placeButtons(items, y + 6, bottomSafe - 24);
+  if (placed.bottom + 16 <= bottomSafe) {
+    const best = "BEST NIGHT " + save.bestNight + "   " + save.bestScore;
+    drawPlain(best, cssW / 2, Math.max(placed.bottom + 6, bottomSafe - 20), 12, "#f0d7b0", "center");
+  }
+}
+
+function drawHelp() {
+  drawBackdrop();
+  drawOutlined("HOW TO PLAY", cssW / 2, safe.top + 12, cssH < 560 ? 20 : 26, "#f0c14a", "center");
+  const btn = placeButtons([{ id: "back", label: "BACK" }], 0, cssH - safe.bottom - 14);
+  const top = safe.top + (cssH < 560 ? 44 : 52);
+  const panelBottom = btn.top - 10;
+  ctx.fillStyle = "rgba(12,6,4,0.78)";
+  box(12, top, cssW - 24, Math.max(40, panelBottom - top));
+  let size = cssW < 380 ? 13 : 15;
+  let lines = [];
+  const maxW = cssW - 48;
+  const fit = function (s) {
+    const out = [];
+    for (let i = 0; i < HELP_LINES.length; i++) out.push.apply(out, wrapLines(HELP_LINES[i], maxW, s));
+    return out;
+  };
+  lines = fit(size);
+  while (size > 11 && lines.length * (size + 6) > panelBottom - top - 16) {
+    size -= 1;
+    lines = fit(size);
+  }
+  let y = top + 10;
+  const step = size + 6;
+  for (let i = 0; i < lines.length; i++) {
+    if (y + size > panelBottom - 6) break;
+    drawPlain(lines[i], 24, y, size, "#fff4e0", "left");
+    y += step;
+  }
+}
+
+function drawUnlocks() {
+  drawBackdrop();
+  drawOutlined("UNLOCKS", cssW / 2, safe.top + 12, cssH < 560 ? 20 : 26, "#f0c14a", "center");
+  const btn = placeButtons([{ id: "back", label: "BACK" }], 0, cssH - safe.bottom - 14);
+  const top = safe.top + (cssH < 560 ? 42 : 50);
+  const panelBottom = btn.top - 10;
+  ctx.fillStyle = "rgba(12,6,4,0.78)";
+  box(12, top, cssW - 24, Math.max(40, panelBottom - top));
+  const rows = [{ head: true, text: "GIFT SETS" }];
+  for (let i = 0; i < TOY_SETS.length; i++) {
+    const set = TOY_SETS[i];
+    const open = save.bestNight >= set.need || set.need === 0;
+    rows.push({ text: (open ? "OPEN  " : "LOCKED  ") + set.name, sub: set.blurb, open: open });
+  }
+  rows.push({ head: true, text: "WORKSHOP" });
+  for (let i = 0; i < DECOR.length; i++) {
+    const d = DECOR[i];
+    const open = hasUnlock(d.id);
+    rows.push({ text: (open ? "OPEN  " : "LOCKED  ") + d.name, sub: d.blurb, open: open });
+  }
+  const room = panelBottom - top - 12;
+  let rowH = Math.min(36, Math.max(20, room / rows.length));
+  const showSub = rowH >= 32;
+  if (!showSub) rowH = Math.min(24, Math.max(18, room / rows.length));
+  let y = top + 8;
+  for (let i = 0; i < rows.length; i++) {
+    if (y + 12 > panelBottom) break;
+    const row = rows[i];
+    if (row.head) {
+      drawPlain(row.text, 24, y, 12, "#f0c14a", "left");
+      y += showSub ? rowH * 0.7 : rowH * 0.85;
+      continue;
+    }
+    drawPlain(row.text, 24, y, showSub ? 13 : 12, row.open ? "#fff4e0" : "#c8b49a", "left");
+    if (showSub) drawPlain(row.sub, 24, y + 15, 11, "#d8c4a4", "left");
+    y += rowH;
+  }
+}
+
+function summaryRows() {
+  const s = summary || { night: night, sorted: sorted, missed: missed, canes: canesNight, bonus: 0, healed: false, score: score };
+  const rows = [
+    { text: "SORTED " + s.sorted + "    MISSED " + s.missed, size: 15, color: "#fff4e0" },
+    { text: "CANDY CANES +" + s.canes, size: 15, color: "#f0c14a" },
+    { text: "CLEAR BONUS +" + s.bonus, size: 13, color: "#f0d7b0" },
+    { text: "SCORE " + s.score, size: 16, color: "#fff4e0" },
+    { text: "BEST NIGHT " + save.bestNight, size: 13, color: "#f0d7b0" },
+  ];
+  if (s.healed) rows.push({ text: "A heart is mended.", size: 13, color: "#f0d7b0" });
+  return rows;
+}
+
+function drawCard(opts) {
+  ctx.fillStyle = "rgba(8,4,2,0.62)";
+  box(0, 0, cssW, cssH);
+  const buttons = opts.buttons;
+  const n = buttons.length;
+  let btnH = cssH < 540 ? 44 : 48;
+  const gap = 8;
+  let titleSize = cssH < 540 ? 20 : 26;
+  let rowH = 22;
+  let rows = opts.rows || [];
+  let block = n * btnH + Math.max(0, n - 1) * gap;
+  let ch = 20 + titleSize + 12 + rows.length * rowH + 10 + block + 16;
+  const maxH = cssH - safe.top - safe.bottom - 16;
+  if (ch > maxH) {
+    rowH = 18;
+    titleSize = 18;
+    btnH = 42;
+    block = n * btnH + Math.max(0, n - 1) * gap;
+    ch = 16 + titleSize + 8 + rows.length * rowH + 8 + block + 12;
+  }
+  const cw = Math.min(440, cssW - 20);
+  const bw = Math.min(320, cw - 28);
+  let y = Math.max(safe.top + 8, (cssH - ch) / 2);
+  if (y + ch > cssH - safe.bottom - 8) y = Math.max(safe.top + 8, cssH - safe.bottom - 8 - ch);
+  const x = (cssW - cw) / 2;
+  ctx.fillStyle = "#3a2418";
+  box(x, y, cw, Math.max(80, Math.min(ch, cssH - safe.bottom - 8 - y)));
+  ctx.fillStyle = "#f0d7a4";
+  box(x, y, cw, 3);
+  let ty = y + 14;
+  drawOutlined(opts.title, x + cw / 2, ty, titleSize, "#f0c14a", "center");
+  ty += titleSize + 10;
+  for (let i = 0; i < rows.length; i++) {
+    if (ty + rowH > y + ch - block - 8) break;
+    drawPlain(rows[i].text, x + cw / 2, ty, rows[i].size || 15, rows[i].color || "#fff4e0", "center");
+    ty += rowH;
+  }
+  const bx = x + (cw - bw) / 2;
+  const by = y + Math.min(ch, cssH - safe.bottom - 8 - y) - 12 - block;
+  const buttonY = Math.max(ty + 6, by);
+  for (let i = 0; i < n; i++) {
+    addButton({
+      id: buttons[i].id,
+      label: buttons[i].label,
+      x: bx,
+      y: buttonY + i * (btnH + gap),
+      w: bw,
+      h: btnH,
+      disabled: !!buttons[i].disabled,
+    });
+  }
+}
+
+function drawModal() {
+  const reward = modal.type === "reward";
+  const title = reward
+    ? (modal.placement === "slow-belts" ? "SLOW BELTS" : "DOUBLE CANES")
+    : "BETWEEN NIGHTS";
+  const body = reward
+    ? "Hook stand-in. Swap in a rewarded ad."
+    : "Hook stand-in. Swap in an interstitial.";
+  ctx.fillStyle = "rgba(8,4,2,0.72)";
+  box(0, 0, cssW, cssH);
+  const cw = Math.min(420, cssW - 24);
+  const ch = Math.min(210, cssH - safe.top - safe.bottom - 24);
+  const x = (cssW - cw) / 2;
+  const y = Math.max(safe.top + 12, (cssH - ch) / 2);
+  ctx.fillStyle = "#3a2418";
+  box(x, y, cw, ch);
+  ctx.fillStyle = "#f0d7a4";
+  box(x, y, cw, 3);
+  drawOutlined(title, x + cw / 2, y + 16, cssH < 520 ? 18 : 22, "#f0c14a", "center");
+  const lines = wrapLines(body, cw - 36, 13);
+  let ty = y + 52;
+  for (let i = 0; i < lines.length; i++) {
+    drawPlain(lines[i], x + cw / 2, ty, 13, "#fff4e0", "center");
+    ty += 18;
+  }
+  const barX = x + 24;
+  const barW = cw - 48;
+  const barY = y + ch - 78;
+  ctx.fillStyle = "#1a100c";
+  box(barX, barY, barW, 10);
+  ctx.fillStyle = "#f0c14a";
+  box(barX, barY, Math.max(0, barW * Math.min(1, modal.t / modal.dur)), 10);
+  addButton({
+    id: "skip-ad",
+    label: reward ? "NO THANKS" : "CONTINUE",
+    x: x + (cw - Math.min(220, cw - 40)) / 2,
+    y: y + ch - 56,
+    w: Math.min(220, cw - 40),
+    h: 42,
+  });
+}
+
+function drawAdCover() {
+  ctx.fillStyle = "rgba(8,4,2,0.72)";
+  box(0, 0, cssW, cssH);
+  drawOutlined(adCover || "ONE MOMENT", cssW / 2, cssH / 2 - 20, 22, "#f0c14a", "center");
+  drawPlain("Advertisement", cssW / 2, cssH / 2 + 12, 14, "#fff4e0", "center");
+}
+
+function drawToasts() {
+  if (!toasts.length) return;
+  let y = (world.hudH ? world.hudTop + world.hudH : safe.top) + 8;
+  for (let i = 0; i < toasts.length; i++) {
+    const t = toasts[i];
+    ctx.globalAlpha = Math.max(0, Math.min(1, t.t));
+    const tw = measure(t.msg, 14) + 20;
+    const x = (cssW - tw) / 2;
+    ctx.fillStyle = "#1a120c";
+    box(x, y, tw, 24);
+    drawPlain(t.msg, cssW / 2, y + 5, 14, "#fff4e0", "center");
+    ctx.globalAlpha = 1;
+    y += 28;
+  }
+}
+
+function render() {
+  readSafe();
+  ui.buttons = [];
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.fillStyle = "#000";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.setTransform(dpr, 0, 0, dpr, insetL * dpr, insetT * dpr);
+  ctx.imageSmoothingEnabled = false;
+  ctx.textBaseline = "top";
+  if (screen === "title") drawTitle();
+  else if (screen === "help") drawHelp();
+  else if (screen === "unlocks") drawUnlocks();
+  else {
+    drawPlayfield(screen === "play");
+    if (screen === "pause") {
+      drawCard({
+        title: "PAUSED",
+        rows: [{ text: "The belts are holding.", size: 14, color: "#f0d7b0" }],
+        buttons: [
+          { id: "resume", label: "RESUME" },
+          { id: "howto", label: "HOW TO PLAY" },
+          { id: "mute", label: save.muted ? "SOUND OFF" : "SOUND ON" },
+          { id: "quit", label: "QUIT" },
+        ],
+      });
+    } else if (screen === "summary" && summary) {
+      drawCard({
+        title: "NIGHT " + summary.night + " PACKED",
+        rows: summaryRows(),
+        buttons: [
+          { id: "next", label: "NEXT NIGHT" },
+          { id: "menu", label: "MENU" },
+        ],
+      });
+    } else if (screen === "over") {
+      drawCard({
+        title: "LAMPS OUT",
+        rows: [
+          { text: "You reached night " + night, size: 16, color: "#fff4e0" },
+          { text: "SCORE " + score, size: 16, color: "#f0c14a" },
+          { text: "BEST NIGHT " + save.bestNight + "   " + save.bestScore, size: 13, color: "#f0d7b0" },
+          { text: "CANDY CANES " + save.totalCanes, size: 14, color: "#fff4e0" },
+        ],
+        buttons: [
+          { id: "again", label: "TRY AGAIN" },
+          { id: "menu", label: "MENU" },
+        ],
+      });
+    }
+  }
+  if (modal) drawModal();
+  else if (adCover) drawAdCover();
+  if (screen === "play" && intro > 0 && !modal && !adCover) drawIntro();
+  drawToasts();
+  drawButtons();
+}
+
+function frame(now) {
+  requestAnimationFrame(frame);
+  if (Math.abs((window.devicePixelRatio || 1) - dpr) > 0.01) resize();
+  if (!lastTs) lastTs = now;
+  let dt = (now - lastTs) / 1000;
+  lastTs = now;
+  if (dt < 0) dt = 0;
+  if (dt > 0.1) dt = 0.1;
+  acc += dt;
+  let guard = 0;
+  while (acc >= STEP && guard++ < 5) {
+    update(STEP);
+    acc -= STEP;
+  }
+  if (guard >= 5) acc = 0;
+  pollGamepad();
+  pumpMusic();
+  render();
+}
+
+window.addEventListener("keydown", function (e) {
+  const keys = {
+    Space: 1, ArrowUp: 1, ArrowDown: 1, ArrowLeft: 1, ArrowRight: 1,
+    KeyW: 1, KeyA: 1, KeyS: 1, KeyD: 1, KeyP: 1, KeyM: 1, Enter: 1, Escape: 1,
+  };
+  if (!keys[e.code]) return;
+  e.preventDefault();
+  onKey(e.code, true, e.repeat);
+});
+window.addEventListener("keyup", function (e) { /* held keys are edge-triggered */ });
+canvas.addEventListener("pointerdown", onPointerDown);
+canvas.addEventListener("pointermove", onPointerMove);
+canvas.addEventListener("pointerup", onPointerUp);
+canvas.addEventListener("pointercancel", function () { pointer = null; pressedId = ""; });
+canvas.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+window.addEventListener("resize", resize);
+window.addEventListener("orientationchange", function () { setTimeout(resize, 150); });
+if (window.visualViewport) {
+  window.visualViewport.addEventListener("resize", resize);
+  window.visualViewport.addEventListener("scroll", resize);
+}
+document.addEventListener("visibilitychange", function () {
+  if (!document.hidden && audio.ctx && audio.ctx.state === "suspended") audio.ctx.resume();
+});
+
+function publicState() {
+  return {
+    screen: screen,
+    night: night,
+    hearts: hearts,
+    score: score,
+    sorted: sorted,
+    missed: missed,
+    streak: streak,
+    timeLeft: timeLeft,
+    intro: intro,
+    canes: save.totalCanes,
+    canesNight: canesNight,
+    bestNight: save.bestNight,
+    bestScore: save.bestScore,
+    muted: save.muted,
+    slowTimer: slowTimer,
+    doubleCanes: doubleCanes,
+    unlocks: save.known,
+    belts: belts.map(function (b) { return { color: b.color.id, dir: b.dir, twist: !!b.twist, y: b.y }; }),
+    toys: toys.map(function (t) {
+      return { id: t.id, lane: t.lane, color: t.color.id, type: t.type, mystery: !!t.mystery, revealed: !!t.revealed, x: t.x };
+    }),
+    buttons: ui.buttons.map(function (b) { return { id: b.id, x: b.x, y: b.y, w: b.w, h: b.h, label: b.label || "" }; }),
+    dpr: dpr,
+    w: cssW,
+    h: cssH,
+  };
+}
+
+window.__ewr = {
+  unlock: unlockAudio,
+  key: function (code, down, repeat) { onKey(code, !!down, !!repeat); },
+  state: publicState,
+  scrub: function (sec) {
+    const steps = Math.max(0, Math.round(sec * 60));
+    for (let i = 0; i < steps; i++) update(STEP);
+  },
+  ready: true,
+};
+
+refreshUnlocks();
+resize();
+canvas.focus();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

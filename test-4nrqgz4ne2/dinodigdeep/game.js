@@ -2,12 +2,17 @@
 /* Dino Dig Deep - base: canvas, bitmap font, text, particles, UI widgets (shared Retro Gaming Dad pixel kit) */
 const cv=document.getElementById('c'),cx=cv.getContext('2d');
 let H=384,CSS=1,CW=216;
+/* safe-area insets (notch / home bar) in logical px: viewport-fit=cover lets the canvas run under them, so floating buttons keep clear of them */
+const SAFE={t:0,r:0,b:0,l:0,el:null};
+function readSafe(){if(!SAFE.el){const e=document.createElement('div');e.style.cssText='position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)';document.body.appendChild(e);SAFE.el=e}
+ const cs=getComputedStyle(SAFE.el);SAFE.t=parseFloat(cs.paddingTop)||0;SAFE.r=parseFloat(cs.paddingRight)||0;SAFE.b=parseFloat(cs.paddingBottom)||0;SAFE.l=parseFloat(cs.paddingLeft)||0}
+const safeB=()=>Math.max(0,SAFE.b/(CSS||1)),safeR=()=>Math.max(0,SAFE.r/(CSS||1));
 function resize(){const vw=innerWidth,vh=innerHeight,asp=vh/vw,full=384/216;
  H=asp>=full?clamp(Math.round(W*asp),384,470):384;
  const cw=Math.min(vw,vh*W/H),ch=cw*H/W;CSS=cw/W;CW=cw;
  cv.width=W;cv.height=H;cv.style.width=cw+'px';cv.style.height=ch+'px';cv.style.left=((vw-cw)/2)+'px';cv.style.top=((vh-ch)/2)+'px';
  const wide=vw-cw>260;document.body.classList.toggle('wide',wide);
- cx.imageSmoothingEnabled=false;if(typeof G!=='undefined'&&G.world)G.world.viewH=H}
+ readSafe();cx.imageSmoothingEnabled=false;if(typeof G!=='undefined'&&G.world)G.world.viewH=H}
 
 /* ---------- bitmap font 5x7 ---------- */
 const FONT_SRC=`
@@ -73,9 +78,34 @@ function textImg(s,col,sc){const k=s+'|'+col+'|'+sc;let c=tcache.get(k);if(c)ret
  for(let i=0;i<s.length;i++){const gl=GL[s[i]];if(!gl)continue;for(let j=0;j<35;j++)if(gl[j]==='#')g.fillRect((i*6+j%5)*sc,((j/5)|0)*sc,sc,sc)}
  if(tcache.size>900)tcache.clear();tcache.set(k,c);return c}
 function tw(s,sc){return(String(s).length*6-1)*(sc||1)}
+const TR={on:false,list:[],boxes:[]};
 function T(s,x,y,sc,col,al,sh){s=String(s).toUpperCase();sc=sc||1;col=col||'#fff';const w=tw(s,sc);let px=al==='c'?x-w/2:al==='r'?x-w:x;px=Math.round(px);y=Math.round(y);
  if(sh!==null&&sh!==false){const o=sh&&typeof sh==='object'?sh:null;const so=sc>=4?2:1;cx.drawImage(textImg(s,(o&&o.c)||'#10163a',sc),px+so,y+so)}
- cx.drawImage(textImg(s,col,sc),px,y)}
+ cx.drawImage(textImg(s,col,sc),px,y);
+ // text registry for the layout audit (tools/layout-audit.mjs); positions are in the current 216-wide logical space
+ if(TR.on){const m=cx.getTransform();const ww=w+(sh!==null&&sh!==false?1:0),hh=7*sc+(sh!==null&&sh!==false?1:0);
+  const xs=[px,px+ww].map(X=>m.a*X+m.c*y+m.e),xe=[px,px+ww].map(X=>m.a*X+m.c*(y+hh)+m.e);
+  const ys=[y,y+hh].map(Y=>m.b*px+m.d*Y+m.f),ye=[y,y+hh].map(Y=>m.b*(px+ww)+m.d*Y+m.f);
+  const x0=Math.min(...xs,...xe),x1=Math.max(...xs,...xe),y0=Math.min(...ys,...ye),y1=Math.max(...ys,...ye);
+  TR.list.push({s,x:x0,y:y0,w:x1-x0,h:y1-y0,sc})}}
+function TB(kind,x,y,w,h,id){if(TR.on){const m=cx.getTransform();TR.boxes.push({kind,id:id||'',x:m.a*x+m.c*y+m.e,y:m.b*x+m.d*y+m.f,w:w*Math.abs(m.a),h:h*Math.abs(m.d)})}}
+/* shared fit-text helper: draws s centred/left/right inside maxW with `pad` px padding on each side.
+   Integer bitmap scales only, so it first tries the requested scale, then smaller scales, then wraps onto up to maxLines lines.
+   Returns the number of lines drawn (line pitch 8*sc+1). */
+function fitWrap(s,maxW,sc){if(String(s).includes('\n'))return String(s).toUpperCase().split('\n').flatMap(p=>fitWrap(p,maxW,sc));const words=String(s).toUpperCase().split(/\s+/).filter(Boolean).flatMap(w=>/.-./.test(w)?w.split(/(?<=-)/):[w]);const out=[];let cur='';
+ for(const wd of words){const t=cur?(cur.endsWith('-')?cur+wd:cur+' '+wd):wd;if(cur&&tw(t,sc)>maxW){out.push(cur);cur=wd}else cur=t}if(cur)out.push(cur);return out.length?out:['']}
+function fitLayout(s,maxW,o){o=o||{};const pad=o.pad==null?6:o.pad,avail=maxW-2*pad;const maxSc=o.sc||1,minSc=o.minSc||1,maxLines=o.maxLines||1;
+ if(!String(s).includes('\n'))for(let sc=maxSc;sc>=minSc;sc--){if(tw(String(s).toUpperCase(),sc)<=avail)return{lines:[String(s).toUpperCase()],sc}}
+ for(let sc=maxSc;sc>=minSc;sc--){const L=fitWrap(s,avail,sc);if(L.length<=maxLines&&L.every(l=>tw(l,sc)<=avail))return{lines:L,sc}}
+ let L=fitWrap(s,avail,minSc);
+ // too many lines for the allowed count: keep the text on maxLines lines and condense horizontally instead of overflowing
+ if(L.length>maxLines){if(maxLines===1&&!String(s).includes('\n'))L=[String(s).toUpperCase()];else L=L.slice(0,maxLines-1).concat([L.slice(maxLines-1).join(' ')])}
+ // a single word wider than the box: condense it horizontally (pixel-crisp enough at >=0.6) instead of overflowing
+ return{lines:L,sc:minSc,squash:L.map(l=>{const w=tw(l,minSc);return w>avail?Math.max(.5,avail/w):1})}}
+function fitText(s,x,y,maxW,o){o=o||{};const L=fitLayout(s,maxW,o);const pitch=o.pitch||(8*L.sc+1);
+ L.lines.forEach((ln,i)=>{const q=L.squash?L.squash[i]:1;if(q<1){cx.save();cx.translate(Math.round(x),0);cx.scale(q,1);cx.translate(-Math.round(x),0)}
+  T(ln,x,y+i*pitch,L.sc,o.col||'#fff',o.al||'c',o.sh===undefined?null:o.sh);if(q<1)cx.restore()});return L.lines.length}
+function fitHeight(s,maxW,o){const L=fitLayout(s,maxW,o);return L.lines.length*(o&&o.pitch||(8*L.sc+1))}
 const R=(x,y,w,h,c)=>{cx.fillStyle=c;cx.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))};
 const OUT='#2b1b2f';
 function mix(a,b,t){const pa=parseInt(a.slice(1),16),pb=parseInt(b.slice(1),16);const r=(pa>>16&255)*(1-t)+(pb>>16&255)*t,g=(pa>>8&255)*(1-t)+(pb>>8&255)*t,bl=(pa&255)*(1-t)+(pb&255)*t;return'#'+((1<<24)+(Math.round(r)<<16)+(Math.round(g)<<8)+Math.round(bl)).toString(16).slice(1)}
@@ -91,14 +121,34 @@ function drawParticles(camY){for(const p of PT){const sy=p.y-camY,a=clamp(p.life
   if(p.txt){T(p.txt,Math.round(p.x),Math.round(sy),1,p.col,'c')}else if(p.sq){const s=p.sz*(.4+.6*p.life/p.max);R(p.x-s/2,sy-s/2,s,s,p.col)}else R(p.x,sy,p.sz,p.sz,p.col);cx.globalAlpha=1}}
 const UI={hits:[],press:null,scroll:{},lastDown:null};
 const C={yellow:['#ffcf3a','#c9921f','#fff0a0'],green:['#4fd05a','#2b8f3a','#a8f5a0'],blue:['#4a8fe8','#2b5cb0','#a8d0ff'],red:['#ee5a4a','#a8352b','#ffb0a0'],orange:['#ff9a3a','#c9601f','#ffd0a0'],grey:['#7a86a8','#4a5478','#b8c2de'],pink:['#ee6ac0','#a83a8a','#ffb8ee'],dark:['#2a3560','#18204a','#4a5a90']};
-function panel(x,y,w,h,col){col=col||'#1a2552';R(x-1,y-1,w+2,h+2,OUT);R(x,y,w,h,col);R(x,y,w,1,mix(col,'#ffffff',.25));R(x,y+h-1,w,1,mix(col,'#000000',.3))}
+function panel(x,y,w,h,col){col=col||'#1a2552';TB('panel',x,y,w,h);R(x-1,y-1,w+2,h+2,OUT);R(x,y,w,h,col);R(x,y,w,1,mix(col,'#ffffff',.25));R(x,y+h-1,w,1,mix(col,'#000000',.3))}
+/* button text: label (+ optional sub line) fitted inside the button.
+   Candidates in preference order: label at requested scale + 1-line sub; + 2-line wrapped sub; smaller label scale...
+   The first candidate whose lines all fit the width and whose block fits the button face (above the 3px bottom shade) wins. */
+function fitBtnText(label,sub,x,y,w,h,sc0,ip,col,sh,pad){
+ pad=pad==null?5:pad;const avail=w-2*pad-(ip||0);let pick=null,fallback=null;
+ outer:for(let lsc=sc0;lsc>=1;lsc--)for(let subL=1;subL<=2;subL++){
+  const Ls=fitLayout(label,avail+2*pad,{sc:lsc,minSc:lsc,pad:pad,maxLines:sub?1:2});
+  const Lt=sub?fitLayout(sub,w-(ip||0),{pad:pad,maxLines:subL}):null;
+  const okW=Ls.lines.every(l=>tw(l,Ls.sc)<=avail)&&(!Lt||Lt.lines.every((l,k)=>tw(l,Lt.sc)*(Lt.squash?Lt.squash[k]:1)<=w-2*pad-(ip||0)));
+  const hL=Ls.lines.length*7*Ls.sc+(Ls.lines.length-1)*2,hT=Lt?Lt.lines.length*7+(Lt.lines.length-1)*1:0;
+  const tot=hL+(Lt?2+hT:0);
+  const c={Ls,Lt,hL,tot};
+  if(!fallback||tot<fallback.tot)fallback=c;
+  if(okW&&tot<=h-3){pick=c;break outer}}
+ const{Ls,Lt,hL,tot}=pick||fallback;
+ const ty=y+Math.floor((h-3-tot)/2);
+ const lcx=x+(ip||0)/2+w/2;
+ Ls.lines.forEach((ln,k)=>drawSq(ln,lcx,ty+k*(7*Ls.sc+2),Ls.sc,col,'c',sh,Ls.squash?Ls.squash[k]:1));
+ if(Lt){const sy=ty+hL+2;Lt.lines.forEach((ln,k)=>drawSq(ln,lcx,sy+k*8,Lt.sc,col,'c',sh,Lt.squash?Lt.squash[k]:1))}}
+function drawSq(s,x,y,sc,col,al,sh,q){if(q&&q<1){cx.save();cx.translate(Math.round(x),0);cx.scale(q,1);cx.translate(-Math.round(x),0)}
+ T(s,x,y,sc,col,al,sh);if(q&&q<1)cx.restore()}
 function btn(id,x,y,w,h,label,cb,o){o=o||{};const c=C[o.col||'yellow'];const pr=UI.press&&UI.press.id===id&&UI.press.in;const dis=!!o.dis;const oy=pr?1:0;
  x=Math.round(x);y=Math.round(y);
  R(x-1,y-1+oy,w+2,h+2,OUT);R(x,y+oy,w,h,dis?'#59607a':c[0]);R(x,y+oy,w,2,dis?'#7a829c':c[2]);R(x,y+h-3+oy,w,3,dis?'#434a62':c[1]);
- const sc=o.sc||2;const ty=o.sub?y+oy+Math.floor((h-7*sc-9)/2):y+oy+Math.floor((h-7*sc)/2)-1;
+ TB('btn',x,y,w,h,id);
+ fitBtnText(label,o.sub,x,y+oy,w,h,o.sc||2,o.icon?14:0,dis?'#c0c6da':'#ffffff',{c:dis?'#2d3348':c[1]},o.pad);
  if(o.icon)o.icon(x+8,y+oy+h/2);
- T(label,x+w/2+(o.icon?6:0),ty,sc,dis?'#c0c6da':'#ffffff','c',{c:dis?'#2d3348':c[1]});
- if(o.sub)T(o.sub,x+w/2,ty+7*sc+3,1,dis?'#aab0c8':'#ffffff','c',{c:dis?'#2d3348':c[1]});
  UI.hits.push({id,x,y,w,h,cb:dis?null:cb,dis})}
 function hitAt(gx,gy){for(let i=UI.hits.length-1;i>=0;i--){const h=UI.hits[i];if(gx>=h.x&&gx<h.x+h.w&&gy>=h.y&&gy<h.y+h.h)return h}return null}
 function iconBone(x,y,s){R(x-4,y-2,8,4,OUT);R(x-3,y-1,6,2,'#fff6e8');R(x-5,y-3,3,3,OUT);R(x-4,y-2,2,2,'#fff6e8');R(x-5,y,3,3,OUT);R(x-4,y,2,2,'#fff6e8');R(x+2,y-3,3,3,OUT);R(x+2,y-2,2,2,'#fff6e8');R(x+2,y,3,3,OUT);R(x+2,y,2,2,'#fff6e8')}
@@ -113,11 +163,11 @@ function iconPlay(x,y){R(x-3,y-4,2,8,'#fff');R(x-1,y-3,2,6,'#fff');R(x+1,y-2,2,4
 function bar(x,y,w,h,f,col,bg){R(x-1,y-1,w+2,h+2,OUT);R(x,y,w,h,bg||'#222a50');if(f>0)R(x,y,Math.max(1,Math.round(w*clamp(f,0,1))),h,col||'#4fd05a')}
 function dim(a){cx.globalAlpha=a==null?.55:a;R(0,0,W,H,'#0a0f2a');cx.globalAlpha=1}
 function ttl(s,y,col){T(s,W/2,y,3,col||'#ffd23c','c',{c:'#7a3a1a'})}
-function backBtn(cb,label){btn('back',W/2-40,H-30,80,22,label||'BACK',()=>{Audio_.play('back');cb()},{col:'grey',sc:2})}
+function backBtn(cb,label){btn('back',W/2-40,H-34-Math.round(safeB()),80,26,label||'BACK',()=>{Audio_.play('back');cb()},{col:'grey',sc:2})}
 const offY=()=>Math.max(0,(H-384)/2);
 
 /* Dino Dig Deep - constants, biomes, items, dinos, shop catalog, daily digs, save */
-const VERSION='1.0.0';
+const VERSION='1.0.1';
 const W=216;            // internal pixel width (216x384 x5 = 1080x1920)
 const TS=12,COLS=18;    // tile size and columns (18 x 12 = 216)
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
@@ -680,11 +730,11 @@ function drawSurface(sy,t){ // sy = screen y of the top of row y0 (the surface r
  const cl=(x,y,s)=>{R(x,y+2,18*s,5*s,'#fff');R(x+4*s,y,8*s,4*s,'#fff')};cl(((t*4)%260)-40,top+12,1);cl(((t*3+130)%260)-40,top+26,1);
  R(160,top+8,14,14,'#ffe27a');R(162,top+10,10,10,'#fff6c2');
  // museum building
- const by=sy+TS-1;R(6,by-42,64,42,OUT);R(7,by-41,62,41,'#e6dcc8');R(4,by-48,70,8,OUT);R(5,by-47,68,6,'#c8bca8');R(20,by-56,38,9,OUT);R(21,by-55,36,8,'#c8bca8');
- for(let i=0;i<4;i++){R(12+i*15,by-38,6,34,'#fff6e8');R(12+i*15,by-38,1,34,'#c8bca8')}T('MUSEUM',38,by-53,1,'#7a3a1a','c',null);R(32,by-16,12,16,'#7a4a2a');
+ const by=sy+TS-1;R(6,by-42,64,42,OUT);R(7,by-41,62,41,'#e6dcc8');R(4,by-48,70,8,OUT);R(5,by-47,68,6,'#c8bca8');R(10,by-62,56,15,OUT);R(11,by-61,54,13,'#c8bca8');R(11,by-48,54,1,'#a89c88');TB('panel',11,by-61,54,13,'sign');
+ for(let i=0;i<4;i++){R(12+i*15,by-38,6,34,'#fff6e8');R(12+i*15,by-38,1,34,'#c8bca8')}T('MUSEUM',38,by-58,1,'#7a3a1a','c',null);R(32,by-16,12,16,'#7a4a2a');
  // sell truck
- R(150,by-18,40,14,OUT);R(151,by-17,26,12,'#ee5a4a');R(177,by-14,12,9,'#ffd23c');R(179,by-13,6,4,'#7ee8ff');T('SELL',164,by-14,1,'#fff','c',null);
- for(const wx of[158,184]){R(wx-3,by-6,7,6,OUT);R(wx-2,by-5,5,4,'#4a4a58')}
+ R(142,by-18,48,14,OUT);R(143,by-17,34,12,'#ee5a4a');TB('panel',143,by-17,34,12,'sell');R(177,by-14,12,9,'#ffd23c');R(179,by-13,6,4,'#7ee8ff');T('SELL',160,by-14,1,'#fff','c',null);
+ for(const wx of[152,182]){R(wx-3,by-6,7,6,OUT);R(wx-2,by-5,5,4,'#4a4a58')}
  R(0,sy+TS-2,W,2,'#4fd05a');for(let x=0;x<W;x+=6)R(x+(hh(x,1)%3),sy+TS-4,1,2,'#3aa048')}
 function drawLift(px,sy,t){ // lift pad at the lift cell (levels)
  R(px+1,sy-200,1,200+TS,'#5a5a68');R(px+10,sy-200,1,200+TS,'#5a5a68');R(px,sy+TS-3,TS,3,OUT);R(px+1,sy+TS-3,TS-2,2,'#ffd23c');
@@ -823,25 +873,31 @@ function buyItem(slot,it){if(SAVE.coins<it.price){Audio_.play('nope');toast('NOT
 function equipItem(slot,it){SAVE.eq[slot]=it.id;writeSave();Audio_.play('click')}
 function buyUpgrade(it){const lv=SAVE.up[it.id]||0;if(lv>=it.max)return;const c=it.costs[lv];if(SAVE.coins<c){Audio_.play('nope');toast('NOT ENOUGH COINS');return}SAVE.coins-=c;SAVE.up[it.id]=lv+1;writeSave();Audio_.play('buy');vibrate(25);toast(it.name.toUpperCase()+' LV '+(lv+1))}
 /* ---- museum ---- */
-function museumAccrue(){const now=Date.now(),m=SAVE.museum;const v=museumVisitors(SAVE.bones);if(!m.t){m.t=now;return}
- const dm=Math.max(0,(now-m.t)/60000);m.t=now;if(v<=0)return;m.bank=Math.min(m.bank+v*MUSEUM_RATE*dm,v*MUSEUM_RATE*MUSEUM_CAP_MIN)}
+function museumAccrue(){const now=Date.now(),m=SAVE.museum;const v=museumVisitors(SAVE.bones);if(!m.t||!isFinite(m.t)){m.t=now;return}
+ // clock guard: if the device clock went backwards, keep the old timestamp (no negative or doubled time); a stamp more than a day ahead is reset without credit
+ if(now<m.t){if(m.t-now>86400000)m.t=now;return}
+ const dm=(now-m.t)/60000;m.t=now;if(v<=0)return;const cap=v*MUSEUM_RATE*MUSEUM_CAP_MIN;m.bank=Math.min((m.bank||0)+v*MUSEUM_RATE*dm,cap)}
+/* the bank keeps its fraction; only whole coins can be collected, never rounded up */
 function museumBank(){return Math.floor(SAVE.museum.bank||0)}
+function museumNextCoinSecs(){const v=museumVisitors(SAVE.bones);if(v<=0)return null;const frac=(SAVE.museum.bank||0)-Math.floor(SAVE.museum.bank||0);return Math.ceil((1-frac)/(v*MUSEUM_RATE/60))}
+function museumCollect(){museumAccrue();const b=museumBank();if(b<=0)return 0;SAVE.coins+=b;SAVE.totalCoins+=b;SAVE.museum.bank-=b;SAVE.museum.t=Date.now();writeSave();return b}
 function openMuseum(){museumAccrue();writeSave();G.screen='museum';setMusic('menu')}
-function scrMuseum(){const t=G.t;R(0,0,W,H,'#e6dcc8');for(let x=0;x<W;x+=24)R(x,0,2,H,'#d8ccb4');R(0,H-60,W,60,'#a8743a');for(let x=0;x<W;x+=16)R(x,H-60,1,60,'#8a5a2a');
+function scrMuseum(){const t=G.t,sb=Math.round(safeB());R(0,0,W,H,'#e6dcc8');for(let x=0;x<W;x+=24)R(x,0,2,H,'#d8ccb4');R(0,H-64-sb,W,64+sb,'#a8743a');for(let x=0;x<W;x+=16)R(x,H-64-sb,1,64+sb,'#8a5a2a');
  T('MUSEUM',W/2,6,3,'#7a3a1a','c',{c:'#e6c89a'});const v=museumVisitors(SAVE.bones),done=DINOS.filter((d,i)=>dinoDone(SAVE.bones,i)).length;
  T(done+'/8 ON DISPLAY  '+v+' VISITORS',W/2,30,1,'#5a2a1a','c',null);
- const cw=(W-18)/2,ch=Math.min(62,Math.floor((H-150)/4));
+ const cw=(W-18)/2,ch=Math.min(62,Math.floor((H-156-sb)/4));
  for(let i=0;i<8;i++){const D=DINOS[i],x=6+(i%2)*(cw+6),y=42+Math.floor(i/2)*(ch+4);const m=SAVE.bones[D.id]||0,n=boneCount(m),dn=n>=D.bones;
   R(x-1,y-1,cw+2,ch+2,OUT);R(x,y,cw,ch,dn?'#2a4a5a':'#3a3040');R(x,y,cw,1,dn?'#4a7a8a':'#5a5060');
   const known=!D.secret||n>0;
   if(known){const sc=ch>=58?1:1;drawSkeleton(i,m,x+cw/2-4,y+ch-14,t,sc)}else{T('?',x+cw/2,y+ch/2-12,3,'#6a6078','c',null)}
-  R(x,y+ch-11,cw,11,'#1a1418');T(known?D.name.toUpperCase():'???',x+3,y+ch-9,1,dn?'#ffd23c':'#ffffff','l',null);T(n+'/'+D.bones,x+cw-3,y+ch-9,1,dn?'#7dff9a':'#bfe8ff','r',null);
+  R(x,y+ch-11,cw,11,'#1a1418');TB('panel',x,y+ch-11,cw,11,'label');{const cnt=n+'/'+D.bones,cwid=tw(cnt,1);fitText(known?D.name.toUpperCase():'???',x+3,y+ch-9,cw-6-cwid-5,{al:'l',pad:0,sc:1,col:dn?'#ffd23c':'#ffffff'});T(cnt,x+cw-3,y+ch-9,1,dn?'#7dff9a':'#bfe8ff','r',null)}
   if(dn){R(x+cw-12,y+3,9,9,'#ffd23c');R(x+cw-10,y+7,2,1,OUT);R(x+cw-9,y+8,1,1,OUT);R(x+cw-8,y+5,2,3,OUT)}}
  // visitors walking
- for(let k=0;k<Math.min(8,Math.ceil(v/10));k++){const px=((t*12*(k%2?1:-1)+k*53)%(W+20)+W+20)%(W+20)-10,py=H-52+(k%3)*4;R(px,py,4,8,OUT);R(px+1,py+1,2,6,['#ee5a4a','#4a8fe8','#4fd05a','#ffcf3a'][k%4]);R(px,py-4,4,4,OUT);R(px+1,py-3,2,2,'#ffd0a8')}
+ for(let k=0;k<Math.min(8,Math.ceil(v/10));k++){const px=((t*12*(k%2?1:-1)+k*53)%(W+20)+W+20)%(W+20)-10,py=H-56-sb+(k%3)*4;R(px,py,4,8,OUT);R(px+1,py+1,2,6,['#ee5a4a','#4a8fe8','#4fd05a','#ffcf3a'][k%4]);R(px,py-4,4,4,OUT);R(px+1,py-3,2,2,'#ffd0a8')}
  const bank=museumBank(),rate=v*MUSEUM_RATE;
- panel(14,H-82,W-28,20,'#2a1a14');T(rate?('EARNS '+fmt(rate*60)+' COINS / HOUR'):'FINISH A SKELETON TO OPEN!',W/2,H-76,1,'#ffd08a','c',null);
- btn('collect',30,H-58,W-60,22,bank>0?'COLLECT '+fmt(bank):'NOTHING YET',()=>{const b=museumBank();if(b<=0)return;SAVE.coins+=b;SAVE.totalCoins+=b;SAVE.museum.bank-=b;writeSave();Audio_.play('sell');vibrate(25);toast('+'+fmt(b)+' COINS');spawn(20,W/2,H-50,{cols:['#ffd23c','#fff7c2'],s0:30,s1:50,l0:.5,sq:true,sz:3})},{col:bank>0?'green':'grey',sc:1,dis:bank<=0,icon:bank>0?iconCoin:null});
+ panel(14,H-88-sb,W-28,20,'#2a1a14');fitText(rate?('EARNS '+fmt(rate*60)+' COINS / HOUR'):'FINISH A SKELETON TO OPEN!',W/2,H-82-sb,W-28,{pad:4,sc:1,col:'#ffd08a'});
+ const ns=museumNextCoinSecs(),clabel=bank>0?'COLLECT '+fmt(bank):ns!=null?'NEXT COIN IN '+Math.floor(ns/60)+':'+String(ns%60).padStart(2,'0'):'NOTHING YET';
+ btn('collect',30,H-62-sb,W-60,22,clabel,()=>{const b=museumCollect();if(b<=0)return;Audio_.play('sell');vibrate(25);toast('+'+fmt(b)+' COINS');spawn(20,W/2,H-50-sb,{cols:['#ffd23c','#fff7c2'],s0:30,s1:50,l0:.5,sq:true,sz:3})},{col:bank>0?'green':'grey',sc:1,dis:bank<=0,icon:bank>0?iconCoin:null});
  drawParticles(0);backBtn(()=>{G.screen='title'})}
 function scrDaily(){bgMenu();dim(.6);const oy=offY();const m=missionFor(SAVE.daily.d);const d=SAVE.daily;
  ttl('DAILY DIG',14);const y=70+oy;panel(14,y,W-28,150,'#2a1a14');
@@ -856,7 +912,7 @@ function scrDaily(){bgMenu();dim(.6);const oy=offY();const m=missionFor(SAVE.dai
 function claimDaily(){const m=missionFor(SAVE.daily.d);if(SAVE.daily.prog<m.goal||SAVE.daily.claimed)return;SAVE.daily.claimed=true;SAVE.coins+=m.reward;SAVE.totalCoins+=m.reward;writeSave();Audio_.play('sell');Audio_.play('jingle');vibrate(30);toast('+'+m.reward+' COINS!')}
 function scrRecords(){bgMenu();dim(.62);const oy=offY();ttl('RECORDS',12);T('DEEPEST DIVES ON THIS DEVICE',W/2,40,1,'#ffd08a','c');
  const y=56+oy;panel(14,y,W-28,10*18+12,'#2a1a14');const rs=SAVE.records;
- for(let i=0;i<10;i++){const r=rs[i],yy=y+8+i*18;const c=i===0?'#ffd23c':i===1?'#e6eef5':i===2?'#e8a060':'#bfe8ff';T((i+1)+'.',30,yy,1,c,'r',null);
+ for(let i=0;i<10;i++){const r=rs[i],yy=y+8+i*18;const c=i===0?'#ffd23c':i===1?'#e6eef5':i===2?'#e8a060':'#bfe8ff';T((i+1)+'.',34,yy,1,c,'r',null);
   if(r){T(fmt(r.d)+' M',40,yy,2,c,'l',null);T(r.date,W-22,yy+4,1,'#ffd08a','r',null);const bi=biomeAt(r.d);R(W-90,yy+3,6,6,BIOME_COL[bi])}else T('---',40,yy,1,'#6a6078','l',null)}
  T('DIVES '+SAVE.dives+'   COINS EARNED '+fmt(SAVE.totalCoins),W/2,y+10*18+20,1,'#fff','c',null);
  backBtn(()=>{G.screen='title'})}
@@ -904,7 +960,7 @@ function scrResult(){const r=G.res;bgMenu();dim(.62);const y=14+offY();
  else{if(r.isBest)T('NEW RECORD!',W/2,y+66,2,Math.floor(G.t*4)%2?'#ffd23c':'#ffffff','c',{c:'#7a3a1a'});else T('BEST '+fmt(SAVE.bestDepth)+' M',W/2,y+68,1,'#bfe8ff','c');
   // loot list
   let lx=18,ly=y+86;for(let k=0;k<ITEMS.length;k++){const n=r.cargo[k];if(!n)continue;drawGem(k,lx,ly,G.t,true);T('X'+n,lx+13,ly+3,1,'#fff','l',null);lx+=36;if(lx>W-40){lx=18;ly+=14}}
-  if(r.lost>0)T('LOST '+r.lost+' COINS OF GEMS IN THE WINCH',W/2,y+116,1,'#ff8a7a','c',null)}
+  if(r.lost>0)fitText('LOST '+r.lost+' COINS OF GEMS IN THE WINCH',W/2,y+112,W-34,{pad:6,sc:1,maxLines:2,col:'#ff8a7a'})}
  if(r.bones.length){const names=[...new Set(r.bones.map(b=>DINOS[b.d].name.toUpperCase()))];drawBoneSpr(16,y+124);T(r.bones.length+' BONE'+(r.bones.length>1?'S':'')+': '+names.slice(0,2).join(', ')+(names.length>2?'...':''),30,y+127,1,'#fff6e8','l',null)}
  if(r.newDino)T(r.newDino+' COMPLETE!',W/2,y+140,1,Math.floor(G.t*4)%2?'#7dff9a':'#ffd23c','c',null);
  iconCoin(W/2-30,y+164);T('+'+fmt(r.doubled?r.coins*2-r.bonus:r.coins),W/2-22,y+160,2,'#fff7c2','l');
@@ -1024,7 +1080,7 @@ function onEvents(w){
 /* ---------- input ---------- */
 function toGame(ev){const r=cv.getBoundingClientRect();return[(ev.clientX-r.left)/CSS,(ev.clientY-r.top)/CSS]}
 const PAUSE_R={x:W-24,y:3,w:21,h:21};
-const tntR=()=>({x:W-42,y:H-44,w:36,h:36});
+const tntR=()=>({x:W-14-36-Math.round(safeR()),y:H-18-36-Math.round(safeB()),w:36,h:36});
 const inR=(gx,gy,r,p)=>gx>=r.x-p&&gx<r.x+r.w+p&&gy>=r.y-p&&gy<r.y+r.h+p;
 function dirOf(dx,dy,min){if(Math.abs(dx)<min&&Math.abs(dy)<min)return 0;return Math.abs(dx)>Math.abs(dy)?(dx>0?4:3):(dy>0?2:1)}
 function robotScreen(){const w=G.world,r=w.robot;return[r.px*TS+6,r.py*TS+6-G.camY]}
@@ -1126,23 +1182,25 @@ function drawHUD(){
  const bf=w.bat/w.batMax;const bc=bf>.5?'#4fd05a':bf>.25?'#ffcf3a':'#ee4a3a';
  iconBatt(9,8,1);bar(20,5,46,7,bf,(bf<.2&&Math.floor(t*6)%2)?'#ffffff':bc,'#2a2a38');T(Math.ceil(w.bat)+'/'+w.batMax,20,16,1,bf<.25?'#ff8a7a':'#e6eef5','l',null);
  T(depthOf(w)+' M',W/2+4,3,2,'#ffffff','c',{c:'#7a3a1a'});T(BIOMES[biomeAt(depthOf(w))].name.toUpperCase(),W/2+4,19,1,BIOME_COL[biomeAt(depthOf(w))],'c',null);
- iconCargo(W-62,8);T(w.cargoN+'/'+w.cargoMax,W-55,5,1,w.cargoN>=w.cargoMax?'#ff8a7a':'#fff','l',null);
- iconCoin(W-62,20);T(fmt(w.haul),W-55,17,1,'#fff7c2','l',null);
+ iconCargo(W-72,8);fitText(w.cargoN+'/'+w.cargoMax,W-65,5,PAUSE_R.x-4-(W-65),{al:'l',pad:0,sc:1,col:w.cargoN>=w.cargoMax?'#ff8a7a':'#fff'});
+ iconCoin(W-72,20);fitText(fmt(w.haul),W-65,17,PAUSE_R.x-4-(W-65),{al:'l',pad:0,sc:1,col:'#fff7c2'});TB('btn',PAUSE_R.x-1,PAUSE_R.y-1,PAUSE_R.w+2,PAUSE_R.h+2,'pause');
  R(PAUSE_R.x-1,PAUSE_R.y-1,PAUSE_R.w+2,PAUSE_R.h+2,OUT);R(PAUSE_R.x,PAUSE_R.y,PAUSE_R.w,PAUSE_R.h,'#c8343a');R(PAUSE_R.x,PAUSE_R.y,PAUSE_R.w,2,'#ff8a8a');R(PAUSE_R.x+6,PAUSE_R.y+5,3,11,'#fff');R(PAUSE_R.x+12,PAUSE_R.y+5,3,11,'#fff');
  const gl=goalLine(w);if(gl){const y=31;cx.globalAlpha=.75;R(0,y,W,13,'#140a08');cx.globalAlpha=1;const c=gl.flash&&Math.floor(t*4)%2?'#7dff9a':'#ffd23c';T(gl.txt,6,y+3,1,c,'l',null);
   if(gl.time!=null){const s=Math.ceil(gl.time);T(Math.floor(s/60)+':'+String(s%60).padStart(2,'0'),W-6,y+3,1,s<=10&&Math.floor(t*4)%2?'#ff6a5a':'#ffffff','r',null)}
   else if(gl.f>0&&!gl.flash)bar(W-56,y+4,50,4,gl.f,'#4fd05a')}
  // bones found this dive
- if(w.found.length){const y=gl?47:32;drawBoneSpr(4,y);T('X'+w.found.length,18,y+3,1,'#fff6e8','l',{c:'#140a08'})}
+ if(w.found.length){const y=gl?47:32;{const bs='X'+w.found.length,bw=18+tw(bs,1)+3;cx.globalAlpha=.8;R(2,y-2,bw,13,'#140a08');cx.globalAlpha=1;TB('panel',2,y-2,bw,13,'bonechip');drawBoneSpr(4,y);T(bs,18,y+3,1,'#fff6e8','l',null)}}
  // TNT button
- const tr=tntR(),can=w.tnt>0&&!w.bombs.length&&r.y>w.y0;R(tr.x-1,tr.y-1,tr.w+2,tr.h+2,OUT);R(tr.x,tr.y,tr.w,tr.h,can?'#ee4a3a':'#5a3a3a');R(tr.x,tr.y,tr.w,2,can?'#ffa898':'#7a5a5a');R(tr.x,tr.y+tr.h-3,tr.w,3,can?'#a8302b':'#3a2424');
- cx.save();cx.translate(tr.x+11,tr.y+13);cx.scale(2,2);iconTnt(0,0);cx.restore();T('X'+w.tnt,tr.x+tr.w-3,tr.y+tr.h-12,1,'#fff','r',{c:'#5a1a1a'});
+ const tr=tntR(),can=w.tnt>0&&!w.bombs.length&&r.y>w.y0;R(tr.x-1,tr.y-1,tr.w+2,tr.h+2,OUT);R(tr.x,tr.y,tr.w,tr.h,can?'#ee4a3a':'#5a3a3a');R(tr.x,tr.y,tr.w,2,can?'#ffa898':'#7a5a5a');R(tr.x,tr.y+tr.h-3,tr.w,3,can?'#a8302b':'#3a2424');TB('btn',tr.x,tr.y,tr.w,tr.h,'tnt');
+ // dynamite icon centred on the button face (the face is the button minus its 3px bottom shade); the count sits on its own badge on the top-right corner
+ cx.save();cx.translate(tr.x+tr.w/2,tr.y+Math.round((tr.h-3)/2)+1);cx.scale(2,2);iconTnt(0,0);cx.restore();
+ {const cs='X'+w.tnt,bw=tw(cs,1)+8,bx=tr.x+tr.w-bw+3,by=tr.y-5;R(bx-1,by-1,bw+2,11,OUT);R(bx,by,bw,9,can?'#2a1a14':'#3a2a2a');TB('panel',bx,by,bw,9,'badge');T(cs,bx+bw/2,by+1,1,can?'#fff':'#c0a8a8','c',null)}
  // low battery warning
  const need=depthOf(w)*.21+6;if(w.mode==='endless'&&r.y>3&&w.bat<need&&w.state==='play'){if(!G.lowWarn){G.lowWarn=true;Audio_.play('low');vibrate(80)}if(Math.floor(t*3)%2)T('LOW BATTERY! HEAD UP!',W/2,62,1,'#ff6a5a','c',{c:'#140a08'})}else if(w.bat>need+12)G.lowWarn=false;
  if(w.cargoN>=w.cargoMax&&w.mode==='endless'&&w.state==='play'&&Math.floor(t*2)%2)T('CARGO FULL! GO SELL IT',W/2,74,1,'#ffd08a','c',{c:'#140a08'});
  if(G.banner){const b=G.banner,a=clamp(Math.min(b.t,2.2-b.t)*3,0,1);const ty=104;cx.globalAlpha=a*.65;R(0,ty-5,W,22,'#140a08');cx.globalAlpha=a;T(b.text,W/2,ty+1,b.text.length>17?1:2,'#ffd23c','c',{c:'#7a3a1a'});cx.globalAlpha=1}
- if(G.toastT>0){const a=clamp(G.toastT*3,0,1);cx.globalAlpha=a;const s=G.toastS;const ww=tw(s,1)+14;panel(W/2-ww/2,H-62,ww,14,'#2a1020');T(s,W/2,H-59,1,'#fff','c',null);cx.globalAlpha=1}
- if(G.tutOn&&G.tut.hint){const h=G.tut.hint,y=H-112;panel(12,y,W-24,h.length*12+10,'#2a1a14');h.forEach((l,i)=>T(l,W/2,y+6+i*12,1,i===0?'#ffd23c':'#fff','c',null));
+ if(G.toastT>0){const a=clamp(G.toastT*3,0,1);cx.globalAlpha=a;const s=G.toastS;const ww=tw(s,1)+14;panel(W/2-ww/2,tntR().y-18,ww,14,'#2a1020');T(s,W/2,tntR().y-15,1,'#fff','c',null);cx.globalAlpha=1}
+ if(G.tutOn&&G.tut.hint){const h=G.tut.hint,y=tntR().y-24-(h.length*12+10);panel(12,y,W-24,h.length*12+10,'#2a1a14');h.forEach((l,i)=>T(l,W/2,y+6+i*12,1,i===0?'#ffd23c':'#fff','c',null));
   if(G.tut.arrow){const[rx,ry]=robotScreen();const a=Math.floor(t*4)%2;const d=G.tut.arrow;if(d===2){R(rx-1,ry+10+a*2,3,6,'#7dff9a');R(rx-3,ry+14+a*2,7,2,'#7dff9a');R(rx-1,ry+16+a*2,3,2,'#7dff9a')}else{R(rx-1,ry-26-a*2,3,6,'#7dff9a');R(rx-3,ry-26-a*2,7,2,'#7dff9a');R(rx-1,ry-28-a*2,3,2,'#7dff9a')}}}}
 
 /* ---------- update ---------- */

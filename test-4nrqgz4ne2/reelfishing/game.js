@@ -74,9 +74,34 @@ function textImg(s,col,sc){const k=s+'|'+col+'|'+sc;let c=tcache.get(k);if(c)ret
  for(let i=0;i<s.length;i++){const gl=GL[s[i]];if(!gl)continue;for(let j=0;j<35;j++)if(gl[j]==='#')g.fillRect((i*6+j%5)*sc,((j/5)|0)*sc,sc,sc)}
  if(tcache.size>900)tcache.clear();tcache.set(k,c);return c}
 function tw(s,sc){return(String(s).length*6-1)*(sc||1)}
+const TR={on:false,list:[],boxes:[]};
 function T(s,x,y,sc,col,al,sh){s=String(s).toUpperCase();sc=sc||1;col=col||'#fff';const w=tw(s,sc);let px=al==='c'?x-w/2:al==='r'?x-w:x;px=Math.round(px);y=Math.round(y);
  if(sh!==null&&sh!==false){const o=sh&&typeof sh==='object'?sh:null;const so=sc>=4?2:1;cx.drawImage(textImg(s,(o&&o.c)||'#10163a',sc),px+so,y+so)}
- cx.drawImage(textImg(s,col,sc),px,y)}
+ cx.drawImage(textImg(s,col,sc),px,y);
+ // text registry for the layout audit (tools/layout-audit.mjs); positions are in the current 216-wide logical space
+ if(TR.on){const m=cx.getTransform();const ww=w+(sh!==null&&sh!==false?1:0),hh=7*sc+(sh!==null&&sh!==false?1:0);
+  const xs=[px,px+ww].map(X=>m.a*X+m.c*y+m.e),xe=[px,px+ww].map(X=>m.a*X+m.c*(y+hh)+m.e);
+  const ys=[y,y+hh].map(Y=>m.b*px+m.d*Y+m.f),ye=[y,y+hh].map(Y=>m.b*(px+ww)+m.d*Y+m.f);
+  const x0=Math.min(...xs,...xe),x1=Math.max(...xs,...xe),y0=Math.min(...ys,...ye),y1=Math.max(...ys,...ye);
+  TR.list.push({s,x:x0,y:y0,w:x1-x0,h:y1-y0,sc})}}
+function TB(kind,x,y,w,h,id){if(TR.on){const m=cx.getTransform();TR.boxes.push({kind,id:id||'',x:m.a*x+m.c*y+m.e,y:m.b*x+m.d*y+m.f,w:w*Math.abs(m.a),h:h*Math.abs(m.d)})}}
+/* shared fit-text helper: draws s centred/left/right inside maxW with `pad` px padding on each side.
+   Integer bitmap scales only, so it first tries the requested scale, then smaller scales, then wraps onto up to maxLines lines.
+   Returns the number of lines drawn (line pitch 8*sc+1). */
+function wrapText(s,maxW,sc){if(String(s).includes('\n'))return String(s).toUpperCase().split('\n').flatMap(p=>wrapText(p,maxW,sc));const words=String(s).toUpperCase().split(/\s+/).filter(Boolean);const out=[];let cur='';
+ for(const wd of words){const t=cur?cur+' '+wd:wd;if(cur&&tw(t,sc)>maxW){out.push(cur);cur=wd}else cur=t}if(cur)out.push(cur);return out.length?out:['']}
+function fitLayout(s,maxW,o){o=o||{};const pad=o.pad==null?6:o.pad,avail=maxW-2*pad;const maxSc=o.sc||1,minSc=o.minSc||1,maxLines=o.maxLines||1;
+ if(!String(s).includes('\n'))for(let sc=maxSc;sc>=minSc;sc--){if(tw(String(s).toUpperCase(),sc)<=avail)return{lines:[String(s).toUpperCase()],sc}}
+ for(let sc=maxSc;sc>=minSc;sc--){const L=wrapText(s,avail,sc);if(L.length<=maxLines&&L.every(l=>tw(l,sc)<=avail))return{lines:L,sc}}
+ let L=wrapText(s,avail,minSc);
+ // too many lines for the allowed count: keep the text on maxLines lines and condense horizontally instead of overflowing
+ if(L.length>maxLines){if(maxLines===1&&!String(s).includes('\n'))L=[String(s).toUpperCase()];else L=L.slice(0,maxLines-1).concat([L.slice(maxLines-1).join(' ')])}
+ // a single word wider than the box: condense it horizontally (pixel-crisp enough at >=0.6) instead of overflowing
+ return{lines:L,sc:minSc,squash:L.map(l=>{const w=tw(l,minSc);return w>avail?Math.max(.5,avail/w):1})}}
+function fitText(s,x,y,maxW,o){o=o||{};const L=fitLayout(s,maxW,o);const pitch=o.pitch||(8*L.sc+1);
+ L.lines.forEach((ln,i)=>{const q=L.squash?L.squash[i]:1;if(q<1){cx.save();cx.translate(Math.round(x),0);cx.scale(q,1);cx.translate(-Math.round(x),0)}
+  T(ln,x,y+i*pitch,L.sc,o.col||'#fff',o.al||'c',o.sh===undefined?null:o.sh);if(q<1)cx.restore()});return L.lines.length}
+function fitHeight(s,maxW,o){const L=fitLayout(s,maxW,o);return L.lines.length*(o&&o.pitch||(8*L.sc+1))}
 const R=(x,y,w,h,c)=>{cx.fillStyle=c;cx.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))};
 const OUT='#2b1b2f';
 function mix(a,b,t){const pa=parseInt(a.slice(1),16),pb=parseInt(b.slice(1),16);const r=(pa>>16&255)*(1-t)+(pb>>16&255)*t,g=(pa>>8&255)*(1-t)+(pb>>8&255)*t,bl=(pa&255)*(1-t)+(pb&255)*t;return'#'+((1<<24)+(Math.round(r)<<16)+(Math.round(g)<<8)+Math.round(bl)).toString(16).slice(1)}
@@ -92,14 +117,38 @@ function drawParticles(camY){for(const p of PT){const sy=p.y-camY,a=clamp(p.life
   if(p.txt){T(p.txt,Math.round(p.x),Math.round(sy),1,p.col,'c')}else if(p.sq){const s=p.sz*(.4+.6*p.life/p.max);R(p.x-s/2,sy-s/2,s,s,p.col)}else R(p.x,sy,p.sz,p.sz,p.col);cx.globalAlpha=1}}
 const UI={hits:[],press:null,scroll:{},lastDown:null,ox:0,off:0};
 const C={yellow:['#ffcf3a','#c9921f','#fff0a0'],green:['#4fd05a','#2b8f3a','#a8f5a0'],blue:['#4a8fe8','#2b5cb0','#a8d0ff'],red:['#ee5a4a','#a8352b','#ffb0a0'],orange:['#ff9a3a','#c9601f','#ffd0a0'],grey:['#7a86a8','#4a5478','#b8c2de'],pink:['#ee6ac0','#a83a8a','#ffb8ee'],dark:['#2a3560','#18204a','#4a5a90'],purple:['#9a6ae8','#5a3a9a','#d0b8ff']};
-function panel(x,y,w,h,col){col=col||'#1a2552';R(x-1,y-1,w+2,h+2,OUT);R(x,y,w,h,col);R(x,y,w,1,mix(col,'#ffffff',.25));R(x,y+h-1,w,1,mix(col,'#000000',.3))}
+function panel(x,y,w,h,col){col=col||'#1a2552';TB('panel',x,y,w,h);R(x-1,y-1,w+2,h+2,OUT);R(x,y,w,h,col);R(x,y,w,1,mix(col,'#ffffff',.25));R(x,y+h-1,w,1,mix(col,'#000000',.3))}
+/* button text: label (+ optional sub line) fitted inside the button. Tries the requested label scale, then smaller, then
+   wrapping the sub (and label) onto 2 lines; the block is vertically centred in the button face (above the 3px bottom shade). */
+/* button text: label (+ optional sub line) fitted inside the button.
+   Candidates in preference order: label at requested scale + 1-line sub; + 2-line wrapped sub; smaller label scale...
+   The first candidate whose lines all fit the width and whose block fits the button face (above the 3px bottom shade) wins. */
+function fitBtnText(label,sub,x,y,w,h,sc0,ip,col,sh){
+ const avail=w-10-(ip||0);let pick=null,fallback=null;
+ outer:for(let lsc=sc0;lsc>=1;lsc--)for(let subL=1;subL<=2;subL++){
+  const Ls=fitLayout(label,avail+10,{sc:lsc,minSc:lsc,pad:5,maxLines:sub?1:2});
+  const Lt=sub?fitLayout(sub,w,{pad:5,maxLines:subL}):null;
+  const okW=Ls.lines.every(l=>tw(l,Ls.sc)<=avail)&&(!Lt||Lt.lines.every((l,k)=>tw(l,Lt.sc)*(Lt.squash?Lt.squash[k]:1)<=w-10));
+  const hL=Ls.lines.length*7*Ls.sc+(Ls.lines.length-1)*2,hT=Lt?Lt.lines.length*7+(Lt.lines.length-1)*1:0;
+  const tot=hL+(Lt?2+hT:0);
+  const c={Ls,Lt,hL,tot};
+  if(!fallback||tot<fallback.tot)fallback=c;
+  if(okW&&tot<=h-3){pick=c;break outer}}
+ const{Ls,Lt,hL,tot}=pick||fallback;
+ const ty=y+Math.floor((h-3-tot)/2);
+ const lcx=x+(ip||0)/2+w/2;
+ Ls.lines.forEach((ln,k)=>drawSq(ln,lcx,ty+k*(7*Ls.sc+2),Ls.sc,col,'c',sh,Ls.squash?Ls.squash[k]:1));
+ if(Lt){const sy=ty+hL+2;Lt.lines.forEach((ln,k)=>drawSq(ln,x+w/2,sy+k*8,Lt.sc,col,'c',sh,Lt.squash?Lt.squash[k]:1))}}
+function drawSq(s,x,y,sc,col,al,sh,q){if(q&&q<1){cx.save();cx.translate(Math.round(x),0);cx.scale(q,1);cx.translate(-Math.round(x),0)}
+ T(s,x,y,sc,col,al,sh);if(q&&q<1)cx.restore()}
 function btn(id,x,y,w,h,label,cb,o){o=o||{};const c=C[o.col||'yellow'];const pr=UI.press&&UI.press.id===id&&UI.press.in;const dis=!!o.dis;const oy=pr?1:0;
  x=Math.round(x);y=Math.round(y);
  R(x-1,y-1+oy,w+2,h+2,OUT);R(x,y+oy,w,h,dis?'#59607a':c[0]);R(x,y+oy,w,2,dis?'#7a829c':c[2]);R(x,y+h-3+oy,w,3,dis?'#434a62':c[1]);
- const sc=o.sc||2;const ty=o.sub?y+oy+Math.floor((h-7*sc-9)/2):y+oy+Math.floor((h-7*sc)/2)-1;
+ TB('btn',x,y,w,h,id);
+ const bcol=dis?'#c0c6da':'#ffffff',bsh={c:dis?'#2d3348':c[1]};
+ const ip=o.icon?14:0; // icon sits at the left inside the button
+ fitBtnText(label,o.sub,x,y+oy,w,h,o.sc||2,ip,bcol,bsh);
  if(o.icon)o.icon(x+8,y+oy+h/2);
- T(label,x+w/2+(o.icon?6:0),ty,sc,dis?'#c0c6da':'#ffffff','c',{c:dis?'#2d3348':c[1]});
- if(o.sub)T(o.sub,x+w/2,ty+7*sc+3,1,dis?'#aab0c8':'#ffffff','c',{c:dis?'#2d3348':c[1]});
  UI.hits.push({id,x:x+UI.ox,y,w,h,cb:dis?null:cb,dis})}
 function hitAt(gx,gy){for(let i=UI.hits.length-1;i>=0;i--){const h=UI.hits[i];if(gx>=h.x&&gx<h.x+h.w&&gy>=h.y&&gy<h.y+h.h)return h}return null}
 function iconHeart(x,y,on){const c=on?'#ff4d6a':'#3a2a4a';R(x-4,y-3,9,3,OUT);R(x-3,y-4,3,5,OUT);R(x+1,y-4,3,5,OUT);R(x-3,y-3,3,2,c);R(x+1,y-3,3,2,c);R(x-3,y-1,7,2,c);R(x-2,y+1,5,1,c);R(x-1,y+2,3,1,c);R(x-1,y+3,1,1,OUT);if(on)R(x-3,y-3,1,1,'#ffb0bd')}
@@ -117,7 +166,7 @@ function backBtn(cb,label){btn('back',W/2-40,384-30,80,22,label||'BACK',()=>{Aud
 const offY=()=>Math.max(0,(H-384)/2);
 
 /* Retro Reel Fishing - constants, places, fish, gear, levels, save */
-const VERSION='1.0.0';
+const VERSION='1.0.1';
 const W=216;            // logical width (216 x 384..470)
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const lerp=(a,b,t)=>a+(b-a)*t;
@@ -259,7 +308,15 @@ function newWorld(sp,gearOver,o){o=o||{};const base=sp.gear,pg=o.gear||SAVE.gear
 function cast(w,power){if(w.st!=='idle'||w.over)return false;const pl=PLACES[w.sp.place];power=clamp(power,0,1);
  w.castNo++;w.used++;w.got=[];w.lastCast=null;const capM=Math.min(w.g.lineM,pl.depth-1);w.maxPx=capM*YM*(.3+.7*power);
  w.diveV=clamp(w.maxPx/5,DIVE_LO,DIVE_HI);w.riseV=clamp(w.maxPx/9,RISE_LO,RISE_HI);
- w.hook.x=W/2;w.hook.y=0;w.hook.stun=0;w.hook.slow=0;w.hook.kickT=0;w.tx=W/2;genField(w);w.st='dive';w.t=0;w.power=power;w.ev.push({t:'cast',power});w.ev.push({t:'splash',x:W/2});return true}
+ w.hook.x=W/2;w.hook.y=0;w.hook.stun=0;w.hook.slow=0;w.hook.kickT=0;w.tx=W/2;if(w.aimFor===w.castNo)w.aimFor=-1;else genField(w);w.st='dive';w.t=0;w.power=power;w.ev.push({t:'cast',power});w.ev.push({t:'splash',x:W/2});return true}
+/* Aim phase preview: generate the field of the NEXT cast (castNo+1) without consuming it, so the fish and hazards shown
+   while aiming are exactly the ones the cast gets. cast() reuses it when aimFor matches. */
+function prepAim(w){if(!w||w.over||w.st!=='idle')return;if(w.aimFor===w.castNo+1)return;const c=w.castNo;w.castNo=c+1;genField(w);w.castNo=c;w.aimFor=c+1}
+/* idle swimming while aiming (visual only, no RNG, same motion rules as step()) */
+function aimSwim(w,dt){if(!w||w.st!=='idle')return;
+ for(const f of w.fish){if(f.caught)continue;f.x+=f.vx*dt;f.ph+=dt;if(f.x<-16){f.x=-16;f.vx=Math.abs(f.vx)}else if(f.x>W+16){f.x=W+16;f.vx=-Math.abs(f.vx)}}
+ for(const z of w.haz)if(z.t==='jelly'){z.x+=z.vx*dt;z.ph+=dt;if(z.x<XMIN-4){z.x=XMIN-4;z.vx=Math.abs(z.vx)}else if(z.x>XMAX+4){z.x=XMAX+4;z.vx=-Math.abs(z.vx)}}}
+function targetFishId(w){const sp=w.sp;if(sp.obj==='species'&&sp.target>=0)return sp.target;if(sp.obj==='boss')return PFISH[sp.place][12].id;return -1}
 function dropFish(w,f,all){f.caught=false;f.slot=-1;f.esc=true;f.vx*=1.6;w.ev.push({t:'lose',id:f.id,x:w.hook.x,y:w.hook.y})}
 function hitHaz(w,hz){const h=w.hook,rising=w.st==='rise';hz.used=true;
  if(hz.t==='jelly'){w.ev.push({t:'zap',x:hz.x,y:hz.y});h.stun=.55;if(!rising)w.st='rise';else if(w.got.length){dropFish(w,w.got.pop())}}
@@ -534,15 +591,32 @@ function cloud(x,y,s,col){R(x,y+2*s,14*s,3*s,col);R(x+3*s,y,6*s,5*s,col);R(x+8*s
 function drawSky(p,t,cam,hh){const pl=PLACES[p];const top=pl.sky[0],bot=pl.sky[1];const sh=SURF-cam;if(sh<=0)return;if(cam<0)R(0,0,W,-cam+1,top);
  for(let i=0;i<8;i++)R(0,i*Math.ceil(SURF/8)-cam,W,Math.ceil(SURF/8)+1,mix(top,bot,i/7));
  const o=-cam;
- if(p<4){R(150,10+o,14,14,'#fff6b0');R(152,8+o,10,18,'#fff6b0');R(148,12+o,18,10,'#fff6b0');R(152,12+o,10,10,'#ffe060')}
- else{R(160,14+o,12,12,'#e8e0ff');R(164,14+o,8,12,'#5a7ac8');R(165,18+o,3,3,'#c8c0f0')}
+ // sun/moon sit in the right-hand sky between the title band (y 0..32) and the horizon strip (y 62..74)
+ if(p<4){R(190,36+o,12,12,'#fff6b0');R(192,34+o,8,16,'#fff6b0');R(188,38+o,16,8,'#fff6b0');R(192,38+o,8,8,'#ffe060')}
+ else{R(190,36+o,12,12,'#e8e0ff');R(194,36+o,8,12,'#5a7ac8');R(195,40+o,3,3,'#c8c0f0')}
  const cl=p===4?'#9aa8d8':'#ffffff';cloud(((t*3)%260)-30,16+o,1,cl);cloud(((t*2+110)%270)-30,34+o,1,cl);
+ // far shore: a strip of land along the waterline so horizon features (barn, reeds, palms, ice) stand on ground
+ drawShore(p,o,t)
  // horizon features
- if(p===0){R(8,46+o,22,16,'#b03a2a');R(8,44+o,22,2,'#802818');R(12,40+o,14,4,'#802818');R(16,52+o,6,10,'#4a2a1a');for(let i=0;i<5;i++){R(172+i*6,50+o,2,14,'#3a7a2a');R(171+i*6,48+o,4,3,'#6a4a2a')}}
+ if(p===0){R(8,46+o,22,17,'#b03a2a');R(8,44+o,22,2,'#802818');R(12,40+o,14,4,'#802818');R(16,52+o,6,11,'#4a2a1a');for(let i=0;i<5;i++){R(172+i*6,50+o,2,15,'#3a7a2a');R(171+i*6,48+o,4,3,'#6a4a2a')}}
  else if(p===1){for(let i=0;i<5;i++)R(i*46-10,56+o-(i%2)*8,60,30,'#5a9a5a');R(160,40+o,10,30,'#b8ecf0');R(162,44+o,2,26,'#f0ffff');R(166,46+o,2,24,'#f0ffff')}
  else if(p===2){R(20,58+o,70,8,'#e8d090');R(62,36+o,3,24,'#6a4a2a');R(52,34+o,24,3,'#2a9a4a');R(54,31+o,8,3,'#2a9a4a');R(66,31+o,8,3,'#2a9a4a');R(150,60+o,50,6,'#e8d090')}
  else if(p===3){R(0,60+o,216,14,'#e8f4ff');R(24,50+o,34,14,'#ffffff');R(30,44+o,22,8,'#ffffff');R(34,56+o,8,8,'#6a9ad0');R(110,56+o,60,8,'#d8ecff');R(170,50+o,30,14,'#ffffff')}
- else{R(0,64+o,216,10,'#2a3a7a');for(let i=0;i<4;i++)R(10+i*55,52+o,12,16,'#3a4a8a');R(0,70+o,216,4,'#4a5a9a')}}
+ else{R(0,64+o,216,10,'#2a3a7a');for(let i=0;i<4;i++)R(10+i*55,52+o,12,16,'#3a4a8a');R(0,70+o,216,4,'#4a5a9a')}
+}
+function drawShore(p,o,t){const y=62;
+ if(p===0){ // farm pond: grassy bank
+  R(0,y+o,W,SURF-y,'#6aae3a');R(0,y+o,W,2,'#8fd055');R(0,SURF-3+o,W,3,'#4a8a2a');
+  for(let x=3;x<W;x+=11){R(x,y+4+o,1,3,'#4a8a2a');R(x+5,y+6+o,1,2,'#8fd055')}}
+ else if(p===1){ // river: rocky green bank
+  R(0,y+o,W,SURF-y,'#5c8a48');R(0,y+o,W,2,'#7fb060');R(0,SURF-3+o,W,3,'#3f6a34');
+  for(let x=6;x<W;x+=17){R(x,y+5+o,4,2,'#8a8a80')}}
+ else if(p===2){ // reef: sand bar
+  R(0,y+o,W,SURF-y,'#e8d090');R(0,y+o,W,2,'#f6e4b0');R(0,SURF-3+o,W,3,'#c8a868')}
+ else if(p===3){ // arctic: snow shelf
+  R(0,y+o,W,SURF-y,'#e8f4ff');R(0,y+o,W,2,'#ffffff');R(0,SURF-3+o,W,3,'#b8d4f0')}
+ else{ // abyss: dark rocky shore
+  R(0,y+o,W,SURF-y,'#2a3a7a');R(0,y+o,W,2,'#4a5a9a');R(0,SURF-3+o,W,3,'#1a2552')}}
 function seaCol(p,wy){const pl=PLACES[p],D=pl.depth*YM;return mix(pl.sea[0],pl.sea[1],clamp(wy/D,0,1))}
 function drawSea(p,t,cam,hh,ds){const D=PLACES[p].depth*YM;const step=24;const y0=Math.floor(cam/step)*step;
  for(let wy=Math.max(0,y0);wy<cam+hh+step;wy+=step){const sy=SURF+wy-cam;if(sy+step<0)continue;R(0,Math.max(SURF-cam,sy),W,step+1,seaCol(p,wy))}
@@ -625,11 +699,14 @@ function scrPre(){const sp=G.spec;const p=sp.place;bgMenu(p,G.t);dim(.5);
   if(sp.obj==='boss')drawFish(sp.target,W/2,108,1,1.4);else if(sp.obj==='species')drawFish(sp.target,W/2,108,1,1.6);else if(sp.mode==='daily'){drawFish(PFISH[p][6].id,W/2,108,1,1.4)}else drawFish(PFISH[p][(sp.id*5)%8].id,W/2,108,1,1.4);
   const mc=mercyFor(sp);T('YOU GET '+(sp.casts+mc)+' CASTS'+(mc?' (+'+mc+' MERCY)':''),W/2,140,1,'#cfeaff','c',null);
   if(sp.mode==='level')T('3 STARS: '+Math.floor(sp.casts*.5)+' CASTS OR LESS',W/2,152,1,'#ffd23c','c',null);
-  const g=gearStats(sp.gear);T('RENTAL GEAR: '+Math.min(g.lineM,PLACES[p].depth)+' M LINE, '+g.hooks+' HOOK'+(g.hooks>1?'S':''),W/2,168,1,'#a8d8ff','c',null);sub('OR YOUR OWN GEAR IF BETTER',180,'#a8d8ff')}
+  const g=gearStats(sp.gear);const gearS=Math.min(g.lineM,PLACES[p].depth)+' M LINE, '+g.hooks+' HOOK'+(g.hooks>1?'S':'');
+  // prefer balanced lines: whole line, else 'RENTAL GEAR:' / gear, else generic wrap
+  let gl='RENTAL GEAR: '+gearS;if(tw(gl,1)>W-20-16)gl='RENTAL GEAR:\n'+gearS;
+  const nl=fitText(gl,W/2,166,W-20,{col:'#a8d8ff',pad:8,maxLines:2});fitText('OR YOUR OWN GEAR IF BETTER',W/2,166+nl*9,W-20,{col:'#a8d8ff',pad:8,maxLines:2})}
  if(G.mode==='level')for(let k=0;k<3;k++)iconStar(W/2-14+k*14,204,SAVE.stars[sp.id]>k,1.5);
- if(G.mode==='daily')sub(SAVE.daily.d===todayKey()&&SAVE.daily.done?'DONE TODAY ('+SAVE.daily.stars+' STARS) - PLAY FOR FUN':'FIRST WIN TODAY PAYS A BONUS',204,'#ffd08a');
+ if(G.mode==='daily')fitText(SAVE.daily.d===todayKey()&&SAVE.daily.done?'DONE TODAY ('+SAVE.daily.stars+' STARS) - PLAY FOR FUN':'FIRST WIN TODAY PAYS A BONUS',W/2,200,W-20,{col:'#ffd08a',pad:8,maxLines:2});
  btn('go',28,230,W-56,24,'START',()=>{Audio_.play('click');startRun()},{col:'green',sc:2});
- btn('gold',28,260,W-56,22,G.golden?'GOLDEN LURE ON':'GOLDEN LURE',async()=>{if(G.golden)return;if(await watchRewarded('golden_lure','Golden Lure')){G.golden=true;Audio_.play('gold');toast('RARE FISH BITE MORE')}},{col:G.golden?'yellow':'orange',sc:1,sub:G.golden?'LUCKY RUN!':'WATCH AN AD - MORE RARE FISH'});
+ btn('gold',28,260,W-56,22,G.golden?'GOLDEN LURE ON':'GOLDEN LURE',async()=>{if(G.golden)return;if(await watchRewarded('golden_lure','Golden Lure')){G.golden=true;Audio_.play('gold');toast('RARE FISH BITE MORE')}},{col:G.golden?'yellow':'orange',sc:1,sub:G.golden?'LUCKY RUN!':'WATCH AD: MORE RARE FISH'});
  btn('pdock',28,288,W-56,18,'DOCK',()=>{Audio_.play('click');G.tab=0;G.back='pre';G.screen='dock'},{col:'blue',sc:1});
  backBtn(()=>{G.screen=G.mode==='level'?'map':'title'})}
 
@@ -639,7 +716,7 @@ function scrDock(){bgMenu(highPlace(),G.t);dim(.6);ttl('DOCK',8);cashBadge();chi
  if(G.tab===0){const n=bucketCount(),v=bucketValue();panel(8,52,W-16,196,'#14407a');T('YOUR BUCKET',W/2,58,1,'#ffd23c','c',null);
   const rows=Object.keys(SAVE.bucket).map(k=>+k).sort((a,b)=>FISH[b].val-FISH[a].val);
   if(!n){sub('EMPTY - GO CATCH SOME FISH!',120);drawFish(0,W/2,150,1,2)}
-  rows.slice(0,7).forEach((id,i)=>{const y=72+i*17,F=FISH[id];drawFish(id,24,y+6,1,Math.min(1,22/F.len));T(F.name.toUpperCase().slice(0,14),42,y+2,1,RARITY[F.rar].c,'l',null);const vs=fmt(F.val*SAVE.bucket[id]);T('X'+SAVE.bucket[id],146,y+2,1,'#fff','r',null);T(vs,W-16,y+2,1,'#fff','r',null);iconCoin(W-16-tw(vs,1)-6,y+6)});
+  rows.slice(0,7).forEach((id,i)=>{const y=72+i*17,F=FISH[id];drawFish(id,24,y+6,1,Math.min(1,22/F.len));const vs=fmt(F.val*SAVE.bucket[id]);fitText(F.name.toUpperCase(),42,y+2,146-tw('X'+SAVE.bucket[id],1)-6-42,{col:RARITY[F.rar].c,al:'l',pad:0,maxLines:1});T('X'+SAVE.bucket[id],146,y+2,1,'#fff','r',null);T(vs,W-16,y+2,1,'#fff','r',null);iconCoin(W-16-tw(vs,1)-6,y+6)});
   if(rows.length>7)T('+'+(rows.length-7)+' MORE KINDS',W/2,192,1,'#a8d8ff','c',null);
   T('FISH '+n+'   WORTH '+fmt(Math.round(v*sellMult())),W/2,210,1,'#fff','c',null);if(SAVE.gear.boat)T('BOAT BONUS +'+SAVE.gear.boat*8+'%',W/2,222,1,'#7dff9a','c',null);
   btn('sell',16,254,W-32,22,'SELL ALL',()=>{if(n)sellAll(1);else{Audio_.play('nope');toast('NOTHING TO SELL')}},{col:n?'green':'grey',sc:2});
@@ -706,19 +783,30 @@ function scrPause(){dim(.7);panel(26,100,W-52,140,'#14407a');ttl('PAUSED',108);
  btn('restart',38,186,W-76,20,'RESTART',()=>{Audio_.play('click');startRun()},{col:'blue',sc:1});
  btn('quit',38,210,W-76,20,'QUIT',()=>{Audio_.play('back');quitRun()},{col:'red',sc:1})}
 
-function scrSum(){const w=G.world,s=G.sum;dim(.55);const n=s.fish.length;const ph=Math.min(240,100+Math.max(1,Math.min(n,6))*24);panel(10,50,W-20,ph,'#14407a');
- T('CAST '+w.used+' OF '+w.casts,W/2,56,1,'#ffd23c','c',null);T('REACHED '+s.depthM+' M',W/2,68,1,'#cfeaff','c',null);
- if(!n){T('NO BITES!',W/2,100,2,'#ff8aa0','c',null);sub('TRY STEERING UNDER THE FISH',120)}
- s.fish.slice(0,6).forEach((f,i)=>{const y=80+i*24,F=FISH[f.id];panel(14,y,W-28,22,'#0e2c5a');drawFish(f.id,34,y+11,1,Math.min(.8,26/F.len));T(F.name.toUpperCase().slice(0,14),52,y+3,1,RARITY[F.rar].c,'l',null);iconCoin(W-40,y+11);T(fmt(f.val),W-30,y+7,1,'#fff','r',null);
-  if(!s.isNew[i])T(RARITY[F.rar].n,52,y+13,1,'#6a8ab8','l',null);
-  else{const k=clamp((G.t-s.t0-i*.25)*5,0,1);if(k>0){cx.save();cx.translate(80,y+16);cx.rotate(-.12);const sc2=1+(1-k)*1.2;cx.scale(sc2,sc2);R(-27,-5,54,10,'#c8203a');R(-26,-4,52,8,'#ff4a5a');T('NEW FISH',0,-3,1,'#fff','c',null);cx.restore();if(k>=1&&!s['st'+i]){s['st'+i]=1;Audio_.play('stamp');shake=Math.max(shake,2)}}}});
- if(n>6)T('+'+(n-6)+' MORE',W/2,80+6*24+2,1,'#a8d8ff','c',null);
- const by=50+ph-52;T('CAST VALUE '+fmt(s.value),W/2,by,1,'#fff','c',null);T(progText(w),W/2,by+12,1,'#7dff9a','c',null);
- btn('next',28,50+ph+6,W-56,22,w.over?'FINISH':'NEXT CAST',()=>{nextCast()},{col:'green',sc:2})}
+function scrSum(){const w=G.world,s=G.sum;dim(.55);const n=s.fish.length;const rows=Math.min(n,6);
+ // vertical flow layout: header (2 lines) -> fish rows / no-bites block -> totals (2 lines) -> next button. Every block starts below the previous one.
+ const top=50,headH=30,rowH=24,noneH=40,totH=26;
+ const bodyH=n?rows*rowH+(n>6?10:0):noneH;
+ const ph=8+headH+bodyH+8+totH+6;panel(10,top,W-20,ph,'#14407a');
+ T('CAST '+w.used+' OF '+w.casts,W/2,top+6,1,'#ffd23c','c',null);T('REACHED '+s.depthM+' M',W/2,top+18,1,'#cfeaff','c',null);
+ let y=top+8+headH;
+ if(!n){T('NO BITES!',W/2,y+4,2,'#ff8aa0','c',null);fitText('TRY STEERING UNDER THE FISH',W/2,y+24,W-20,{col:'#cfeaff',pad:8,maxLines:1});y+=noneH}
+ s.fish.slice(0,6).forEach((f,i)=>{const ry=y+i*rowH,F=FISH[f.id];panel(14,ry,W-28,22,'#0e2c5a');drawFish(f.id,34,ry+11,1,Math.min(.8,26/F.len));
+  const valS=fmt(f.val),valW=tw(valS,1)+14;const nameMax=W-40-valW-52;
+  fitText(F.name.toUpperCase(),52,ry+3,nameMax+12,{col:RARITY[F.rar].c,al:'l',pad:0,maxLines:1});iconCoin(W-40,ry+11);T(valS,W-30,ry+7,1,'#fff','r',null);
+  if(!s.isNew[i])T(RARITY[F.rar].n,52,ry+13,1,'#6a8ab8','l',null);
+  else{ // NEW FISH stamp on the second line, kept left of the coin column
+   const k=clamp((G.t-s.t0-i*.25)*5,0,1);if(k>0){const sc2=1+(1-k)*.6;cx.save();cx.translate(76,ry+16);cx.rotate(-.08);cx.scale(sc2,1);R(-24,-5,48,10,'#c8203a');R(-23,-4,46,8,'#ff4a5a');T('NEW FISH',0,-3,1,'#fff','c',null);cx.restore();if(k>=1&&!s['st'+i]){s['st'+i]=1;Audio_.play('stamp');shake=Math.max(shake,2)}}}});
+ if(n)y+=rows*rowH;
+ if(n>6){T('+'+(n-6)+' MORE',W/2,y,1,'#a8d8ff','c',null);y+=10}
+ y+=8;T('CAST VALUE '+fmt(s.value),W/2,y,1,'#fff','c',null);fitText(progText(w),W/2,y+12,W-20,{col:'#7dff9a',pad:8,maxLines:1});
+ btn('next',28,top+ph+6,W-56,22,w.over?'FINISH':'NEXT CAST',()=>{nextCast()},{col:'green',sc:2})}
 function scrResult(){const r=G.res,sp=G.spec,w=G.world;dim(.72);const win=r.won;panel(14,50,W-28,262,'#14407a');
  if(G.mode==='endless'){ttl('BIG CATCH',58,'#c8a8ff');T('HAUL VALUE',W/2,90,1,'#cfeaff','c',null);T(fmt(r.score),W/2,102,3,'#fff','c',{c:'#14407a'});
   const rank=G.endRank;T(rank===0?'NEW BEST!':rank>0&&rank<5?'RANK '+(rank+1):'NOT IN THE TOP 5',W/2,132,1,rank===0?'#ffd23c':'#cfeaff','c',null);
-  T('TOP HAULS',W/2,148,1,'#ffd23c','c',null);const tp=SAVE.endless.top;for(let i=0;i<5;i++)T((i+1)+'. '+(tp[i]?fmt(tp[i].s):'---'),W/2-34,162+i*11,1,tp[i]?'#fff':'#6a8ab8','l',null)}
+  T('TOP HAULS',W/2,146,1,'#ffd23c','c',null);const tp=SAVE.endless.top;
+  // 5 entries in two columns (1-3 left, 4-5 right) so they end above the bucket line at y=196
+  for(let i=0;i<5;i++){const cx0=i<3?W/2-78:W/2+8,cy0=158+(i%3)*11;T((i+1)+'.',cx0,cy0,1,tp[i]?'#fff':'#6a8ab8','l',null);T(tp[i]?fmt(tp[i].s):'---',cx0+62,cy0,1,tp[i]?'#fff':'#6a8ab8','r',null)}}
  else{ttl(win?(G.mode==='daily'?'CONTEST WON':'LEVEL CLEARED'):'OUT OF CASTS',58,win?'#ffd23c':'#ff8aa0');
   if(win)for(let k=0;k<3;k++)iconStar(W/2-24+k*24,100,r.stars>k&&G.t-G.resT>.25*k,3);else drawFish(0,W/2,100,1,2);
   T('CASTS USED '+r.used+'/'+sp.casts,W/2,128,1,'#cfeaff','c',null);T('FISH CAUGHT '+r.count+'   VALUE '+fmt(r.value),W/2,140,1,'#fff','c',null);
@@ -844,7 +932,7 @@ addEventListener('resize',resize);
 
 /* ---------- play ---------- */
 function playUpdate(dt){const w=G.world;if(!w)return;stepParticles(dt);if(G.bannerT>0){G.bannerT-=dt;if(G.bannerT<=0)G.banner=null}
- if(G.phase==='aim'){if(G.charging){G.chargeT+=dt;G.chT+=dt;if(G.chT>.14){G.chT=0;Audio_.play('charge',.5,.8+Math.min(1,G.chargeT)*.9)}}G.cam+= (0-G.cam)*Math.min(1,dt*8)}
+ if(G.phase==='aim'){prepAim(w);aimSwim(w,dt);if(G.charging){G.chargeT+=dt;G.chT+=dt;if(G.chT>.14){G.chT=0;Audio_.play('charge',.5,.8+Math.min(1,G.chargeT)*.9)}}G.cam+= (0-G.cam)*Math.min(1,dt*8)}
  else if(G.phase==='run'){
   if(G.keys.L)w.tx=clamp(w.tx-STEER*1.2*dt,XMIN,XMAX);if(G.keys.R)w.tx=clamp(w.tx+STEER*1.2*dt,XMIN,XMAX);
   w.hold=!!(G.ptr.down&&!UI.press)||!!G.keys.H;
@@ -855,11 +943,21 @@ function playUpdate(dt){const w=G.world;if(!w)return;stepParticles(dt);if(G.bann
   const D=PLACES[w.sp.place].depth*YM;const tg=clamp(h.y-(H*.42-SURF),0,Math.max(0,D+30-(H-SURF)));G.cam+=(tg-G.cam)*Math.min(1,dt*9);
   if(w.st==='end'){G.endT=0;onCastEnd()}}
  else{G.cam+=(0-G.cam)*Math.min(1,dt*8)}}
+/* target-fish highlight: pulsing ring + small arrow marker above the level's target species */
+function drawTargetGlow(f,sy,t,aiming){const F=FISH[f.id];const rw=Math.max(12,F.len*f.k*.6+6),rh=Math.max(8,F.h*f.k*.6+5);
+ const pulse=.55+.35*Math.sin(t*5);cx.globalAlpha=pulse;
+ for(let a=0;a<16;a++){const an=a/16*6.283;R(f.x+Math.cos(an)*rw-1,sy+Math.sin(an)*rh-1,2,2,a%2?'#fff27a':'#ffd23c')}
+ cx.globalAlpha=1;
+ const ay=sy-rh-6+Math.round(Math.sin(t*4)*1.5);R(f.x-3,ay-3,7,3,'#ffd23c');R(f.x-2,ay,5,1,'#ffd23c');R(f.x-1,ay+1,3,1,'#ffd23c');R(f.x,ay+2,1,1,'#ffd23c');
+ R(f.x-4,ay-4,9,1,OUT);R(f.x-4,ay-3,1,3,OUT);R(f.x+4,ay-3,1,3,OUT)}
 function drawPlay(){const w=G.world;if(!w)return;const p=w.sp.place,t=G.t,cam=G.cam;const sxo=shake>0?Math.round((Math.random()-.5)*shake):0,syo=shake>0?Math.round((Math.random()-.5)*shake):0;
  cx.setTransform(1,0,0,1,sxo,syo);drawSky(p,t,cam,H);drawSea(p,t,cam,H);const h=w.hook;
  for(const z of w.haz){const sy=SURF+z.y-cam;if(sy<-20||sy>H+20)continue;drawHaz(z,sy,t)}
  const reeling=w.st==='reel'?w.reel.f:null;
- for(const f of w.fish){if(f===reeling)continue;const sy=SURF+f.y-cam;if(sy<-30||sy>H+30)continue;const F=FISH[f.id];if(f.esc)cx.globalAlpha=.6;drawFish(f.id,f.x,sy,f.vx<0?-1:1,f.k*(F.len>36?.95:1),false,Math.sin(f.ph*6)*1.2);cx.globalAlpha=1;if(F.rar>=3&&!f.caught)sparkle(f.x-4,sy-F.h/2-3,t+f.id,RARITY[F.rar].c)}
+ const tid=targetFishId(w),aiming=w.st==='idle';
+ for(const f of w.fish){if(f===reeling)continue;const sy=SURF+f.y-cam;if(sy<-30||sy>H+30)continue;const F=FISH[f.id];
+  if(f.id===tid&&!f.caught&&!f.esc)drawTargetGlow(f,sy,t,aiming);
+  if(f.esc)cx.globalAlpha=.6;drawFish(f.id,f.x,sy,f.vx<0?-1:1,f.k*(F.len>36?.95:1),false,Math.sin(f.ph*6)*1.2);cx.globalAlpha=1;if(F.rar>=3&&!f.caught)sparkle(f.x-4,sy-F.h/2-3,t+f.id,RARITY[F.rar].c)}
  const bo=drawBoat(W/2,SURF-cam,t,SAVE.eq.hat,SAVE.gear.boat);
  const hx=h.x,hy=SURF+h.y-cam+(w.st==='idle'||w.st==='end'?3:0);
  drawLine(bo.tx,bo.ty,hx,hy);
@@ -871,8 +969,10 @@ function drawPlay(){const w=G.world;if(!w)return;const p=w.sp.place,t=G.t,cam=G.
  // HUD
  if(G.phase!=='sum'||true){R(0,0,W,24,'#0a1e3a');cx.globalAlpha=1;R(0,24,W,1,'#14407a');
   T('CAST '+Math.min(w.casts,w.used+(w.st==='idle'?1:0))+'/'+w.casts,6,4,1,'#fff','l',null);
-  T(w.sp.mode==='level'?objText(w.sp).slice(0,32):w.sp.mode==='daily'?'DAILY CONTEST':'BIG CATCH',6,14,1,'#ffd23c','l',null);
+  fitText(w.sp.mode==='level'?objText(w.sp):w.sp.mode==='daily'?'DAILY CONTEST':'BIG CATCH',6,14,(tid>=0?W-48:W-26)-6,{col:'#ffd23c',al:'l',pad:0,maxLines:1});
   btn('pause',W-22,4,16,16,'II',()=>{pauseGame()},{col:'grey',sc:1});
+  if(tid>=0){const tg=FISH[tid];cx.globalAlpha=.35+.25*Math.sin(t*5);R(W-45,3,20,18,'#ffd23c');cx.globalAlpha=1;R(W-44,4,18,16,'#14407a');
+   drawFish(tid,W-35,12,1,Math.min(.7,15/tg.len));R(W-46,2,3,3,'#fff27a');R(W-27,2,3,3,'#fff27a');R(W-46,19,3,3,'#fff27a');R(W-27,19,3,3,'#fff27a')}
   iconCoin(W-34,31);T(fmt(w.totalValue),W-42,27,1,'#fff','r',null)}
  if(w.st==='dive'||w.st==='rise'){T(Math.round(h.y/YM)+' M',W-6,40,1,'#fff','r',{c:'#14407a'});T('HOOKS '+w.got.length+'/'+w.g.hooks,6,30,1,'#cfeaff','l',null)}
  if(G.phase==='aim'&&!G.ad){const by=H-64;

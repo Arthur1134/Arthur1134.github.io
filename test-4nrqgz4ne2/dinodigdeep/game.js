@@ -103,7 +103,7 @@ function fitLayout(s,maxW,o){o=o||{};const pad=o.pad==null?6:o.pad,avail=maxW-2*
  // a single word wider than the box: condense it horizontally (pixel-crisp enough at >=0.6) instead of overflowing
  return{lines:L,sc:minSc,squash:L.map(l=>{const w=tw(l,minSc);return w>avail?Math.max(.5,avail/w):1})}}
 function fitText(s,x,y,maxW,o){o=o||{};const L=fitLayout(s,maxW,o);const pitch=o.pitch||(8*L.sc+1);
- L.lines.forEach((ln,i)=>{const q=L.squash?L.squash[i]:1;if(q<1){cx.save();cx.translate(Math.round(x),0);cx.scale(q,1);cx.translate(-Math.round(x),0)}
+ L.lines.forEach((ln,i)=>{const q=L.squash?L.squash[i]:1;if(q<1){if(TR.on)(TR.sq=TR.sq||[]).push([ln,+q.toFixed(2)]);cx.save();cx.translate(Math.round(x),0);cx.scale(q,1);cx.translate(-Math.round(x),0)}
   T(ln,x,y+i*pitch,L.sc,o.col||'#fff',o.al||'c',o.sh===undefined?null:o.sh);if(q<1)cx.restore()});return L.lines.length}
 function fitHeight(s,maxW,o){const L=fitLayout(s,maxW,o);return L.lines.length*(o&&o.pitch||(8*L.sc+1))}
 const R=(x,y,w,h,c)=>{cx.fillStyle=c;cx.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))};
@@ -816,7 +816,7 @@ function scrTitle(){
 function dailyReady(){const m=missionFor(SAVE.daily.d);return SAVE.daily.prog>=m.goal&&!SAVE.daily.claimed}
 function openPrerun(mode,level){Audio_.play('click');G.pre={mode,level,tnt:false};G.screen='prerun'}
 function scrPrerun(){bgMenu();dim(.55);const oy=offY();const pr=G.pre;const L=pr.level?levelParams(pr.level):null;
- const y=60+oy;panel(14,y,W-28,L?172:166,'#2a1a14');
+ const y=60+oy;panel(14,y,W-28,L?196:166,'#2a1a14');
  if(L){T('DIG SITE '+pr.level,W/2,y+8,2,'#ffd23c','c');T(L.name,W/2,y+26,1,'#fff','c');T(BIOMES[L.biome].name.toUpperCase()+'  LIFT AT '+L.start+' M',W/2,y+38,1,'#bfe8ff','c');
   const st=SAVE.stars[pr.level-1]||0;for(let i=0;i<3;i++)iconStar(W/2-18+i*18,y+58,i<st,1.4);
   T('* '+levelGoalText(L),22,y+76,1,'#fff','l');T('* BEAT '+L.par+' SECONDS',22,y+88,1,'#fff','l');T('* NO HAZARD HITS',22,y+100,1,'#fff','l');

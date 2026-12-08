@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#6ad04a">
+<meta name="description" content="Hedgehog Highway - a pixel road-and-river crossing arcade game: hop hedgehogs over busy lanes, ride logs and lily pads, and fill every burrow. By Retro Gaming Dad.">
+<title>Hedgehog Highway</title>
+<link rel="icon" href="icons/icon-32.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><link rel="manifest" href="manifest.json">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#18204a;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;font-family:"Trebuchet MS","Segoe UI",Arial,sans-serif;color:#f0ffe0}
+body{background:linear-gradient(#5a5a66 0 45%,#e8e0b0 45% 47%,#5a5a66 47% 100%)}
+#c{position:fixed;display:block;touch-action:none;outline:none;image-rendering:pixelated;image-rendering:crisp-edges;box-shadow:0 0 0 3px #1a1008,0 0 40px rgba(0,0,0,.6)}
+.side{position:fixed;top:0;bottom:0;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#fff;font-size:15px;pointer-events:none;width:var(--sw,200px);padding:0 12px;box-sizing:border-box;text-shadow:1px 1px 0 #000}
+body.wide .side{display:flex}
+#sideL{left:0}#sideR{right:0}
+.side .box{background:rgba(24,32,74,.88);border:3px solid #1a1008;border-radius:10px;padding:14px 12px}
+.side .lg{font:900 34px "Trebuchet MS",Arial;color:#ffcf3a;text-shadow:3px 3px 0 #6a3a1a;line-height:.95;margin-bottom:12px;letter-spacing:1px}
+.side .lg span{color:#ffffff;text-shadow:3px 3px 0 #3a3a4a}
+.side .credit{font-size:16px;color:#ffcf3a;font-weight:bold;margin-top:14px}
+.side kbd{display:inline-block;border:2px solid #7a86a8;border-radius:5px;padding:1px 7px;margin:2px;color:#fff;font:bold 13px Arial;background:#4a5478;text-shadow:none}
+.side p{margin:7px 0;line-height:1.35}
+</style></head><body>
+<canvas id="c" tabindex="0" aria-label="Hedgehog Highway game"></canvas>
+<div class="side" id="sideL"><div class="box"><div class="lg">HEDGEHOG<br><span>HIGHWAY</span></div><p>Hop them home, one burrow at a time</p><div class="credit">Made by Retrogamingdad</div></div></div>
+<div class="side" id="sideR"><div class="box"><p><b>CONTROLS</b></p><p><kbd>&larr;</kbd><kbd>&uarr;</kbd><kbd>&darr;</kbd><kbd>&rarr;</kbd> or <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> hop</p><p>Click ahead of or beside the hedgehog to hop that way</p><p><kbd>B</kbd> booster, <kbd>Esc</kbd> pause</p><p>Keys can be changed in Settings &gt; Controls</p><p>Controller: D-pad or stick, X booster, Start pause</p></div></div>
+<script>
+/* RUN.world ads bridge. Default no-op until/unless rundot-ads.js loads inside the RUN host.
+   Safe on desktop / Pages / local file: the game falls back to a short placeholder. */
+window.HHAds = window.HHAds || {available:false,isRunHost(){return false},async isRewardedReady(){return false},async showRewarded(){return false},async showInterstitial(){return false}};
+window.HHAnalytics = window.HHAnalytics || {available:false,recordCustomEvent(){},trackFunnelStep(){}};
+</script>
+<script type="module">try{if(location.protocol!=='file:')await import('./rundot-ads.js')}catch(_){/* SDK bundle missing (local file / Pages) - keep no-op HHAds */}</script>
+<script src="game.js"></script>
+</body></html>

@@ -1,7 +1,7 @@
 (()=>{
 'use strict';
 /* Rocket Pup Hop - core: constants, helpers, save data, shop catalog, daily missions. Made by Retrogamingdad */
-const VERSION='1.0.0';
+const VERSION='1.0.1';
 const W=216;            // internal pixel width (216x384 x5 = 1080x1920)
 const PPM=12;           // pixels per meter of height
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
@@ -551,9 +551,34 @@ function textImg(s,col,sc){const k=s+'|'+col+'|'+sc;let c=tcache.get(k);if(c)ret
  for(let i=0;i<s.length;i++){const gl=GL[s[i]];if(!gl)continue;for(let j=0;j<35;j++)if(gl[j]==='#')g.fillRect((i*6+j%5)*sc,((j/5)|0)*sc,sc,sc)}
  if(tcache.size>900)tcache.clear();tcache.set(k,c);return c}
 function tw(s,sc){return(String(s).length*6-1)*(sc||1)}
+const TR={on:false,list:[],boxes:[]};
 function T(s,x,y,sc,col,al,sh){s=String(s).toUpperCase();sc=sc||1;col=col||'#fff';const w=tw(s,sc);let px=al==='c'?x-w/2:al==='r'?x-w:x;px=Math.round(px);y=Math.round(y);
  if(sh!==null&&sh!==false){const o=sh&&typeof sh==='object'?sh:null;const so=sc>=4?2:1;cx.drawImage(textImg(s,(o&&o.c)||'#10163a',sc),px+so,y+so)}
- cx.drawImage(textImg(s,col,sc),px,y)}
+ cx.drawImage(textImg(s,col,sc),px,y);
+ // text registry for the layout audit (tools/layout-audit.mjs); positions are in the current 216-wide logical space
+ if(TR.on){const m=cx.getTransform();const ww=w+(sh!==null&&sh!==false?1:0),hh=7*sc+(sh!==null&&sh!==false?1:0);
+  const xs=[px,px+ww].map(X=>m.a*X+m.c*y+m.e),xe=[px,px+ww].map(X=>m.a*X+m.c*(y+hh)+m.e);
+  const ys=[y,y+hh].map(Y=>m.b*px+m.d*Y+m.f),ye=[y,y+hh].map(Y=>m.b*(px+ww)+m.d*Y+m.f);
+  const x0=Math.min(...xs,...xe),x1=Math.max(...xs,...xe),y0=Math.min(...ys,...ye),y1=Math.max(...ys,...ye);
+  TR.list.push({s,x:x0,y:y0,w:x1-x0,h:y1-y0,sc})}}
+function TB(kind,x,y,w,h,id){if(TR.on){const m=cx.getTransform();TR.boxes.push({kind,id:id||'',x:m.a*x+m.c*y+m.e,y:m.b*x+m.d*y+m.f,w:w*Math.abs(m.a),h:h*Math.abs(m.d)})}}
+/* shared fit-text helper: draws s centred/left/right inside maxW with `pad` px padding on each side.
+   Integer bitmap scales only, so it first tries the requested scale, then smaller scales, then wraps onto up to maxLines lines.
+   Returns the number of lines drawn (line pitch 8*sc+1). */
+function fitWrap(s,maxW,sc){if(String(s).includes('\n'))return String(s).toUpperCase().split('\n').flatMap(p=>fitWrap(p,maxW,sc));const words=String(s).toUpperCase().split(/\s+/).filter(Boolean).flatMap(w=>/.-./.test(w)?w.split(/(?<=-)/):[w]);const out=[];let cur='';
+ for(const wd of words){const t=cur?(cur.endsWith('-')?cur+wd:cur+' '+wd):wd;if(cur&&tw(t,sc)>maxW){out.push(cur);cur=wd}else cur=t}if(cur)out.push(cur);return out.length?out:['']}
+function fitLayout(s,maxW,o){o=o||{};const pad=o.pad==null?6:o.pad,avail=maxW-2*pad;const maxSc=o.sc||1,minSc=o.minSc||1,maxLines=o.maxLines||1;
+ if(!String(s).includes('\n'))for(let sc=maxSc;sc>=minSc;sc--){if(tw(String(s).toUpperCase(),sc)<=avail)return{lines:[String(s).toUpperCase()],sc}}
+ for(let sc=maxSc;sc>=minSc;sc--){const L=fitWrap(s,avail,sc);if(L.length<=maxLines&&L.every(l=>tw(l,sc)<=avail))return{lines:L,sc}}
+ let L=fitWrap(s,avail,minSc);
+ // too many lines for the allowed count: keep the text on maxLines lines and condense horizontally instead of overflowing
+ if(L.length>maxLines){if(maxLines===1&&!String(s).includes('\n'))L=[String(s).toUpperCase()];else L=L.slice(0,maxLines-1).concat([L.slice(maxLines-1).join(' ')])}
+ // a single word wider than the box: condense it horizontally (pixel-crisp enough at >=0.6) instead of overflowing
+ return{lines:L,sc:minSc,squash:L.map(l=>{const w=tw(l,minSc);return w>avail?Math.max(.5,avail/w):1})}}
+function fitText(s,x,y,maxW,o){o=o||{};const L=fitLayout(s,maxW,o);const pitch=o.pitch||(8*L.sc+1);
+ L.lines.forEach((ln,i)=>{const q=L.squash?L.squash[i]:1;if(q<1){if(TR.on)(TR.sq=TR.sq||[]).push([ln,+q.toFixed(2)]);cx.save();cx.translate(Math.round(x),0);cx.scale(q,1);cx.translate(-Math.round(x),0)}
+  T(ln,x,y+i*pitch,L.sc,o.col||'#fff',o.al||'c',o.sh===undefined?null:o.sh);if(q<1)cx.restore()});return L.lines.length}
+function fitHeight(s,maxW,o){const L=fitLayout(s,maxW,o);return L.lines.length*(o&&o.pitch||(8*L.sc+1))}
 const R=(x,y,w,h,c)=>{cx.fillStyle=c;cx.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))};
 const OUT='#2b1b2f';
 function mix(a,b,t){const pa=parseInt(a.slice(1),16),pb=parseInt(b.slice(1),16);const r=(pa>>16&255)*(1-t)+(pb>>16&255)*t,g=(pa>>8&255)*(1-t)+(pb>>8&255)*t,bl=(pa&255)*(1-t)+(pb&255)*t;return'#'+((1<<24)+(Math.round(r)<<16)+(Math.round(g)<<8)+Math.round(bl)).toString(16).slice(1)}
@@ -757,14 +782,34 @@ function drawParticles(camY){for(const p of PT){const sy=p.y-camY,a=clamp(p.life
 /* Rocket Pup Hop - immediate-mode pixel UI + all menu screens */
 const UI={hits:[],press:null,scroll:{},lastDown:null};
 const C={yellow:['#ffcf3a','#c9921f','#fff0a0'],green:['#4fd05a','#2b8f3a','#a8f5a0'],blue:['#4a8fe8','#2b5cb0','#a8d0ff'],red:['#ee5a4a','#a8352b','#ffb0a0'],orange:['#ff9a3a','#c9601f','#ffd0a0'],grey:['#7a86a8','#4a5478','#b8c2de'],pink:['#ee6ac0','#a83a8a','#ffb8ee'],dark:['#2a3560','#18204a','#4a5a90']};
-function panel(x,y,w,h,col){col=col||'#1a2552';R(x-1,y-1,w+2,h+2,OUT);R(x,y,w,h,col);R(x,y,w,1,mix(col,'#ffffff',.25));R(x,y+h-1,w,1,mix(col,'#000000',.3))}
+function panel(x,y,w,h,col){col=col||'#1a2552';TB('panel',x,y,w,h);R(x-1,y-1,w+2,h+2,OUT);R(x,y,w,h,col);R(x,y,w,1,mix(col,'#ffffff',.25));R(x,y+h-1,w,1,mix(col,'#000000',.3))}
+/* button text: label (+ optional sub line) fitted inside the button.
+   Candidates in preference order: label at requested scale + 1-line sub; + 2-line wrapped sub; smaller label scale...
+   The first candidate whose lines all fit the width and whose block fits the button face (above the 3px bottom shade) wins. */
+function fitBtnText(label,sub,x,y,w,h,sc0,ip,col,sh,pad){
+ pad=pad==null?5:pad;const avail=w-2*pad-(ip||0);let pick=null,fallback=null;
+ outer:for(let lsc=sc0;lsc>=1;lsc--)for(let subL=1;subL<=2;subL++){
+  const Ls=fitLayout(label,avail+2*pad,{sc:lsc,minSc:lsc,pad:pad,maxLines:sub?1:2});
+  const Lt=sub?fitLayout(sub,w-(ip||0),{pad:pad,maxLines:subL}):null;
+  const okW=Ls.lines.every(l=>tw(l,Ls.sc)<=avail)&&(!Lt||Lt.lines.every((l,k)=>tw(l,Lt.sc)*(Lt.squash?Lt.squash[k]:1)<=w-2*pad-(ip||0)));
+  const hL=Ls.lines.length*7*Ls.sc+(Ls.lines.length-1)*2,hT=Lt?Lt.lines.length*7+(Lt.lines.length-1)*1:0;
+  const tot=hL+(Lt?2+hT:0);
+  const c={Ls,Lt,hL,tot};
+  if(!fallback||tot<fallback.tot)fallback=c;
+  if(okW&&tot<=h-3){pick=c;break outer}}
+ const{Ls,Lt,hL,tot}=pick||fallback;
+ const ty=y+Math.floor((h-3-tot)/2);
+ const lcx=x+(ip||0)/2+w/2;
+ Ls.lines.forEach((ln,k)=>drawSq(ln,lcx,ty+k*(7*Ls.sc+2),Ls.sc,col,'c',sh,Ls.squash?Ls.squash[k]:1));
+ if(Lt){const sy=ty+hL+2;Lt.lines.forEach((ln,k)=>drawSq(ln,lcx,sy+k*8,Lt.sc,col,'c',sh,Lt.squash?Lt.squash[k]:1))}}
+function drawSq(s,x,y,sc,col,al,sh,q){if(q&&q<1){cx.save();cx.translate(Math.round(x),0);cx.scale(q,1);cx.translate(-Math.round(x),0)}
+ T(s,x,y,sc,col,al,sh);if(q&&q<1)cx.restore()}
 function btn(id,x,y,w,h,label,cb,o){o=o||{};const c=C[o.col||'yellow'];const pr=UI.press&&UI.press.id===id&&UI.press.in;const dis=!!o.dis;const oy=pr?1:0;
  x=Math.round(x);y=Math.round(y);
  R(x-1,y-1+oy,w+2,h+2,OUT);R(x,y+oy,w,h,dis?'#59607a':c[0]);R(x,y+oy,w,2,dis?'#7a829c':c[2]);R(x,y+h-3+oy,w,3,dis?'#434a62':c[1]);
- const sc=o.sc||2;const ty=o.sub?y+oy+Math.floor((h-7*sc-9)/2):y+oy+Math.floor((h-7*sc)/2)-1;
+ TB('btn',x,y,w,h,id);
+ fitBtnText(label,o.sub,x,y+oy,w,h,o.sc||2,o.icon?14:0,dis?'#c0c6da':'#ffffff',{c:dis?'#2d3348':c[1]},o.pad);
  if(o.icon)o.icon(x+8,y+oy+h/2);
- T(label,x+w/2+(o.icon?6:0),ty,sc,dis?'#c0c6da':'#ffffff','c',{c:dis?'#2d3348':c[1]});
- if(o.sub)T(o.sub,x+w/2,ty+7*sc+3,1,dis?'#aab0c8':'#ffffff','c',{c:dis?'#2d3348':c[1]});
  UI.hits.push({id,x,y,w,h,cb:dis?null:cb,dis})}
 function hitAt(gx,gy){for(let i=UI.hits.length-1;i>=0;i--){const h=UI.hits[i];if(gx>=h.x&&gx<h.x+h.w&&gy>=h.y&&gy<h.y+h.h)return h}return null}
 function iconBone(x,y,s){R(x-4,y-2,8,4,OUT);R(x-3,y-1,6,2,'#fff6e8');R(x-5,y-3,3,3,OUT);R(x-4,y-2,2,2,'#fff6e8');R(x-5,y,3,3,OUT);R(x-4,y,2,2,'#fff6e8');R(x+2,y-3,3,3,OUT);R(x+2,y-2,2,2,'#fff6e8');R(x+2,y,3,3,OUT);R(x+2,y,2,2,'#fff6e8')}
@@ -803,7 +848,7 @@ function scrTitle(){
  btn('how',28+half,y0+98,half,20,'HOW TO PLAY',()=>{Audio_.play('click');G.screen='how'},{col:'grey',sc:1});
  // status line
  iconBone(14,H-32);T(fmt(SAVE.bones),22,H-35,1,'#fff7c2','l');T('BEST '+fmt(SAVE.best)+'M',W-8,H-35,1,'#bfe6ff','r');
- T('MADE BY RETROGAMINGDAD',W/2,H-17,1,'#ffd23c','c',{c:'#7a3a1a'});T('V'+VERSION,W/2,H-8,1,'#8fa4d8','c',null)}
+ T('MADE BY RETROGAMINGDAD',W/2,H-19,1,'#ffd23c','c',{c:'#7a3a1a'});T('V'+VERSION,W/2,H-8,1,'#8fa4d8','c',null)}
 
 function dailyReady(){const m=missionFor(SAVE.daily.d);return SAVE.daily.prog>=m.goal&&!SAVE.daily.claimed}
 
@@ -916,15 +961,15 @@ function scrContinue(){drawWorldFrame();dim(.65);const y=96+offY();const w=G.wor
 function scrResult(){drawBG(G.res.camY||0,G.t,G.res.m);dim(.6);const r=G.res,y=26+offY();
  if(r.level){T(r.win?'LEVEL CLEAR!':'LEVEL FAILED',W/2,y,2,r.win?'#7dff9a':'#ff8a7a','c');T('LEVEL '+r.level+' '+levelParams(r.level).name.toUpperCase(),W/2,y+20,1,'#bfe6ff','c')}
  else{T('RUN OVER',W/2,y,3,'#ffd23c','c',{c:'#7a3a1a'})}
- panel(14,y+38,W-28,r.level?138:112);
+ panel(14,y+38,W-28,r.level?144:94);
  T(r.m+' M',W/2,y+46,4,'#ffffff','c',{c:'#2b5cb0'});
  if(r.level){for(let i=0;i<3;i++){const on=(r.stars||0)>i,pop=clamp((G.t-r.t0-.25*i)*4,0,1);iconStar(W/2-24+i*24,y+92,on&&pop>=1,2)}
   const L=[['REACHED THE FLAG',r.info&&r.info.reach],['60% OF BONES',r.info&&r.info.bones],['NO HEARTS LOST',r.info&&r.info.flawless]];L.forEach((l,i)=>T((l[1]?'+ ':'- ')+l[0],24,y+112+i*11,1,l[1]?'#7dff9a':'#8fa4d8','l',null))}
  else{if(r.isBest)T('NEW BEST!',W/2,y+80,2,Math.floor(G.t*4)%2?'#ffd23c':'#ffffff','c',{c:'#7a3a1a'});else T('BEST '+fmt(SAVE.best)+' M',W/2,y+82,1,'#bfe6ff','c')}
  const by=y+(r.level?96:84)+(r.level?50:0)-(r.level?50:0);
- iconBone(W/2-32,y+(r.level?172:100));T('+'+(r.doubled?r.bones*2:r.bones),W/2-24,y+(r.level?169:97),2,'#fff7c2','l');
- if(r.dailyMsg)T(r.dailyMsg,W/2,y+(r.level?190:118),1,'#7dff9a','c');
- let by2=y+(r.level?200:136);
+ {const bs='+'+fmt(r.doubled?r.bones*2:r.bones),gw=10+tw(bs,2),gx=Math.round(W/2-gw/2),ty=y+(r.level?146:97);iconBone(gx+4,ty+3);T(bs,gx+10,ty,2,'#fff7c2','l')}
+ if(r.dailyMsg)T(r.dailyMsg,W/2,y+(r.level?167:117),1,'#7dff9a','c');
+ let by2=y+(r.level?200:140);
  const bw=W-36;
  if(!r.doubled&&r.bones>0)btn('dbl',18,by2,bw,24,'DOUBLE BONES',()=>{watchRewarded('double_bones','Double Bones').then(ok=>{if(ok){SAVE.bones+=r.bones;SAVE.totalBones+=r.bones;r.doubled=true;writeSave();Audio_.play('buy');vibrate(25);spawn(20,W/2,H/2,{cols:['#ffd23c','#fff7c2'],s0:30,s1:50,l0:.5,sq:true,sz:3})}else toast('NO AD READY, TRY AGAIN')})},{col:'yellow',sc:1,sub:'WATCH AN AD',icon:iconBone});
  else by2-=28;
@@ -1104,7 +1149,7 @@ function drawHUD(){
  if(w.shield>0){R(W-22,H-23,16,16,'rgba(0,0,0,0)');cx.globalAlpha=.8;R(W-20,H-21,14,14,'#2b5cb0');cx.globalAlpha=1;R(W-17,H-18,8,8,'#7ee8ff');T(w.shield,W-13,H-18,1,'#10163a','c',null)}
  if(w.p.rocket>0)T('ROCKET!',W/2,70,2,'#ffb13c','c',{c:'#7a2a10'});
  // banner
- if(G.banner){const b=G.banner,a=clamp(Math.min(b.t,2.4-b.t)*3,0,1);cx.globalAlpha=a;const ty=H*.22;R(0,ty-4,W,22,'rgba(0,0,0,0)');cx.globalAlpha=a*.6;R(0,ty-5,W,24,'#0a0f2a');cx.globalAlpha=a;T(b.text,W/2,ty,2,'#ffd23c','c',{c:'#7a3a1a'});cx.globalAlpha=1}
+ if(G.banner){const b=G.banner,a=clamp(Math.min(b.t,2.4-b.t)*3,0,1);cx.globalAlpha=a;const ty=H*.22;R(0,ty-4,W,22,'rgba(0,0,0,0)');cx.globalAlpha=a*.6;R(0,ty-5,W,24,'#0a0f2a');cx.globalAlpha=a;fitText(b.text,W/2,ty+(b.text.length>13?0:0),W-8,{sc:2,pad:0,col:'#ffd23c',sh:{c:'#7a3a1a'}});cx.globalAlpha=1}
  // toast
  if(G.toastT>0){const a=clamp(G.toastT*3,0,1);cx.globalAlpha=a;const s=G.toastS;const ww=tw(s,1)+14;panel(W/2-ww/2,H-48,ww,14,'#10163a');T(s,W/2,H-45,1,'#fff','c',null);cx.globalAlpha=1}
  // tutorial hint

@@ -13,7 +13,7 @@ var __export = (target, all) => {
     __defProp(target, name, { get: all[name], enumerable: true });
 };
 
-// node_modules/@series-inc/rundot-game-sdk/dist/dist-DxOnYUkS.js
+// ../../../comet-golf/game/node_modules/@series-inc/rundot-game-sdk/dist/dist-DxOnYUkS.js
 var dist_DxOnYUkS_exports = {};
 __export(dist_DxOnYUkS_exports, {
   Filter: () => Filter,
@@ -54,7 +54,7 @@ function isWordProfane(word, config) {
 }
 var __create, __defProp2, __defProps, __getOwnPropDesc, __getOwnPropDescs, __getOwnPropNames2, __getOwnPropSymbols, __getProtoOf, __hasOwnProp, __propIsEnum, __defNormalProp, __spreadValues, __spreadProps, __commonJS, __copyProps, __toESM, __async, require_react_production_min, require_react, dictionary_default, SeverityLevel, POSITIVE_INDICATORS, NEGATIVE_INDICATORS, GAMING_POSITIVE, POSITIVE_PHRASES, NEGATIVE_PHRASES, ContextAnalyzer, Filter, globalWhitelist_default, import_react, useProfanityChecker;
 var init_dist_DxOnYUkS = __esm({
-  "node_modules/@series-inc/rundot-game-sdk/dist/dist-DxOnYUkS.js"() {
+  "../../../comet-golf/game/node_modules/@series-inc/rundot-game-sdk/dist/dist-DxOnYUkS.js"() {
     __create = Object.create;
     __defProp2 = Object.defineProperty;
     __defProps = Object.defineProperties;
@@ -3535,7 +3535,7 @@ var init_dist_DxOnYUkS = __esm({
   }
 });
 
-// node_modules/@series-inc/rundot-game-sdk/dist/errors-Hh9bR1wU.js
+// ../../../comet-golf/game/node_modules/@series-inc/rundot-game-sdk/dist/errors-Hh9bR1wU.js
 function _typeof(o) {
   "@babel/helpers - typeof";
   return _typeof = "function" == typeof Symbol && "symbol" == typeof Symbol.iterator ? function(o2) {
@@ -3591,7 +3591,7 @@ var RateLimitedError = class extends RundotApiError {
   }
 };
 
-// node_modules/@series-inc/rundot-game-sdk/dist/TeamLeaderboardApi-4NA-8Ct5.js
+// ../../../comet-golf/game/node_modules/@series-inc/rundot-game-sdk/dist/TeamLeaderboardApi-4NA-8Ct5.js
 var CREDITS_EXHAUSTED_CODE = "CREDITS_EXHAUSTED";
 var CreditsExhaustedError = class extends Error {
   constructor(message, info) {
@@ -3790,7 +3790,7 @@ function toTeamLeaderboardError(error) {
   return new TeamLeaderboardError(message, code);
 }
 
-// node_modules/@series-inc/rundot-game-sdk/dist/ClipsApiImpl-jUr9N0QT.js
+// ../../../comet-golf/game/node_modules/@series-inc/rundot-game-sdk/dist/ClipsApiImpl-jUr9N0QT.js
 function createProxiedMethod(methodName, mockImpl) {
   return function(...args) {
     if (methodName.startsWith("on") && typeof args[0] === "function") {
@@ -10724,7 +10724,7 @@ var ClipsApiImpl = class {
   }
 };
 
-// node_modules/@series-inc/rundot-game-sdk/dist/clips-CRvwlR03.js
+// ../../../comet-golf/game/node_modules/@series-inc/rundot-game-sdk/dist/clips-CRvwlR03.js
 var RpcAdsApi = class {
   constructor(rpcClient) {
     _defineProperty(this, "rpcClient", void 0);
@@ -17975,7 +17975,7 @@ function initializeClips(rundotGameApi, host) {
   rundotGameApi.clips = host.clips;
 }
 
-// node_modules/@series-inc/rundot-game-sdk/dist/rundot-game-api/index.js
+// ../../../comet-golf/game/node_modules/@series-inc/rundot-game-sdk/dist/rundot-game-api/index.js
 function initializeAudioGen(rundotGameApi, host) {
   rundotGameApi.audioGen = host.audioGen;
 }

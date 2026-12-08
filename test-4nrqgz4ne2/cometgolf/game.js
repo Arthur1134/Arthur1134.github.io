@@ -4,7 +4,7 @@
    One-touch neon space mini-golf with gravity. Original vector art + procedural WebAudio synthwave.
    No test / unlock-all flags exist in this build. */
 'use strict';
-const VERSION='1.0.0';
+const VERSION='1.0.1';
 const QS=new URLSearchParams(location.search);
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t,rnd=(a,b)=>a+Math.random()*(b-a);
 const TAU=Math.PI*2;
@@ -628,7 +628,7 @@ const UI=(()=>{
     let tabs='';for(let i=0;i<4;i++)tabs+=`<button class="wtab ${i===mapGal?'on':''} ${galaxyOpen(i)?'':'lock'}" data-a="gal" data-v="${i}" style="--c:${GALAXIES[i].c1}">${galaxyOpen(i)?'':'🔒 '}${i+1}</button>`;
     let cells='';for(let h=0;h<10;h++){const i=mapGal*10+h,open=save.open>i,H=HOLES[i],s=save.stars[i]|0;
       cells+=`<button class="lvl ${open?'':'lock'} ${h===9?'fin':''}" data-a="${open?'hole':'locked'}" data-v="${i}">${open?h+1:'🔒'}<small>${open?star(s):''}</small><i>PAR ${H.par}</i></button>`}
-    set('s-map',`<div class="panel"><h2 style="--c:${G.c1}">${G.name.toUpperCase()}</h2><div class="sub">${G.sub.toUpperCase()} · ★ ${totalStars(mapGal)}/30</div>
+    set('s-map',`<div class="panel"><h2 style="--c:${G.c1}">${G.name.toUpperCase()}</h2><div class="sub">${G.sub.toUpperCase()} · <span class="nw">★ ${totalStars(mapGal)}/30</span></div>
       <div class="wtabs">${tabs}</div>${galaxyOpen(mapGal)?`<div class="lvls">${cells}</div>`:`<p class="lockmsg">🔒 Finish hole 10 of ${GALAXIES[mapGal-1].name} to open this galaxy.</p>`}
       <p><span class="dust">✦ ${fmt(save.dust)}</span></p><div class="row"><button class="btn dimb" data-a="title">BACK</button><button class="btn pink" data-a="shop">SHOP</button></div>${credit}</div>`);show('s-map')}
   function shop(tab){if(tab)shopTab=tab;let body='';

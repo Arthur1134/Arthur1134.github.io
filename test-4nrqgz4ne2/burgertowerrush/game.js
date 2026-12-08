@@ -98,7 +98,7 @@ function fitLayout(s,maxW,o){o=o||{};const pad=o.pad==null?6:o.pad,avail=maxW-2*
  // a single word wider than the box: condense it horizontally (pixel-crisp enough at >=0.6) instead of overflowing
  return{lines:L,sc:minSc,squash:L.map(l=>{const w=tw(l,minSc);return w>avail?Math.max(.5,avail/w):1})}}
 function fitText(s,x,y,maxW,o){o=o||{};const L=fitLayout(s,maxW,o);const pitch=o.pitch||(8*L.sc+1);
- L.lines.forEach((ln,i)=>{const q=L.squash?L.squash[i]:1;if(q<1){cx.save();cx.translate(Math.round(x),0);cx.scale(q,1);cx.translate(-Math.round(x),0)}
+ L.lines.forEach((ln,i)=>{const q=L.squash?L.squash[i]:1;if(q<1){if(TR.on)(TR.sq=TR.sq||[]).push([ln,+q.toFixed(2)]);cx.save();cx.translate(Math.round(x),0);cx.scale(q,1);cx.translate(-Math.round(x),0)}
   T(ln,x,y+i*pitch,L.sc,o.col||'#fff',o.al||'c',o.sh===undefined?null:o.sh);if(q<1)cx.restore()});return L.lines.length}
 function fitHeight(s,maxW,o){const L=fitLayout(s,maxW,o);return L.lines.length*(o&&o.pitch||(8*L.sc+1))}
 const R=(x,y,w,h,c)=>{cx.fillStyle=c;cx.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))};
@@ -702,10 +702,10 @@ function scrShop(){const tab=G.shopTab|0;drawBG(0,G.t,tab===2&&G.pvTheme?G.pvThe
  cx.save();cx.beginPath();cx.rect(0,ly,W,lh);cx.clip();
  for(let i=0;i<items.length;i++){const it=items[i],y=ly+i*rh-sy;if(y>ly+lh||y+rh<ly)continue;
   panel(6,y+1,W-12,rh-3,'#2a2040');
-  if(tab===3){const lv=SAVE.up[it.id]||0,max=it.max;T(it.name,12,y+6,1,'#fff','l');T(it.desc,12,y+16,1,'#ffd08a','l');
-   for(let k=0;k<max;k++){R(12+k*10,y+28,8,6,OUT);R(13+k*10,y+29,6,4,k<lv?'#4fd05a':'#4a4060')}
+  if(tab===3){const lv=SAVE.up[it.id]||0,max=it.max;T(it.name,12,y+4,1,'#fff','l');fitText(it.desc,12,y+14,134,{al:'l',pad:0,sc:1,maxLines:2,col:'#ffd08a'});
+   for(let k=0;k<max;k++){R(12+k*10,y+33,8,6,OUT);R(13+k*10,y+34,6,4,k<lv?'#4fd05a':'#4a4060')}
    const full=lv>=max,cost=it.costs[lv];const can=!full&&SAVE.tips>=cost;
-   btn('up'+it.id,W-76,y+7,64,rh-15,full?'MAX':fmt(cost),()=>buyUpgrade(it),{col:full?'grey':can?'green':'red',sc:1,dis:full,icon:full?null:iconTip})}
+   btn('up'+it.id,W-66,y+7,54,rh-15,full?'MAX':fmt(cost),()=>buyUpgrade(it),{col:full?'grey':can?'green':'red',sc:1,dis:full,icon:full?null:iconTip})}
   else{const slot=slotOf(tab),own=!!SAVE.own[slot][it.id],eq=SAVE.eq[slot]===it.id;
    if(slot==='hat'){cx.save();cx.beginPath();cx.rect(8,Math.max(ly,y+2),32,rh-5);cx.clip();cx.translate(23,y+rh-6);cx.scale(2,2);drawHat(it.id,0,0,G.t);cx.restore()}
    else if(slot==='plate')drawIng('plate',23,y+rh/2+2,26,{plate:it.id,t:G.t});
@@ -760,7 +760,7 @@ function scrPause(){drawWorldFrame();dim(.6);const y=100+offY();panel(20,y,W-40,
  btn('pq',34,y+128,W-68,22,'QUIT TO MENU',()=>{Audio_.play('back');quitToMenu()},{col:'red',sc:1})}
 function scrContinue(){drawWorldFrame();dim(.65);const y=96+offY();const w=G.world;panel(14,y,W-28,184,'#2a2040');
  T('OOPS!',W/2,y+10,4,'#ff6a5a','c',{c:'#4a1a1a'});T(heightCm(w)+' CM',W/2,y+46,2,'#fff','c');
- fitText('THE TOWER TIPPED! KEEP COOKING?',W/2,y+66,W-28,{pad:4,sc:1,col:'#ffd08a'});
+ fitText('TOWER TIPPED! KEEP COOKING?',W/2,y+66,W-28,{pad:4,sc:1,col:'#ffd08a'});
  btn('cont',22,y+82,W-44,34,'CONTINUE',()=>{watchRewarded('continue_run','Continue Run').then(ok=>{if(ok)doContinue();else toast('NO AD READY, TRY AGAIN')})},{col:'green',sc:2,sub:'WATCH AN AD',icon:iconPlay});
  btn('nothx',22,y+126,W-44,26,'NO THANKS',()=>{Audio_.play('back');finishRun()},{col:'grey',sc:1});
  T(w.revives+'/2 CONTINUES USED',W/2,y+162,1,'#ffd08a','c',null)}

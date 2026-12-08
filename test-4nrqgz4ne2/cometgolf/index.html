@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#070220">
+<meta name="description" content="Comet Golf - one-touch neon space mini-golf with gravity, by Retro Gaming Dad">
+<title>Comet Golf</title>
+<link rel="icon" href="icons/icon-32.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><link rel="manifest" href="manifest.json">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#070220;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;font-family:"Trebuchet MS","Segoe UI",Arial,sans-serif;color:#e8f6ff}
+#c{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+#ui{position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none}
+.scr{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;pointer-events:auto;background:rgba(5,1,20,.8);overflow-y:auto;padding:max(14px,env(safe-area-inset-top)) 12px max(14px,env(safe-area-inset-bottom));box-sizing:border-box;text-align:center}
+.scr.on{display:flex}
+#s-title{background:radial-gradient(ellipse at 50% 30%,rgba(60,10,90,.55),rgba(5,1,20,.82))}
+.panel{width:min(94vw,440px);max-width:440px;margin:auto 0}
+h1{margin:0 0 4px;font-size:clamp(46px,13vw,72px);line-height:.92;letter-spacing:2px;color:#fff;text-shadow:0 0 6px #19f0ff,0 0 18px #19f0ff,0 0 34px #b04dff;font-style:italic}
+h1 .m{color:#ffd23c;text-shadow:0 0 6px #ff9a1f,0 0 20px #ff3df0}
+h2{margin:6px 0 8px;font-size:27px;color:#fff;text-shadow:0 0 8px var(--c,#19f0ff),0 0 18px var(--c,#19f0ff);letter-spacing:1px}
+h2.redh{text-shadow:0 0 8px #ff2b5a,0 0 20px #ff2b5a}h2.goldh{text-shadow:0 0 8px #ffd23c,0 0 20px #ff9a1f}h2.pinkh{text-shadow:0 0 8px #ff3df0,0 0 20px #ff3df0}
+p{margin:6px 0;line-height:1.35;color:#c9e9ff}
+.sub{color:#9fb6ff;font-size:12px;letter-spacing:3px;margin-bottom:12px}
+.ball-ico{width:84px;height:84px;margin:6px auto 10px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff,#bff8ff 30%,#19f0ff 70%,rgba(25,240,255,0) 72%);box-shadow:0 0 30px #19f0ff,-40px 30px 40px -10px rgba(255,61,240,.6);animation:bob 2.4s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-8px) rotate(8deg)}}
+.btn{display:block;width:100%;margin:8px 0;padding:13px 10px;border-radius:14px;border:2px solid #19f0ff;background:rgba(10,30,60,.65);color:#fff;font:bold 18px "Trebuchet MS",Arial,sans-serif;letter-spacing:1px;box-shadow:0 0 10px rgba(25,240,255,.55),inset 0 0 10px rgba(25,240,255,.25);text-shadow:0 0 6px #19f0ff;cursor:pointer;touch-action:manipulation}
+.btn:active{transform:scale(.97)}
+.btn.pink{border-color:#ff3df0;box-shadow:0 0 10px rgba(255,61,240,.55),inset 0 0 10px rgba(255,61,240,.25);text-shadow:0 0 6px #ff3df0}
+.btn.gold{border-color:#ffd23c;box-shadow:0 0 10px rgba(255,210,60,.55),inset 0 0 10px rgba(255,210,60,.25);text-shadow:0 0 6px #ffb13c}
+.btn.green{border-color:#3dff8a;box-shadow:0 0 10px rgba(61,255,138,.55),inset 0 0 10px rgba(61,255,138,.25);text-shadow:0 0 6px #3dff8a}
+.btn.dimb{border-color:#4a5a8a;box-shadow:none;text-shadow:none;background:rgba(10,14,40,.7)}
+.btn.dim{opacity:.45}
+.btn small{display:block;font-size:12px;font-weight:normal;color:#c9e9ff;letter-spacing:0;margin-top:2px}
+.row{display:flex;gap:8px}.row .btn{flex:1}
+.credit{margin-top:12px;font-size:14px;color:#ffd23c;text-shadow:0 0 6px #ff9a1f;letter-spacing:1px;font-weight:bold}
+.dust{color:#ffd23c;font-weight:bold;text-shadow:0 0 6px #ff9a1f}.stc{color:#fff;font-weight:bold}
+.tot{font-size:18px}
+.st{color:#3a3f6a;font-size:1em}.st.on{color:#ffd23c;text-shadow:0 0 8px #ff9a1f}
+.bigstars{font-size:58px;letter-spacing:6px;margin:4px 0}
+.wtabs{display:flex;gap:6px;justify-content:center;margin:6px 0 10px;flex-wrap:wrap}
+.wtab{padding:8px 12px;border-radius:10px;border:2px solid #345;background:rgba(10,20,40,.7);color:#9ab;font:bold 14px Arial;cursor:pointer;touch-action:manipulation;min-width:46px}
+.wtab.on{border-color:var(--c,#19f0ff);color:#fff;box-shadow:0 0 10px var(--c,#19f0ff)}
+.wtab.lock{opacity:.45}
+.lvls{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:10px 0}
+.lvl{aspect-ratio:.85;border-radius:14px;border:2px solid #19f0ff;background:rgba(5,25,45,.8);color:#fff;font:bold 22px Arial;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 0 10px rgba(25,240,255,.45);touch-action:manipulation;padding:0}
+.lvl.fin{border-color:#ff3df0;box-shadow:0 0 12px rgba(255,61,240,.6)}
+.lvl.lock{opacity:.3}
+.lvl small{font-size:11px;letter-spacing:0}.lvl i{font-size:9px;color:#9fb6ff;font-style:normal;margin-top:2px}
+.lockmsg{padding:30px 10px;font-size:17px}
+.shopl{max-height:52vh;overflow-y:auto}
+.shopi{display:flex;align-items:center;gap:10px;padding:8px;margin:7px 0;border-radius:12px;border:2px solid #2a4a7a;background:rgba(8,18,40,.75);text-align:left}
+.shopi .t{flex:1}.shopi b{color:#fff}.shopi div small{color:#9cc4ff}
+.shopi .btn{width:auto;min-width:104px;margin:0;padding:9px 8px;font-size:15px}
+.sw{width:56px;height:56px;border-radius:10px;background:#0a0420;flex:none}.sw.sc{display:flex;align-items:center;justify-content:center;font-size:34px;color:#19f0ff;text-shadow:0 0 10px #19f0ff}
+.pips{color:#19f0ff;letter-spacing:2px;font-size:12px}
+.tog{display:flex;justify-content:space-between;align-items:center;padding:11px 12px;margin:7px 0;border-radius:12px;border:2px solid #2a4a7a;background:rgba(8,18,40,.75);font-size:17px;cursor:pointer;touch-action:manipulation}
+.tog .v{font-weight:bold;color:#3dff8a}.tog .v.off{color:#ff6b8a}
+.howto{text-align:left;font-size:14px;padding-left:22px}.howto li{margin:7px 0;color:#cfe8ff}
+.unlock{color:#fff;font-size:17px;text-shadow:0 0 8px #ff3df0}
+.tiny{font-size:11px;color:#7f9fca;margin-top:8px}
+#hud{position:absolute;inset:0;display:none;pointer-events:none}#hud.on{display:block}
+#h-top{position:absolute;left:var(--fx,0);width:var(--fw,100%);top:max(6px,env(safe-area-inset-top));display:flex;align-items:center;gap:6px;box-sizing:border-box;padding:0 4px}
+#h-info{flex:1;min-width:0;line-height:1.15}
+#h-name{font-size:14px;color:#c9e9ff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#h-name b{color:#fff;text-shadow:0 0 6px #19f0ff}
+#h-par{font-size:13px;color:#9fb6ff}#h-par b{color:#fff;font-size:15px}
+#h-stars{font-size:22px;letter-spacing:1px;white-space:nowrap}
+.hb{pointer-events:auto;border-radius:12px;border:2px solid #19f0ff;background:rgba(10,30,60,.75);color:#fff;font:bold 14px Arial;padding:8px 10px;box-shadow:0 0 8px rgba(25,240,255,.5);cursor:pointer;touch-action:manipulation}
+.hb small{display:block;font-size:10px;font-weight:normal;color:#9cc4ff}
+.hb.dim{opacity:.4}
+#h-pause{width:44px;height:44px;padding:0;font-size:18px}
+#h-bot{position:absolute;left:var(--fx,0);width:var(--fw,100%);bottom:max(8px,env(safe-area-inset-bottom));display:flex;justify-content:space-between;gap:8px;box-sizing:border-box;padding:0 4px}
+#h-bot .hb{flex:1;max-width:190px;border-color:#ffd23c;box-shadow:0 0 8px rgba(255,210,60,.45)}
+#tip{position:absolute;left:50%;bottom:96px;transform:translateX(-50%);width:min(86vw,400px);padding:12px 14px;border-radius:14px;background:rgba(10,4,34,.92);border:2px solid #ff3df0;box-shadow:0 0 16px rgba(255,61,240,.6);color:#fff;font:bold 16px "Trebuchet MS",Arial;display:none;pointer-events:auto;text-align:center;z-index:30;line-height:1.3}
+#tip.on{display:block;animation:pop .25s}#tip small{display:block;font-size:11px;color:#c9a9ff;font-weight:normal;margin-top:4px}
+@keyframes pop{from{transform:translateX(-50%) scale(.8);opacity:0}}
+#toast{position:absolute;left:50%;top:16%;transform:translateX(-50%);padding:10px 16px;border-radius:12px;background:rgba(5,10,30,.9);border:2px solid #19f0ff;box-shadow:0 0 14px rgba(25,240,255,.6);color:#fff;font:bold 16px Arial;display:none;pointer-events:none;max-width:86vw;text-align:center;z-index:40}
+.side{position:absolute;top:0;bottom:0;width:calc(var(--fx,0px) - 30px);display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#9fb6ff;font-size:15px;pointer-events:none;padding:0 10px;box-sizing:border-box}
+#sideL{left:0}#sideR{right:0}
+.side .lg{font:italic bold 40px "Trebuchet MS",Arial;color:#fff;text-shadow:0 0 8px #19f0ff,0 0 24px #b04dff;line-height:.95;margin-bottom:10px}
+.side .credit{font-size:16px}
+.side kbd{display:inline-block;border:1px solid #4a5a8a;border-radius:5px;padding:1px 6px;margin:2px;color:#fff;font:bold 12px Arial}
+.ad{position:absolute;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;background:rgba(0,0,0,.92);pointer-events:auto;z-index:50;color:#fff}
+.ad.on{display:flex}
+.ad .bar{width:220px;height:8px;border:1px solid #19f0ff;margin-top:12px}.ad .bar i{display:block;height:100%;background:#19f0ff;width:0}
+</style></head><body>
+<canvas id="c" tabindex="0" aria-label="Comet Golf game"></canvas>
+<div id="ui">
+ <div class="side" id="sideL"><div class="lg">COMET<br>GOLF</div><div>One-touch space mini-golf</div><div class="credit">Made by Retrogamingdad</div></div>
+ <div class="side" id="sideR"><div><b style="color:#fff">CONTROLS</b></div><div style="margin-top:8px">Mouse: pull back &amp; release</div><div>or <kbd>←</kbd><kbd>→</kbd> aim · <kbd>↑</kbd><kbd>↓</kbd> power</div><div><kbd>Shift</kbd> fine aim · <kbd>Space</kbd> shoot</div><div><kbd>Esc</kbd> pause · click in flight = fast-forward</div></div>
+ <div id="hud">
+  <div id="h-top"><div id="h-info"><div id="h-name"></div><div id="h-par"></div></div><div id="h-stars"></div><button class="hb" id="h-pause" aria-label="Pause">❚❚</button></div>
+  <div id="h-bot"><button class="hb" id="h-prev"></button><button class="hb" id="h-rew"></button></div>
+ </div>
+ <div id="tip"></div>
+ <div id="toast"></div>
+ <div class="scr" id="s-title"></div><div class="scr" id="s-map"></div><div class="scr" id="s-shop"></div><div class="scr" id="s-daily"></div>
+ <div class="scr" id="s-settings"></div><div class="scr" id="s-how"></div><div class="scr" id="s-pause"></div><div class="scr" id="s-result"></div>
+ <div class="scr" id="s-fail"></div><div class="scr" id="s-confirm"></div>
+ <div class="ad" id="adov"><div id="adkind" style="font:bold 14px Arial;letter-spacing:3px;color:#19f0ff">AD PREVIEW</div><div id="adname" style="font:bold 22px Arial;margin-top:6px"></div><div style="font-size:12px;color:#8ab;margin-top:6px">(placeholder - real ads only run inside the RUN app)</div><div class="bar"><i id="adbar"></i></div></div>
+</div>
+<script>
+/* RUN.world ads bridge. Default no-op until/unless rundot-ads.js loads inside the RUN host.
+   Safe on desktop / Pages / local file: the game falls back to a short placeholder. */
+window.CGAds = window.CGAds || {available:false,isRunHost(){return false},async isRewardedReady(){return false},async showRewarded(){return false},async showInterstitial(){return false}};
+window.CGAnalytics = window.CGAnalytics || {available:false,recordCustomEvent(){},trackFunnelStep(){}};
+</script>
+<script type="module">try{if(location.protocol!=='file:')await import('./rundot-ads.js')}catch(_){/* SDK bundle missing (local file / Pages) - keep no-op CGAds */}</script>
+<script src="game.js"></script>
+</body></html>

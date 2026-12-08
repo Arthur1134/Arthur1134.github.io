@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#05020f">
+<meta name="description" content="Neon Vector Squad - a neon gate-runner shooter by Retro Gaming Dad">
+<title>Neon Vector Squad</title>
+<link rel="icon" href="icons/icon-32.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><link rel="manifest" href="manifest.json">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#05020f;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;font-family:"Trebuchet MS","Segoe UI",Arial,sans-serif;color:#e8f6ff}
+#c{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+#ui{position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none}
+.scr{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;pointer-events:auto;background:rgba(4,1,14,.78);overflow-y:auto;padding:max(14px,env(safe-area-inset-top)) 12px max(14px,env(safe-area-inset-bottom));box-sizing:border-box;text-align:center}
+.scr.on{display:flex}
+.scr.clear{background:transparent}
+.panel{width:min(94vw,440px);max-width:440px}
+h1{margin:0 0 4px;font-size:clamp(34px,9vw,58px);line-height:.95;letter-spacing:2px;color:#fff;text-shadow:0 0 6px #19f0ff,0 0 18px #19f0ff,0 0 34px #b04dff;font-style:italic}
+h1 .m{color:#ff3df0;text-shadow:0 0 6px #ff3df0,0 0 20px #ff3df0}
+h2{margin:6px 0 10px;font-size:26px;color:#fff;text-shadow:0 0 8px #19f0ff,0 0 18px #19f0ff;letter-spacing:1px}
+h2.red{text-shadow:0 0 8px #ff2b5a,0 0 20px #ff2b5a}
+h2.gold{text-shadow:0 0 8px #ffd23c,0 0 20px #ff9a1f}
+p{margin:6px 0;line-height:1.35;color:#bfe9ff}
+.sub{color:#8fb6ff;font-size:13px;letter-spacing:3px;margin-bottom:14px}
+.btn{display:block;width:100%;margin:8px 0;padding:13px 10px;border-radius:12px;border:2px solid #19f0ff;background:rgba(10,30,60,.65);color:#fff;font:bold 18px "Trebuchet MS",Arial,sans-serif;letter-spacing:1px;box-shadow:0 0 10px rgba(25,240,255,.55),inset 0 0 10px rgba(25,240,255,.25);text-shadow:0 0 6px #19f0ff;cursor:pointer;touch-action:manipulation}
+.btn:active{transform:scale(.97)}
+.btn.pink{border-color:#ff3df0;box-shadow:0 0 10px rgba(255,61,240,.55),inset 0 0 10px rgba(255,61,240,.25);text-shadow:0 0 6px #ff3df0}
+.btn.gold{border-color:#ffd23c;box-shadow:0 0 10px rgba(255,210,60,.55),inset 0 0 10px rgba(255,210,60,.25);text-shadow:0 0 6px #ffb13c}
+.btn.green{border-color:#3dff8a;box-shadow:0 0 10px rgba(61,255,138,.55),inset 0 0 10px rgba(61,255,138,.25);text-shadow:0 0 6px #3dff8a}
+.btn.dim{opacity:.45}
+.btn small{display:block;font-size:12px;font-weight:normal;color:#bfe9ff;letter-spacing:0;margin-top:2px}
+.row{display:flex;gap:8px}.row .btn{flex:1}
+.credit{margin-top:14px;font-size:13px;color:#ffd23c;text-shadow:0 0 6px #ff9a1f;letter-spacing:1px}
+.coins{color:#ffd23c;font-weight:bold;text-shadow:0 0 6px #ff9a1f}
+.cards{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:8px 0}
+.card{flex:1 1 30%;min-width:110px;max-width:150px;padding:12px 8px;border-radius:14px;border:2px solid #b04dff;background:rgba(30,6,50,.8);box-shadow:0 0 14px rgba(176,77,255,.6);cursor:pointer;touch-action:manipulation;color:#fff}
+.card .ic{font-size:30px;height:38px;line-height:38px;text-shadow:0 0 10px #ff3df0}
+.card b{display:block;font-size:15px;margin:4px 0;text-shadow:0 0 6px #ff3df0}
+.card span{font-size:12px;color:#d8c8ff;line-height:1.25;display:block}
+.card.rare{border-color:#ffd23c;box-shadow:0 0 16px rgba(255,210,60,.7)}
+.card:active{transform:scale(.96)}
+.wtabs{display:flex;gap:4px;justify-content:center;margin:6px 0 10px;flex-wrap:wrap}
+.wtab{padding:7px 10px;border-radius:10px;border:2px solid #345;background:rgba(10,20,40,.7);color:#9ab;font:bold 14px Arial;cursor:pointer;touch-action:manipulation}
+.wtab.on{border-color:#19f0ff;color:#fff;box-shadow:0 0 10px rgba(25,240,255,.6)}
+.wtab.lock{opacity:.4}
+.lvls{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:10px 0}
+.lvl{aspect-ratio:1;border-radius:14px;border:2px solid #19f0ff;background:rgba(5,25,45,.8);color:#fff;font:bold 22px Arial;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 0 10px rgba(25,240,255,.45);touch-action:manipulation}
+.lvl.boss{border-color:#ff2b5a;box-shadow:0 0 12px rgba(255,43,90,.6)}
+.lvl.lock{opacity:.3;cursor:default}
+.lvl small{font-size:10px;color:#ffd23c;letter-spacing:1px}
+.shopi{display:flex;align-items:center;gap:10px;padding:9px;margin:7px 0;border-radius:12px;border:2px solid #2a4a7a;background:rgba(8,18,40,.75);text-align:left}
+.shopi .t{flex:1}.shopi b{color:#fff}.shopi div small{color:#9cc4ff}
+.shopi .btn{width:auto;min-width:96px;margin:0;padding:9px 8px;font-size:15px}
+.pips{color:#19f0ff;letter-spacing:2px;font-size:12px}
+.tog{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;margin:7px 0;border-radius:12px;border:2px solid #2a4a7a;background:rgba(8,18,40,.75);font-size:17px;cursor:pointer;touch-action:manipulation}
+.tog .v{font-weight:bold;color:#3dff8a}.tog .v.off{color:#ff6b8a}
+.daily{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin:12px 0}
+.dd{border-radius:10px;border:2px solid #2a4a7a;padding:6px 2px;font-size:11px;color:#9cc4ff}
+.dd b{display:block;color:#ffd23c;font-size:14px}
+.dd.got{border-color:#3dff8a;opacity:.55}.dd.today{border-color:#ffd23c;box-shadow:0 0 12px rgba(255,210,60,.7);color:#fff}
+.ad{position:absolute;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;background:rgba(0,0,0,.92);pointer-events:auto;z-index:50;color:#fff}
+.ad.on{display:flex}
+.ad .bar{width:220px;height:8px;border:1px solid #19f0ff;margin-top:12px}.ad .bar i{display:block;height:100%;background:#19f0ff;width:0}
+.howto{text-align:left;font-size:14px}
+.howto li{margin:6px 0;color:#cfe8ff}
+.tiny{font-size:11px;color:#7f9fca;margin-top:8px}
+#toast{position:absolute;left:50%;top:18%;transform:translateX(-50%);padding:10px 16px;border-radius:12px;background:rgba(5,10,30,.88);border:2px solid #19f0ff;box-shadow:0 0 14px rgba(25,240,255,.6);color:#fff;font:bold 16px Arial;display:none;pointer-events:none;max-width:86vw;text-align:center;z-index:40}
+</style></head><body>
+<canvas id="c" tabindex="0" aria-label="Neon Vector Squad game"></canvas>
+<div id="ui">
+ <div id="toast"></div>
+ <div class="scr" id="s-title"></div>
+ <div class="scr" id="s-map"></div>
+ <div class="scr" id="s-shop"></div>
+ <div class="scr" id="s-daily"></div>
+ <div class="scr" id="s-settings"></div>
+ <div class="scr" id="s-how"></div>
+ <div class="scr" id="s-pause"></div>
+ <div class="scr" id="s-cards"></div>
+ <div class="scr" id="s-result"></div>
+ <div class="scr" id="s-revive"></div>
+ <div class="scr clear" id="s-bossask"></div>
+ <div class="scr" id="s-confirm"></div>
+ <div class="ad" id="adov"><div id="adkind" style="font:bold 14px Arial;letter-spacing:3px;color:#19f0ff">AD PREVIEW</div><div id="adname" style="font:bold 22px Arial;margin-top:6px"></div><div style="font-size:12px;color:#8ab;margin-top:6px">(placeholder - real ads only run inside the RUN app)</div><div class="bar"><i id="adbar"></i></div></div>
+</div>
+<script>
+/* RUN.world ads bridge. Default no-op until/unless rundot-ads.js loads inside the RUN host.
+   Safe on desktop / Pages / local file: the game falls back to a short placeholder. */
+window.NVSAds = window.NVSAds || {available:false,isRunHost(){return false},async isRewardedReady(){return false},async showRewarded(){return false},async showInterstitial(){return false}};
+window.NVSAnalytics = window.NVSAnalytics || {available:false,recordCustomEvent(){},trackFunnelStep(){}};
+</script>
+<script type="module">try{if(location.protocol!=='file:')await import('./rundot-ads.js')}catch(_){/* SDK bundle missing (local file / Pages) - keep no-op NVSAds */}</script>
+<script src="game.js"></script>
+</body></html>

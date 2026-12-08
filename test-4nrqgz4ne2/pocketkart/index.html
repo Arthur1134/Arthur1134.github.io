@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#ff4d6a">
+<meta name="description" content="Pocket Kart Grand Prix - a top-down pixel kart racer: drift for mini-turbos, grab item boxes and win 4 cups. By Retro Gaming Dad.">
+<title>Pocket Kart Grand Prix</title>
+<link rel="icon" href="icons/icon-32.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><link rel="manifest" href="manifest.json">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#141a3a;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;font-family:"Trebuchet MS","Segoe UI",Arial,sans-serif;color:#e8ecff}
+body{background:repeating-linear-gradient(45deg,#141a3a 0 22px,#18204a 22px 44px)}
+#c{position:fixed;display:block;touch-action:none;outline:none;image-rendering:pixelated;image-rendering:crisp-edges;box-shadow:0 0 0 3px #0a0f2a,0 0 40px rgba(0,0,0,.6)}
+.side{position:fixed;top:0;bottom:0;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#ffd08a;font-size:15px;pointer-events:none;width:var(--sw,200px);padding:0 12px;box-sizing:border-box}
+body.wide .side{display:flex}
+#sideL{left:0}#sideR{right:0}
+.side .lg{font:900 36px "Trebuchet MS",Arial;color:#ffd23c;text-shadow:3px 3px 0 #c8343a;line-height:.95;margin-bottom:12px;letter-spacing:1px}
+.side .credit{font-size:16px;color:#ffd23c;font-weight:bold;margin-top:14px}
+.side kbd{display:inline-block;border:2px solid #4a5a90;border-radius:5px;padding:1px 7px;margin:2px;color:#fff;font:bold 13px Arial;background:#2a3560}
+.side p{margin:7px 0;line-height:1.35}
+</style></head><body>
+<canvas id="c" tabindex="0" aria-label="Pocket Kart Grand Prix game"></canvas>
+<div class="side" id="sideL"><div class="lg">POCKET<br>KART<br>GRAND<br>PRIX</div><p>Drift, boost and win 4 cups</p><div class="credit">Made by Retrogamingdad</div></div>
+<div class="side" id="sideR"><p><b style="color:#fff">CONTROLS</b></p><p><kbd>&larr;</kbd><kbd>&rarr;</kbd> or <kbd>A</kbd><kbd>D</kbd> steer &nbsp; <kbd>&darr;</kbd> brake</p><p><kbd>Space</kbd> drift (hold while turning)</p><p><kbd>E</kbd> or <kbd>Shift</kbd> use item &nbsp; <kbd>Esc</kbd> pause</p><p>Phone: hold left or right half to steer, tap-and-hold to drift</p></div>
+<script>
+/* RUN.world ads bridge. Default no-op until/unless rundot-ads.js loads inside the RUN host.
+   Safe on desktop / Pages / local file: the game falls back to a short placeholder. */
+window.PKAds = window.PKAds || {available:false,isRunHost(){return false},async isRewardedReady(){return false},async showRewarded(){return false},async showInterstitial(){return false}};
+window.PKAnalytics = window.PKAnalytics || {available:false,recordCustomEvent(){},trackFunnelStep(){}};
+</script>
+<script type="module">try{if(location.protocol!=='file:')await import('./rundot-ads.js')}catch(_){/* SDK bundle missing (local file / Pages) - keep no-op PKAds */}</script>
+<script src="game.js"></script>
+</body></html>

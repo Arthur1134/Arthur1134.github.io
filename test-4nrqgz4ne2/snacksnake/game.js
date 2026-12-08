@@ -74,9 +74,34 @@ function textImg(s,col,sc){const k=s+'|'+col+'|'+sc;let c=tcache.get(k);if(c)ret
  for(let i=0;i<s.length;i++){const gl=GL[s[i]];if(!gl)continue;for(let j=0;j<35;j++)if(gl[j]==='#')g.fillRect((i*6+j%5)*sc,((j/5)|0)*sc,sc,sc)}
  if(tcache.size>900)tcache.clear();tcache.set(k,c);return c}
 function tw(s,sc){return(String(s).length*6-1)*(sc||1)}
+const TR={on:false,list:[],boxes:[]};
 function T(s,x,y,sc,col,al,sh){s=String(s).toUpperCase();sc=sc||1;col=col||'#fff';const w=tw(s,sc);let px=al==='c'?x-w/2:al==='r'?x-w:x;px=Math.round(px);y=Math.round(y);
  if(sh!==null&&sh!==false){const o=sh&&typeof sh==='object'?sh:null;const so=sc>=4?2:1;cx.drawImage(textImg(s,(o&&o.c)||'#10163a',sc),px+so,y+so)}
- cx.drawImage(textImg(s,col,sc),px,y)}
+ cx.drawImage(textImg(s,col,sc),px,y);
+ // text registry for the layout audit (tools/layout-audit.mjs); positions are in the current 216-wide logical space
+ if(TR.on){const m=cx.getTransform();const ww=w+(sh!==null&&sh!==false?1:0),hh=7*sc+(sh!==null&&sh!==false?1:0);
+  const xs=[px,px+ww].map(X=>m.a*X+m.c*y+m.e),xe=[px,px+ww].map(X=>m.a*X+m.c*(y+hh)+m.e);
+  const ys=[y,y+hh].map(Y=>m.b*px+m.d*Y+m.f),ye=[y,y+hh].map(Y=>m.b*(px+ww)+m.d*Y+m.f);
+  const x0=Math.min(...xs,...xe),x1=Math.max(...xs,...xe),y0=Math.min(...ys,...ye),y1=Math.max(...ys,...ye);
+  TR.list.push({s,x:x0,y:y0,w:x1-x0,h:y1-y0,sc})}}
+function TB(kind,x,y,w,h,id){if(TR.on){const m=cx.getTransform();TR.boxes.push({kind,id:id||'',x:m.a*x+m.c*y+m.e,y:m.b*x+m.d*y+m.f,w:w*Math.abs(m.a),h:h*Math.abs(m.d)})}}
+/* shared fit-text helper: draws s centred/left/right inside maxW with `pad` px padding on each side.
+   Integer bitmap scales only, so it first tries the requested scale, then smaller scales, then wraps onto up to maxLines lines.
+   Returns the number of lines drawn (line pitch 8*sc+1). */
+function fitWrap(s,maxW,sc){if(String(s).includes('\n'))return String(s).toUpperCase().split('\n').flatMap(p=>fitWrap(p,maxW,sc));const words=String(s).toUpperCase().split(/\s+/).filter(Boolean).flatMap(w=>/.-./.test(w)?w.split(/(?<=-)/):[w]);const out=[];let cur='';
+ for(const wd of words){const t=cur?(cur.endsWith('-')?cur+wd:cur+' '+wd):wd;if(cur&&tw(t,sc)>maxW){out.push(cur);cur=wd}else cur=t}if(cur)out.push(cur);return out.length?out:['']}
+function fitLayout(s,maxW,o){o=o||{};const pad=o.pad==null?6:o.pad,avail=maxW-2*pad;const maxSc=o.sc||1,minSc=o.minSc||1,maxLines=o.maxLines||1;
+ if(!String(s).includes('\n'))for(let sc=maxSc;sc>=minSc;sc--){if(tw(String(s).toUpperCase(),sc)<=avail)return{lines:[String(s).toUpperCase()],sc}}
+ for(let sc=maxSc;sc>=minSc;sc--){const L=fitWrap(s,avail,sc);if(L.length<=maxLines&&L.every(l=>tw(l,sc)<=avail))return{lines:L,sc}}
+ let L=fitWrap(s,avail,minSc);
+ // too many lines for the allowed count: keep the text on maxLines lines and condense horizontally instead of overflowing
+ if(L.length>maxLines){if(maxLines===1&&!String(s).includes('\n'))L=[String(s).toUpperCase()];else L=L.slice(0,maxLines-1).concat([L.slice(maxLines-1).join(' ')])}
+ // a single word wider than the box: condense it horizontally (pixel-crisp enough at >=0.6) instead of overflowing
+ return{lines:L,sc:minSc,squash:L.map(l=>{const w=tw(l,minSc);return w>avail?Math.max(.5,avail/w):1})}}
+function fitText(s,x,y,maxW,o){o=o||{};const L=fitLayout(s,maxW,o);const pitch=o.pitch||(8*L.sc+1);
+ L.lines.forEach((ln,i)=>{const q=L.squash?L.squash[i]:1;if(q<1){if(TR.on)(TR.sq=TR.sq||[]).push([ln,+q.toFixed(2)]);cx.save();cx.translate(Math.round(x),0);cx.scale(q,1);cx.translate(-Math.round(x),0)}
+  T(ln,x,y+i*pitch,L.sc,o.col||'#fff',o.al||'c',o.sh===undefined?null:o.sh);if(q<1)cx.restore()});return L.lines.length}
+function fitHeight(s,maxW,o){const L=fitLayout(s,maxW,o);return L.lines.length*(o&&o.pitch||(8*L.sc+1))}
 const R=(x,y,w,h,c)=>{cx.fillStyle=c;cx.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))};
 const OUT='#2b1b2f';
 function mix(a,b,t){const pa=parseInt(a.slice(1),16),pb=parseInt(b.slice(1),16);const r=(pa>>16&255)*(1-t)+(pb>>16&255)*t,g=(pa>>8&255)*(1-t)+(pb>>8&255)*t,bl=(pa&255)*(1-t)+(pb&255)*t;return'#'+((1<<24)+(Math.round(r)<<16)+(Math.round(g)<<8)+Math.round(bl)).toString(16).slice(1)}
@@ -92,14 +117,34 @@ function drawParticles(camY){for(const p of PT){const sy=p.y-camY,a=clamp(p.life
   if(p.txt){T(p.txt,Math.round(p.x),Math.round(sy),1,p.col,'c')}else if(p.sq){const s=p.sz*(.4+.6*p.life/p.max);R(p.x-s/2,sy-s/2,s,s,p.col)}else R(p.x,sy,p.sz,p.sz,p.col);cx.globalAlpha=1}}
 const UI={hits:[],press:null,scroll:{},lastDown:null,ox:0,off:0};
 const C={yellow:['#ffcf3a','#c9921f','#fff0a0'],green:['#4fd05a','#2b8f3a','#a8f5a0'],blue:['#4a8fe8','#2b5cb0','#a8d0ff'],red:['#ee5a4a','#a8352b','#ffb0a0'],orange:['#ff9a3a','#c9601f','#ffd0a0'],grey:['#7a86a8','#4a5478','#b8c2de'],pink:['#ee6ac0','#a83a8a','#ffb8ee'],dark:['#2a3560','#18204a','#4a5a90'],purple:['#9a6ae8','#5a3a9a','#d0b8ff']};
-function panel(x,y,w,h,col){col=col||'#1a2552';R(x-1,y-1,w+2,h+2,OUT);R(x,y,w,h,col);R(x,y,w,1,mix(col,'#ffffff',.25));R(x,y+h-1,w,1,mix(col,'#000000',.3))}
+function panel(x,y,w,h,col){col=col||'#1a2552';TB('panel',x,y,w,h);R(x-1,y-1,w+2,h+2,OUT);R(x,y,w,h,col);R(x,y,w,1,mix(col,'#ffffff',.25));R(x,y+h-1,w,1,mix(col,'#000000',.3))}
+/* button text: label (+ optional sub line) fitted inside the button.
+   Candidates in preference order: label at requested scale + 1-line sub; + 2-line wrapped sub; smaller label scale...
+   The first candidate whose lines all fit the width and whose block fits the button face (above the 3px bottom shade) wins. */
+function fitBtnText(label,sub,x,y,w,h,sc0,ip,col,sh,pad){
+ pad=pad==null?5:pad;const avail=w-2*pad-(ip||0);let pick=null,fallback=null;
+ outer:for(let lsc=sc0;lsc>=1;lsc--)for(let subL=1;subL<=2;subL++){
+  const Ls=fitLayout(label,avail+2*pad,{sc:lsc,minSc:lsc,pad:pad,maxLines:sub?1:2});
+  const Lt=sub?fitLayout(sub,w-(ip||0),{pad:pad,maxLines:subL}):null;
+  const okW=Ls.lines.every(l=>tw(l,Ls.sc)<=avail)&&(!Lt||Lt.lines.every((l,k)=>tw(l,Lt.sc)*(Lt.squash?Lt.squash[k]:1)<=w-2*pad-(ip||0)));
+  const hL=Ls.lines.length*7*Ls.sc+(Ls.lines.length-1)*2,hT=Lt?Lt.lines.length*7+(Lt.lines.length-1)*1:0;
+  const tot=hL+(Lt?2+hT:0);
+  const c={Ls,Lt,hL,tot};
+  if(!fallback||tot<fallback.tot)fallback=c;
+  if(okW&&tot<=h-3){pick=c;break outer}}
+ const{Ls,Lt,hL,tot}=pick||fallback;
+ const ty=y+Math.floor((h-3-tot)/2);
+ const lcx=x+(ip||0)/2+w/2;
+ Ls.lines.forEach((ln,k)=>drawSq(ln,lcx,ty+k*(7*Ls.sc+2),Ls.sc,col,'c',sh,Ls.squash?Ls.squash[k]:1));
+ if(Lt){const sy=ty+hL+2;Lt.lines.forEach((ln,k)=>drawSq(ln,lcx,sy+k*8,Lt.sc,col,'c',sh,Lt.squash?Lt.squash[k]:1))}}
+function drawSq(s,x,y,sc,col,al,sh,q){if(q&&q<1){cx.save();cx.translate(Math.round(x),0);cx.scale(q,1);cx.translate(-Math.round(x),0)}
+ T(s,x,y,sc,col,al,sh);if(q&&q<1)cx.restore()}
 function btn(id,x,y,w,h,label,cb,o){o=o||{};const c=C[o.col||'yellow'];const pr=UI.press&&UI.press.id===id&&UI.press.in;const dis=!!o.dis;const oy=pr?1:0;
  x=Math.round(x);y=Math.round(y);
  R(x-1,y-1+oy,w+2,h+2,OUT);R(x,y+oy,w,h,dis?'#59607a':c[0]);R(x,y+oy,w,2,dis?'#7a829c':c[2]);R(x,y+h-3+oy,w,3,dis?'#434a62':c[1]);
- let sc=o.sc||2;if(sc>1&&tw(label,sc)>w-6)sc=1;const ty=o.sub?y+oy+Math.floor((h-7*sc-9)/2):y+oy+Math.floor((h-7*sc)/2)-1;
+ TB('btn',x,y,w,h,id);
+ fitBtnText(label,o.sub,x,y+oy,w,h,o.sc||2,o.icon?14:0,dis?'#c0c6da':'#ffffff',{c:dis?'#2d3348':c[1]},o.pad);
  if(o.icon)o.icon(x+8,y+oy+h/2);
- T(label,x+w/2+(o.icon?6:0),ty,sc,dis?'#c0c6da':'#ffffff','c',{c:dis?'#2d3348':c[1]});
- if(o.sub)T(o.sub,x+w/2,ty+7*sc+3,1,dis?'#aab0c8':'#ffffff','c',{c:dis?'#2d3348':c[1]});
  UI.hits.push({id,x:x+UI.ox,y,w,h,cb:dis?null:cb,dis})}
 function hitAt(gx,gy){for(let i=UI.hits.length-1;i>=0;i--){const h=UI.hits[i];if(gx>=h.x&&gx<h.x+h.w&&gy>=h.y&&gy<h.y+h.h)return h}return null}
 function iconHeart(x,y,on){const c=on?'#ff4d6a':'#3a2a4a';R(x-4,y-3,9,3,OUT);R(x-3,y-4,3,5,OUT);R(x+1,y-4,3,5,OUT);R(x-3,y-3,3,2,c);R(x+1,y-3,3,2,c);R(x-3,y-1,7,2,c);R(x-2,y+1,5,1,c);R(x-1,y+2,3,1,c);R(x-1,y+3,1,1,OUT);if(on)R(x-3,y-3,1,1,'#ffb0bd')}
@@ -453,7 +498,7 @@ function drawWasp(a,t){const x=a.x*CELL+6,y=FY+a.y*CELL+6+Math.round(Math.sin(t*
 function iconCoin(x,y,s){s=s||1;R(x-3*s,y-4*s,6*s,8*s,OUT);R(x-4*s,y-3*s,8*s,6*s,OUT);R(x-3*s,y-3*s,6*s,6*s,'#ffcf3a');R(x-2*s,y-2*s,2*s,2*s,'#fff0a0');R(x,y-2*s,1*s,4*s,'#c9921f')}
 function iconClock(x,y){R(x-4,y-4,9,9,OUT);R(x-3,y-3,7,7,'#fff');R(x,y-2,1,3,OUT);R(x,y,2,1,OUT)}
 function blanket(x,y,w,h){for(let j=0;j<h;j+=6)for(let i=0;i<w;i+=6)R(x+i,y+j,Math.min(6,w-i),Math.min(6,h-j),((i+j)/6)%2?'#ffffff':'#ee5a5a')}
-function titleLogo(t){const b=Math.round(Math.sin(t*2)*2);T('SNACK SNAKE',W/2,26+b,3,'#7ae06a','c',{c:'#1a4a1a'});T('PICNIC',W/2,54+b,4,'#ffcf3a','c',{c:'#7a3a1a'})}
+function titleLogo(t){const b=Math.round(Math.sin(t*2)*2);T('SNACK SNAKE',W/2,26+b,3,'#e6ffc8','c',{c:'#1a4a1a'});T('PICNIC',W/2,54+b,4,'#ffcf3a','c',{c:'#7a3a1a'})}
 /* a little decorative snake that slithers along a path (title / how-to) */
 function wiggleSnake(x0,y0,len,t,skinId,sc){const sk=SKINS.find(s=>s.id===skinId)||SKINS[0];sc=sc||1;
  for(let i=len-1;i>=0;i--){const x=x0-i*7*sc,y=y0+Math.sin(t*5-i*.7)*4*sc;const c=skinCol(sk,i);R(x-4*sc,y-4*sc,9*sc,9*sc,OUT);R(x-3*sc,y-3*sc,7*sc,7*sc,c);R(x-3*sc,y-3*sc,7*sc,2*sc,mix(c,'#ffffff',.35))}
@@ -513,7 +558,7 @@ function drawShop(){drawBg(0,G.t,offY());dim(.4);ttl('SNACK SHOP',12);coinsHud(W
  ['upg','skin','boo'].forEach((k,i)=>btn('t_'+k,8+i*68,40,64,20,['UPGRADES','SKINS','BOOSTERS'][i],()=>{G.tab=k;Audio_.play('click')},{col:G.tab===k?'green':'dark',sc:1}));
  if(G.tab==='upg')UKEYS.forEach((k,i)=>{const u=UPG[k],lv=SAVE.gear[k],y=68+i*66;panel(10,y,196,60,'#2a3560');T(u.name,18,y+6,2,'#ffcf3a');T(u.desc,18,y+24,1,'#cfe0ff');
   for(let j=0;j<5;j++)R(18+j*12,y+36,10,6,j<lv?'#4fd05a':'#18204a');
-  const max=lv>=5;btn('u_'+k,118,y+30,82,24,max?'MAX':String(u.cost[lv]),()=>buy(u.cost[lv],()=>{SAVE.gear[k]++}),{col:'yellow',dis:max,sc:1,icon:max?null:(x,yy)=>iconCoin(x,yy)})});
+  const max=lv>=5;btn('u_'+k,118,y+34,82,22,max?'MAX':String(u.cost[lv]),()=>buy(u.cost[lv],()=>{SAVE.gear[k]++}),{col:'yellow',dis:max,sc:1,icon:max?null:(x,yy)=>iconCoin(x,yy)})});
  if(G.tab==='skin')SKINS.forEach((h,i)=>{const x=10+(i%2)*100,y=68+Math.floor(i/2)*88;panel(x,y,96,82,h.id===SAVE.skin?'#3a6a3a':'#2a3560');wiggleSnake(x+72,y+24,6,G.t+i,h.id,1);T(h.name,x+48,y+42,1,'#fff','c');
   const own=SAVE.own[h.id];btn('h_'+h.id,x+8,y+56,80,20,h.id===SAVE.skin?'WEARING':own?'WEAR':String(h.cost),()=>{if(own){SAVE.skin=h.id;writeSave();Audio_.play('equip')}else buy(h.cost,()=>{SAVE.own[h.id]=1;SAVE.skin=h.id})},{col:own?'green':'yellow',sc:1,dis:h.id===SAVE.skin,icon:own?null:(xx,yy)=>iconCoin(xx,yy)})});
  if(G.tab==='boo')Object.keys(BOOSTERS).forEach((k,i)=>{const b=BOOSTERS[k],y=72+i*80;panel(10,y,196,70,'#2a3560');T(b.name,18,y+8,2,'#ffcf3a');T(b.desc,18,y+26,1,'#cfe0ff');T('YOU HAVE '+SAVE.boost[k],18,y+40,1,'#a8f5a0');
@@ -537,7 +582,7 @@ function drawKeys(){drawBg(1,G.t,offY());dim(.55);ttl('CONTROLS',8);
  backBtn(()=>{G.keyWait=null;go('settings')})}
 function drawHow(){drawBg(0,G.t,offY());dim(.5);ttl('HOW TO PLAY',10);panel(10,40,196,296,'#2a3560');
  const pages=[[['STEER THE SNAKE TO THE SNACKS!','#ffcf3a'],['SWIPE, OR TAP BESIDE THE SNAKE','#fff'],['TO TURN THAT WAY. KEYS: ARROWS','#fff'],['OR WASD. PAD: D-PAD OR STICK.','#fff'],['',''],['EVERY SNACK MAKES YOU LONGER.','#a8f5a0'],['DO NOT HIT THE EDGE, A HEDGE','#ffb0a0'],['OR YOUR OWN TAIL!','#ffb0a0'],['',''],['EAT FAST FOR A STREAK: X2 AFTER','#a8f5a0'],['3 QUICK SNACKS, X3 AFTER 6.','#a8f5a0'],['',''],['SPEND COINS IN THE SNACK SHOP.','#ffe080']],
-  [['WHO IS WHO','#ffcf3a'],['APPLE: 1 POINT','#fff'],['SANDWICH: 2 POINTS, GROWS 2','#fff'],['CUPCAKE: 3 POINTS, GOES SOON','#ff8ac0'],['GOLDEN PIE: 5 POINTS + COINS','#ffcf3a'],['',''],['ANTS MARCH ACROSS THE GRASS.','#ffb0a0'],['WASPS FLY ZIGZAGS. A BITE OR','#ffb0a0'],['STING COSTS A HEART.','#ffb0a0'],['',''],['SLOW-MO AND GHOST BOOSTERS:','#a8f5a0'],['PRESS B (PAD X) OR THE BUTTON.','#a8f5a0'],['PICNIC PANIC: ENDLESS, 3 HEARTS.','#cfe0ff']]];
+  [['WHO IS WHO','#ffcf3a'],['APPLE: 1 POINT','#fff'],['SANDWICH: 2 POINTS, GROWS 2','#fff'],['CUPCAKE: 3 POINTS, GOES SOON','#ff8ac0'],['GOLDEN PIE: 5 POINTS + COINS','#ffcf3a'],['',''],['ANTS MARCH ACROSS THE GRASS.','#ffb0a0'],['WASPS FLY ZIGZAGS. A BITE OR','#ffb0a0'],['STING COSTS A HEART.','#ffb0a0'],['',''],['SLOW-MO AND GHOST BOOSTERS:','#a8f5a0'],['PRESS B (PAD X) OR THE BUTTON.','#a8f5a0'],['PANIC MODE: ENDLESS, 3 HEARTS.','#cfe0ff']]];
  pages[G.page].forEach((l,i)=>T(l[0],W/2,52+i*16,1,l[1]||'#fff','c'));
  if(G.page===1){drawSnack('apple',40,316,2,G.t);drawSnack('sandwich',80,316,2,G.t);drawSnack('cupcake',120,316,2,G.t);drawSnack('pie',160,316,2,G.t)}
  else wiggleSnake(150,318,8,G.t,SAVE.skin,1);

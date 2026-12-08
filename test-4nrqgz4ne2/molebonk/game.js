@@ -99,7 +99,7 @@ function fitLayout(s,maxW,o){o=o||{};const pad=o.pad==null?6:o.pad,avail=maxW-2*
  // a single word wider than the box: condense it horizontally (pixel-crisp enough at >=0.6) instead of overflowing
  return{lines:L,sc:minSc,squash:L.map(l=>{const w=tw(l,minSc);return w>avail?Math.max(.5,avail/w):1})}}
 function fitText(s,x,y,maxW,o){o=o||{};const L=fitLayout(s,maxW,o);const pitch=o.pitch||(8*L.sc+1);
- L.lines.forEach((ln,i)=>{const q=L.squash?L.squash[i]:1;if(q<1){cx.save();cx.translate(Math.round(x),0);cx.scale(q,1);cx.translate(-Math.round(x),0)}
+ L.lines.forEach((ln,i)=>{const q=L.squash?L.squash[i]:1;if(q<1){if(TR.on)(TR.sq=TR.sq||[]).push([ln,+q.toFixed(2)]);cx.save();cx.translate(Math.round(x),0);cx.scale(q,1);cx.translate(-Math.round(x),0)}
   T(ln,x,y+i*pitch,L.sc,o.col||'#fff',o.al||'c',o.sh===undefined?null:o.sh);if(q<1)cx.restore()});return L.lines.length}
 function fitHeight(s,maxW,o){const L=fitLayout(s,maxW,o);return L.lines.length*(o&&o.pitch||(8*L.sc+1))}
 const R=(x,y,w,h,c)=>{cx.fillStyle=c;cx.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))};
@@ -529,7 +529,7 @@ function drawMap(){const g=G.gsel;drawBg(g,G.t,offY());dim(.35);ttl(GARDENS[g].n
   if(un){T((i===9?'BOSS ':'LEVEL ')+(id+1),x+45,y+6,1,'#fff','c');fitText(typeShort(levelSpec(id)),x+45,y+16,90,{pad:4,sc:1,col:'#fff6d0'});for(let s=0;s<3;s++)iconStar(x+29+s*16,y+34,SAVE.stars[id]>s,1)}
   else iconLock(x+45,y+22)}
  T('STARS '+totalStars()+'/90',W/2,342,1,'#fff','c');backBtn(()=>go('title'))}
-function typeShort(sp){return{score:'HIGH SCORE',count:'BONK '+(sp.target==='mole'?'MOLES':sp.target==='helmet'?'HARD HATS':'GOLDEN'),nomiss:'NO ESCAPES',boss:GARDENS[sp.garden].king}[sp.type]}
+function typeShort(sp){return{score:'HIGH SCORE',count:'BONK '+(sp.target==='mole'?'MOLES':sp.target==='helmet'?'HELMETS':'GOLDEN'),nomiss:'NO ESCAPES',boss:GARDENS[sp.garden].king}[sp.type]}
 function drawPre(){const sp=G.spec;drawBg(sp.garden,G.t,offY());dim(.45);
  ttl(sp.mode==='daily'?'DAILY DIG':sp.mode==='endless'?'MOLE MAYHEM':'LEVEL '+(sp.id+1),18);
  panel(12,50,192,92,'#2a3560');const words=wrap(objText(sp),30);words.forEach((l,i)=>T(l,W/2,60+i*11,1,'#fff','c'));

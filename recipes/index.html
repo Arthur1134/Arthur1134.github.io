@@ -253,6 +253,51 @@ dialog::backdrop { background: rgba(60,40,25,.45); }
 .dest-list label { display: flex; gap: 10px; align-items: flex-start; padding: 10px; border: 2px solid var(--line); border-radius: 12px; margin: 8px 0; cursor: pointer; background: var(--paper); }
 .dest-list input { width: 22px; height: 22px; margin-top: 2px; } .dest-list small { display: block; color: var(--muted); }
 .viewonly-note { background: #E3E7F3; border-radius: 12px; padding: 8px 12px; font-size: .9em; margin: 10px 0; }
+/* v2.5: scale, AI, webcam */
+.scalebar { background: #FBF5EA; border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; margin: 4px 0 10px; display: grid; gap: 6px; }
+.scalebar .chip { min-height: 34px; padding: 4px 12px; }
+.scale-ppl { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; font-weight: bold; color: var(--ink-soft); }
+.scale-ppl .mini { width: 36px; min-height: 34px; padding: 0; font-size: 1.15em; }
+.scale-note { font-size: .85em; color: var(--ink-soft); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.scale-note .btn { flex: 0 0 auto; }
+.ingr li.scaled span:last-child { background: #FFF3CF; border-radius: 4px; padding: 0 3px; }
+.ai-gate { margin-top: 10px; }
+.ai-gate .btn { width: 100%; }
+.ai-note { font-size: .85em; color: var(--muted); font-style: italic; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+dialog.wide { max-width: min(1100px, calc(100vw - 20px)); }
+.ai-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; max-height: 58vh; overflow-y: auto; }
+@media (max-width: 700px) { .ai-cols { grid-template-columns: 1fr; } }
+.ai-col { border: 1px solid var(--line); border-radius: 10px; background: #fff; padding: 10px; font-size: .9em; }
+.ai-col h4 { font-family: var(--hand); font-weight: normal; color: var(--tomato-dark); font-size: 1.15em; margin-bottom: 6px; }
+.ai-col h5 { margin: 10px 0 4px; color: var(--ink-soft); }
+.ai-meta { display: grid; gap: 2px; }
+.ai-ingr { list-style: none; display: grid; gap: 3px; }
+.ai-ingr.before li::before { content: '• '; color: var(--tan-dark); }
+.ai-ingr label { display: flex; gap: 6px; align-items: flex-start; }
+.ai-ingr input { width: 18px; height: 18px; flex: none; margin-top: 2px; }
+.ai-ingr li.bad { background: #FDECE7; border-radius: 6px; padding: 2px 4px; }
+.ai-ingr li.unread { background: #FFF4D6; border-radius: 6px; padding: 2px 4px; }
+.ai-steps { padding-left: 20px; display: grid; gap: 4px; }
+.ai-steps li { font-weight: normal; }
+.ai-flag { display: inline-block; font-size: .8em; color: #A8432F; margin-left: 6px; }
+.ai-flag.drop { color: #8A5A00; }
+.ai-unread { background: #FFF4D6; border-radius: 8px; padding: 6px 8px; font-size: .88em; }
+.ai-wait p { margin-top: 8px; color: var(--ink-soft); }
+.progress .indet { width: 35% !important; animation: indet 1.2s infinite linear; }
+@keyframes indet { from { margin-left: -35%; } to { margin-left: 100%; } }
+.make-card { display: grid; gap: 4px; text-align: left; width: 100%; background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin: 8px 0; box-shadow: 0 2px 8px rgba(78,59,42,.12); font: inherit; color: inherit; }
+.make-card .t { display: flex; justify-content: space-between; gap: 8px; }
+.make-card .pct { font-size: .82em; color: var(--tomato-dark); white-space: nowrap; }
+.make-card .have { font-size: .85em; color: var(--sage-dark); }
+.make-card .miss { font-size: .85em; color: var(--ink-soft); }
+.make-card .bk { font-size: .78em; color: var(--muted); }
+.home-tools { display: flex; gap: 8px; margin: 0 0 10px; }
+.home-tools .btn { flex: 1; }
+#camDialog .cam-wrap { position: relative; background: #111; border-radius: 10px; overflow: hidden; }
+#camVideo, #camPrevCanvas { width: 100%; max-height: 62vh; display: block; object-fit: contain; background: #111; cursor: pointer; }
+#camBlack { position: absolute; left: 8px; right: 8px; top: 8px; background: rgba(255,244,214,.95); color: #4E3B2A; border-radius: 8px; padding: 8px; font-size: .9em; }
+#camShots { grid-template-columns: repeat(auto-fill, 74px); }
+#camPick { min-height: 40px; border: 1.5px solid var(--tan); border-radius: 8px; background: #fff; flex: 1; min-width: 0; }
 </style>
 </head>
 <body>
@@ -260,7 +305,7 @@ dialog::backdrop { background: rgba(60,40,25,.45); }
   <div class="gingham"></div>
   <div class="top-row">
     <h1>Family Recipe Book<small>from our kitchen to yours</small></h1>
-    <span class="ver" id="versionLabel">v2.4</span>
+    <span class="ver" id="versionLabel">v2.5</span>
   </div>
   <div class="bookbar"><button type="button" class="bookpill" id="bookPill" aria-haspopup="dialog"><span id="bookIcon">📖</span><b id="bookName">Recipe book</b><span class="rolebadge" id="bookRole"></span><span aria-hidden="true">▾</span></button></div>
   <div class="syncbar" id="syncBar" data-state="off">
@@ -369,11 +414,35 @@ dialog::backdrop { background: rgba(60,40,25,.45); }
   <div style="position:relative"><img id="viewerImg" alt="Photo"><button type="button" class="btn small light" id="viewerClose" style="position:absolute;top:8px;right:8px">✕ Close</button></div>
 </dialog>
 
+<dialog id="aiDialog" class="wide" aria-labelledby="aiTitle">
+  <div class="dlg">
+    <h3 id="aiTitle">🤖 AI clean-up — check before using</h3>
+    <div id="aiOpts"></div>
+    <div id="aiBody"></div>
+    <div class="err" id="aiStatus"></div>
+    <div class="row"><button type="button" class="btn light" id="aiCancel">Keep mine</button><button type="button" class="btn light" id="aiRun">↻ Try again</button><button type="button" class="btn green" id="aiApply" disabled>✓ Use the AI version</button></div>
+    <p style="font-size:.8em;color:var(--muted)">Runs on this PC only (nothing is uploaded). The AI may only fix what was scanned — anything it could not find in the scan is marked ⚠ and left unticked. Nothing is saved until you press 💾 Save recipe.</p>
+  </div>
+</dialog>
+<dialog id="camDialog" class="wide" aria-labelledby="camTitle">
+  <div class="dlg">
+    <h3 id="camTitle">🎥 Webcam scan</h3>
+    <div class="row" style="align-items:center;gap:8px"><label for="camPick" style="font-weight:bold;font-size:.9em">Camera</label><select id="camPick" aria-label="Camera"></select></div>
+    <div id="camLive"><div class="cam-wrap"><video id="camVideo" autoplay playsinline muted title="Click to snap"></video><div id="camBlack" hidden>⚠ This camera is only sending a black picture. If it is the NVIDIA Broadcast camera, open the NVIDIA Broadcast app first — or pick another camera above.</div></div>
+      <div class="ocr-status" id="camStatus"></div>
+      <div class="row"><button type="button" class="btn green" id="camSnap">📸 Snap (Space)</button></div></div>
+    <div id="camPrev" hidden><div class="cam-wrap"><canvas id="camPrevCanvas"></canvas></div><div class="ocr-status" id="camPrevMsg"></div>
+      <div class="row"><button type="button" class="btn light" id="camRetake">↺ Retake</button><button type="button" class="btn light" id="camUseFull">Use whole picture</button><button type="button" class="btn green" id="camUse">✓ Use this (Space)</button></div></div>
+    <div class="thumbs" id="camShots"></div>
+    <div class="row"><button type="button" class="btn light" id="camClose">Cancel</button><button type="button" class="btn" id="camDone" disabled>✓ Done</button></div>
+  </div>
+</dialog>
+
 <div class="toast" id="toast" role="status"></div>
 <script>
 (function () {
 'use strict';
-const APP_VERSION = '2.4';
+const APP_VERSION = '2.5';
 const APP_ID = 'arthur-family-recipe-book';
 const DOC_KEY = 'recipeBook.v1', UI_KEY = 'recipeBook.ui', PRESYNC_KEY = 'recipeBook.preSyncBackup';
 const CATEGORIES = ['Breakfast', 'Mains', 'Sides', 'Soups & Stews', 'Salads', 'Breads & Baking', 'Desserts', 'Snacks & Apps', 'Drinks', 'Sauces', 'Other'];
@@ -1509,7 +1578,7 @@ function parseRoute() {
   if (a === 'r' && b) return { name: 'recipe', id: b };
   if (a === 'edit' && b) return { name: 'edit', id: b };
   if (a === 'new') return { name: 'edit', id: '' };
-  if (['scan', 'more', 'favs', 'inbox', 'import'].includes(a)) return { name: a };
+  if (['scan', 'more', 'favs', 'inbox', 'import', 'make'].includes(a)) return { name: a };
   return { name: 'home' };
 }
 window.addEventListener('hashchange', () => {
@@ -1546,6 +1615,7 @@ function render() {
   if (!canEdit() && (route.name === 'edit' || route.name === 'scan' || route.name === 'import')) return setView(viewOnlyPanel('add or change recipes'));
   if (route.name === 'inbox') return renderInbox();
   if (route.name === 'import') return renderImport();
+  if (route.name === 'make') return renderMake();
   document.querySelectorAll('nav.bottom [data-nav]').forEach(b => b.removeAttribute('aria-current'));
   const cur = { home: 'home', favs: 'favs', scan: 'scan', more: 'more', edit: route.id ? '' : 'new' }[route.name];
   const nb = cur && document.querySelector('nav.bottom [data-nav="' + cur + '"]'); if (nb) nb.setAttribute('aria-current', 'page');
@@ -1608,7 +1678,8 @@ function renderHome(favsOnly) {
     favsOnly ? el('h2', { class: 'sec', style: 'margin-top:16px' }, '⭐ Favorites') : null,
     el('div', { class: 'search' }, el('span', { class: 'ico', text: '🔍' }), search,
       el('button', { class: 'clear', type: 'button', 'aria-label': 'Clear search', onclick: () => { ui.q = ''; render(); } }, '✕')),
-    chips, el('div', { class: 'filters2' }, fromSel, sortSel, count), grid);
+    chips, el('div', { class: 'filters2' }, fromSel, sortSel, count),
+    favsOnly ? null : el('div', { class: 'home-tools' }, el('button', { class: 'btn light small', type: 'button', id: 'goMake', onclick: () => go('#/make') }, '🥕 What can I make?')), grid);
   renderGrid();
 }
 function cardFor(r) {
@@ -1663,17 +1734,18 @@ function renderRecipe(id) {
   const ed = canEdit();
   const favBtn = !ed ? null : el('button', { class: 'btn light', type: 'button', onclick: () => { setReg(id, 'fav', !r.fav); commit(r.fav ? 'Removed from favorites' : '⭐ Added to favorites'); render(); } }, r.fav ? '⭐ Favorite' : '☆ Favorite');
   const wakeBtn = el('button', { class: 'btn light', type: 'button', onclick: (e) => toggleWake(e.currentTarget) }, wakeLock ? '🌙 Let screen sleep' : '☀️ Keep screen on');
-  const metas = [r.servings && '🍽 Serves ' + r.servings, r.prep && '⏱ Prep ' + r.prep, r.cook && '🔥 Cook ' + r.cook, CAT_EMOJI[r.cat] + ' ' + r.cat].filter(Boolean);
+  const sf = scaleFor.get(id) || 1, rs = Scale.recipe(r, sf);   // v2.5: scaled view (saved recipe unchanged)
+  const metas = [rs.servings && '🍽 Serves ' + rs.servings + (sf !== 1 ? ' (×' + Scale.fmt(sf) + ')' : ''), r.prep && '⏱ Prep ' + r.prep, r.cook && '🔥 Cook ' + r.cook, CAT_EMOJI[r.cat] + ' ' + r.cat].filter(Boolean);
 
   // ingredients + grocery
   const groc = canGrocery();
   const ul = el('ul', { class: 'ingr' });
-  r.ingr.forEach((line, i) => {
+  rs.ingr.forEach((line, i) => {
     const cb = el('input', { type: 'checkbox', checked: ingrPicked.has(i), onchange: (e) => { e.target.checked ? ingrPicked.add(i) : ingrPicked.delete(i); updBar(); } });
-    ul.append(el('li', {}, groc ? el('label', {}, cb, el('span', { text: line })) : el('label', { style: 'cursor:default' }, el('span', { text: '•', style: 'color:var(--tan-dark)' }), el('span', { text: line }))));
+    ul.append(el('li', { class: sf !== 1 && line !== r.ingr[i] ? 'scaled' : '' }, groc ? el('label', {}, cb, el('span', { text: line })) : el('label', { style: 'cursor:default' }, el('span', { text: '•', style: 'color:var(--tan-dark)' }), el('span', { text: line }))));
   });
-  const addSel = el('button', { class: 'btn green', type: 'button', onclick: () => openGrocery(r, [...ingrPicked].sort((a, b) => a - b).map(i => r.ingr[i])) });
-  const addAll = el('button', { class: 'btn light', type: 'button', onclick: () => openGrocery(r, r.ingr) }, '🛒 Add all');
+  const addSel = el('button', { class: 'btn green', type: 'button', onclick: () => openGrocery(r, [...ingrPicked].sort((a, b) => a - b).map(i => rs.ingr[i])) });
+  const addAll = el('button', { class: 'btn light', type: 'button', onclick: () => openGrocery(r, rs.ingr) }, '🛒 Add all');
   function updBar() { addSel.textContent = '🛒 Add ' + (ingrPicked.size || '') + ' checked to grocery list'; addSel.disabled = !ingrPicked.size; }
   updBar();
   const steps = el('ol', { class: 'steps' }, r.steps.map((s, i) => el('li', { class: stepsDone.has(i) ? 'done' : '', title: 'Tap to mark done', text: s,
@@ -1699,6 +1771,7 @@ function renderRecipe(id) {
           el('button', { class: 'btn light', type: 'button', id: 'sendBtn', onclick: () => openSend(r) }, '📤 Send'), wakeBtn),
         ed ? null : el('div', { class: 'viewonly-note', text: '👀 View only — you can read, comment and 📤 Send this recipe to your own book.' }),
         el('h2', { class: 'sec' }, '🧺 Ingredients', el('span', { class: 'r', text: r.ingr.length + ' items' })),
+        r.ingr.length ? scaleBar(r, render) : null,
         r.ingr.length ? ul : el('p', { class: 'from', text: 'No ingredients yet.' }),
         groc && r.ingr.length ? el('div', { class: 'groc-bar' }, addSel, addAll) : null,
         el('h2', { class: 'sec' }, '👩‍🍳 Steps', el('span', { class: 'r', text: r.steps.length ? 'tap a step when done' : '' })),
@@ -1709,7 +1782,7 @@ function renderRecipe(id) {
         r.scans.length ? el('h2', { class: 'sec' }, '🗒️ Original recipe card') : null,
         r.scans.length ? el('div', { class: 'thumbs' }, photoThumbs(r.scans, { label: 'scan' })) : null,
         el('div', { class: 'actions', style: 'margin-top:24px' },
-          el('button', { class: 'btn light small', type: 'button', id: 'printBtn', onclick: () => openPrint(r) }, '🖨 Print'),
+          el('button', { class: 'btn light small', type: 'button', id: 'printBtn', onclick: () => openPrint(rs) }, '🖨 Print'),
           ed ? el('button', { class: 'btn danger small', type: 'button', onclick: () => { if (!confirm('Delete “' + r.title + '”?\n\nIt is removed on every synced device.')) return; setReg(id, 'del', true); commit('Recipe deleted'); go('#/'); } }, '🗑 Delete') : null),
         commentsSection(id))));
 }
@@ -1857,6 +1930,7 @@ function renderEdit(id) {
     el('div', { class: 'panel' },
       el('h2', { text: id ? '✏️ Edit recipe' : (d.scans.length ? '🔎 Check the scanned recipe' : '✍️ New recipe') }),
       d._imported && !id ? el('p', { class: 'tip', id: 'importTip', text: '🔗 Read from the web page using ' + d._imported + '. Please check it over before saving into “' + activeBook().name + '”.' }) : null,
+      d.scans.length || d._ocr ? aiGate(() => el('button', { class: 'btn', type: 'button', id: 'aiClean', onclick: () => openAiClean(d, (v) => { Object.assign(d, v); renderEdit(id); }) }, '🤖 AI clean up this scan (before / after)'), 'clean-up') : null,
       d.scans.length && !id ? el('p', { class: 'tip', text: 'The text reader is good but not perfect — please read it over and fix anything odd (numbers and fractions especially) before saving. The original photo is kept with the recipe.' }) : null,
       el('div', { class: 'form' },
         f('Recipe name', inp('title', { maxlength: 120, placeholder: 'Grandma’s apple pie', autocomplete: 'off' })),
@@ -1907,6 +1981,7 @@ async function scanMoreInto(key, file, input, status, repaint) {
     const sep = key === 'ingr' ? '\n' : '\n\n', cur = input.value.trim();
     input.value = (cur ? cur + sep : '') + items.join(sep);
     input.dispatchEvent(new Event('input', { bubbles: true })); autoGrow(input);
+    draft._ocr = ((draft._ocr || '') + '\n\n' + r.text).trim();
     try { draft.scans.push(await storePhoto(file, 'scan')); repaint(); } catch (e) { /* text still added */ }
     status.textContent = '✓ Added ' + items.length + (key === 'ingr' ? ' ingredient line' : ' step') + (items.length > 1 ? 's' : '') + ' at the end — please check them.';
   } catch (e) { status.textContent = '⚠ ' + ((e && e.message) || String(e)); }
@@ -1944,6 +2019,7 @@ function renderScan() {
   setView(
     el('div', { class: 'panel' },
       el('h2', { text: '📷 Scan a recipe' }),
+      Cam.canUse() ? el('button', { class: 'btn green block', type: 'button', id: 'camOpen', style: 'margin:6px 0 0', onclick: () => Cam.open() }, '🎥 Webcam scan (PC camera)') : null,
       el('button', { class: 'btn light block', type: 'button', id: 'goImport', style: 'margin:6px 0 12px', onclick: () => go('#/import') }, '🔗 Or add one from a web link'),
       el('div', { class: 'steps-guide' },
         el('div', {}, el('b', { text: '1' }), el('span', { text: 'Take a photo of the recipe card or page (or pick one). Add more pages if it continues on the back.' })),
@@ -1984,7 +2060,7 @@ async function useText() {
   const btn = $('ocrUse'); if (btn) { btn.disabled = true; btn.textContent = 'Saving the scan…'; }
   const scans = [];
   for (const p of scan.pages) { try { scans.push(await storePhoto(p.file, 'scan')); } catch (e) { /* keep going */ } }
-  draft = Object.assign(blankDraft(), { title: parsed.title, servings: parsed.servings, prep: parsed.prep, cook: parsed.cook, ingr: parsed.ingr, steps: parsed.steps, notes: parsed.notes, from: parsed.from, scans, src: '', _for: 'new' });
+  draft = Object.assign(blankDraft(), { title: parsed.title, servings: parsed.servings, prep: parsed.prep, cook: parsed.cook, ingr: parsed.ingr, steps: parsed.steps, notes: parsed.notes, from: parsed.from, scans, src: '', _for: 'new', _ocr: scan.text });
   if (/cake|cookie|pie|brownie|dessert|pudding|frosting/i.test(parsed.title)) draft.cat = 'Desserts';
   else if (/soup|stew|chili|chowder/i.test(parsed.title)) draft.cat = 'Soups & Stews';
   else if (/bread|muffin|biscuit|roll|scone/i.test(parsed.title)) draft.cat = 'Breads & Baking';
@@ -2398,6 +2474,11 @@ function renderMore() {
       el('h2', { text: '🛒 Grocery List' }),
       el('p', { text: canGrocery() ? 'On a recipe, tick ingredients and tap “Add to grocery list”. They go onto the same list as the Grocery List app (on this device right away, and in Google Drive when you are signed in).' : 'Grocery buttons are only for the family grocery shoppers (Dad & Mom).' }),
       canGrocery() ? el('a', { class: 'btn light', href: WEB ? '../grocery/' : 'https://arthur1134.github.io/grocery/', style: 'text-decoration:none' }, '🛒 Open Grocery List') : null),
+    el('div', { class: 'panel', id: 'aiPanel' },
+      el('h2', { text: '🤖 AI helpers (Dad’s PC)' }),
+      el('p', { text: 'On Dad’s PC the recipe book can use the AI that runs on that PC (nothing is uploaded): clean up a scanned recipe, and smarter “What can I make?”. Scaling servings works on every phone without it.' }),
+      aiGate(() => el('div', { class: 'ai-note', id: 'aiNote', text: '✓ AI is on (' + AI.MODEL + ' on this PC).' }), 'help'),
+      el('div', { class: 'row' }, el('button', { class: 'btn light', type: 'button', onclick: () => go('#/make') }, '🥕 What can I make?'))),
     el('div', { class: 'panel' },
       el('h2', { text: '💾 Backup' }),
       el('p', { text: 'Save every recipe in “' + b.name + '” (with photos) as one file. Importing combines it with the open book — nothing is lost.' }),
@@ -2532,8 +2613,604 @@ function joinPanel() {
     el('p', { text: 'Tap below, sign in with the Google account the invite was sent to, then select ALL the files shown and press “Select”.' }),
     el('button', { class: 'btn green block', type: 'button', onclick: () => Sync.openShared(joinIds, joinBook) }, '📂 Open the family recipe book'));
 }
+// ================= v2.5: scale servings (plain math, works everywhere, no AI) =================
+const Scale = (() => {
+  const UF = { '½': 1 / 2, '⅓': 1 / 3, '⅔': 2 / 3, '¼': 1 / 4, '¾': 3 / 4, '⅛': 1 / 8, '⅜': 3 / 8, '⅝': 5 / 8, '⅞': 7 / 8, '⅕': 1 / 5, '⅙': 1 / 6 };
+  const NUM = '(?:\\d+\\s+\\d+\\s*/\\s*\\d+|\\d+\\s*[' + FRAC + '⅕⅙]|\\d+\\s*/\\s*\\d+|\\d*\\.\\d+|\\d+|[' + FRAC + '⅕⅙])';
+  const LEAD = new RegExp('^(\\s*[-*•]?\\s*)(' + NUM + ')(?:(\\s*(?:-|–|to)\\s*)(' + NUM + '))?(?![\\d/])', 'i');
+  const WORDS = { a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, half: 0.5 };
+  const WORD_LEAD = /^(\s*)(a|an|one|two|three|four|five|six|half)\s+(?=(?:cups?|tablespoons?|teaspoons?|tbsps?|tsps?|pounds?|lbs?|ounces?|oz|cans?|sticks?|packages?|pkgs?|dozen|cloves?|large|medium|small|whole|egg)\b)/i;
+  function num(s) {
+    s = s.replace(/\s+/g, ' ').trim();
+    let m;
+    if ((m = s.match(/^(\d+) (\d+)\s*\/\s*(\d+)$/))) return +m[1] + (+m[3] ? m[2] / m[3] : 0);
+    if ((m = s.match(/^(\d+)\s*([^\d\s./])$/)) && UF[m[2]] !== undefined) return +m[1] + UF[m[2]];
+    if ((m = s.match(/^(\d+)\s*\/\s*(\d+)$/))) return +m[2] ? m[1] / m[2] : NaN;
+    if (UF[s] !== undefined) return UF[s];
+    return parseFloat(s);
+  }
+  // nice kitchen numbers: thirds or eighths, whichever is closer; big amounts rounded
+  const GLYPH = { '1/2': '½', '1/3': '⅓', '2/3': '⅔', '1/4': '¼', '3/4': '¾', '1/8': '⅛', '3/8': '⅜', '5/8': '⅝', '7/8': '⅞' };
+  function fmt(x) {
+    if (!Number.isFinite(x) || x <= 0) return '0';
+    if (x >= 20) return String(Math.round(x));
+    if (x >= 10) return String(Math.round(x * 2) / 2).replace('.5', '½');
+    const w = Math.floor(x), f = x - w;
+    let best = null;
+    for (const d of [2, 3, 4, 8]) { const n = Math.round(f * d), err = Math.abs(f - n / d); if (!best || err < best.err - 1e-9) best = { n, d, err }; }
+    let whole = w, n = best.n, d = best.d;
+    if (n === d) { whole++; n = 0; }
+    if (n === 0) return whole ? String(whole) : (x < 0.0625 ? 'a pinch of' : '⅛');
+    let g = (a, b) => b ? g(b, a % b) : a; const k = g(n, d); n /= k; d /= k;
+    const fr = GLYPH[n + '/' + d] || (n + '/' + d);
+    return whole ? whole + fr : fr;
+  }
+  // teaspoon <-> tablespoon <-> cup tidy-ups (only when the result is a tidy number)
+  const U = [
+    { k: 'tsp', re: /^([Tt]easpoons?|[Tt]sps?\.?|t\.?)(?=\s|$)/, one: 'teaspoon', many: 'teaspoons', abbr: 'tsp' },
+    { k: 'tbsp', re: /^([Tt]ablespoons?|[Tt]bsps?\.?|[Tt]bs\.?|[Tt]bl\.?|T\.?)(?=\s|$)/, one: 'tablespoon', many: 'tablespoons', abbr: 'tbsp' },
+    { k: 'cup', re: /^(cups?|c\.)(?=\s|$)/i, one: 'cup', many: 'cups', abbr: 'cup' }];
+  const IN_TSP = { tsp: 1, tbsp: 3, cup: 48 };
+  const tidy = (x) => { const f = x - Math.floor(x); return [0, 1 / 8, 1 / 4, 1 / 3, 1 / 2, 2 / 3, 3 / 4, 7 / 8, 3 / 8, 5 / 8].some(t => Math.abs(f - t) < 0.01) || Math.abs(f - 1) < 0.01; };
+  function convert(q, unit) {
+    const tsp = q * IN_TSP[unit];
+    if (unit !== 'cup' && tsp >= 12 && [0, 1 / 4, 1 / 3, 1 / 2, 2 / 3, 3 / 4].some(t => Math.abs((tsp / 48) % 1 - t) < 0.01)) return ['cup', tsp / 48];          // 4 tbsp -> ¼ cup
+    if (unit === 'tsp' && tsp >= 3 && tidy(tsp / 3) && (tsp / 3) % 0.5 === 0) return ['tbsp', tsp / 3];   // 3 tsp -> 1 tbsp
+    if (unit === 'cup' && q < 1 && [3, 5, 7].some(n => Math.abs(q - n / 8) < 0.01)) return ['tbsp', q * 16];   // ⅜ cup -> 6 tbsp
+    if (unit === 'cup' && tsp < 12) { if (Math.abs(tsp / 3 - Math.round(tsp / 3)) < 0.01) return ['tbsp', tsp / 3]; if (tsp > 3) return ['tbsp+tsp', tsp]; return ['tsp', tsp]; }   // ⅛ cup -> 2 tbsp
+    if (unit === 'tbsp' && tsp < 3) return ['tsp', tsp];
+    return [unit, q];
+  }
+  function unitWord(u, q, style) { const d = U.find(x => x.k === u); return style === 'abbr' ? d.abbr : (q > 1 ? d.many : d.one); }
+  const PL = [['egg', 'eggs'], ['clove', 'cloves'], ['can', 'cans'], ['stick', 'sticks'], ['package', 'packages'], ['slice', 'slices'], ['pound', 'pounds'], ['ounce', 'ounces'], ['onion', 'onions'], ['potato', 'potatoes'], ['loaf', 'loaves'], ['cookie', 'cookies'], ['banana', 'bananas'], ['apple', 'apples'], ['carrot', 'carrots'], ['tomato', 'tomatoes'], ['pie crust', 'pie crusts'], ['lb', 'lbs'], ['can', 'cans'], ['jar', 'jars'], ['bag', 'bags'], ['box', 'boxes'], ['bottle', 'bottles']];
+  function plural(rest, q) {
+    const m = rest.match(/^(\s+(?:\([^)]*\)\s+)?(?:large |medium |small |whole |ripe )?)([A-Za-z]+(?: crusts?)?)\b/); if (!m) return rest;
+    const w = m[2].toLowerCase(), p = PL.find(([a, b]) => a === w || b === w); if (!p) return rest;
+    const want = q > 1 ? p[1] : p[0]; if (w === want) return rest;
+    const out = m[2][0] === m[2][0].toUpperCase() ? want[0].toUpperCase() + want.slice(1) : want;
+    return m[1] + out + rest.slice(m[0].length);
+  }
+  function line(s, f) {
+    if (f === 1) return s;
+    let m = s.match(LEAD), pre, q1, q2 = null, dash = '', rest;
+    if (m) { pre = m[1]; q1 = num(m[2]); if (m[4]) { dash = m[3]; q2 = num(m[4]); } rest = s.slice(m[0].length); }
+    else if ((m = s.match(WORD_LEAD))) { pre = m[1]; q1 = WORDS[m[2].toLowerCase()]; rest = ' ' + s.slice(m[0].length); }
+    else return s;   // "salt to taste", "pinch of nutmeg": leave alone
+    if (!Number.isFinite(q1)) return s;
+    // "1 (15 oz) can" -> only the leading count scales; units right after the number may be tidied
+    const r0 = rest.replace(/^\s+/, ''), sp = rest.slice(0, rest.length - r0.length) || ' ';
+    const u = U.find(x => x.re.test(r0));
+    if (u && q2 === null) {
+      const um = r0.match(u.re)[0], style = /^(tsp|tbsp|tbs|tbl|t\.|T|c\.)/i.test(um) && !/^(teaspoon|tablespoon|cup)/i.test(um) ? 'abbr' : 'word';
+      const [nu, nq] = convert(q1 * f, u.k);
+      if (nu === 'tbsp+tsp') { const tb = Math.floor((nq + 0.01) / 3), ts = nq - tb * 3; return pre + fmt(tb) + ' tbsp + ' + fmt(ts) + ' tsp' + r0.slice(um.length); }
+      const word = nu === u.k && style === 'abbr' ? um : unitWord(nu, nq, style === 'abbr' && nu === u.k ? 'abbr' : (nu === 'cup' ? 'word' : style));
+      return pre + fmt(nq) + sp + word + r0.slice(um.length);
+    }
+    if (u) { const um = r0.match(u.re)[0]; return pre + fmt(q1 * f) + dash + fmt(q2 * f) + sp + (q2 * f > 1 && um === u.one ? u.many : um) + r0.slice(um.length); }
+    return pre + fmt(q1 * f) + (q2 !== null ? dash + fmt(q2 * f) : '') + plural(rest, (q2 !== null ? q2 : q1) * f);
+  }
+  // "4", "4-6", "Serves 6", "12 cookies", "2 loaves" -> {n, n2, text}
+  function servings(s) {
+    const m = String(s || '').match(new RegExp('(' + NUM + ')(?:\\s*(?:-|–|to)\\s*(' + NUM + '))?'));
+    if (!m) return null;
+    const n = num(m[1]); if (!Number.isFinite(n) || n <= 0) return null;
+    return { n, n2: m[2] ? num(m[2]) : null, before: s.slice(0, m.index), after: s.slice(m.index + m[0].length) };
+  }
+  function servingsText(s, f) {
+    const p = servings(s); if (!p || f === 1) return s;
+    return p.before + fmt(p.n * f) + (p.n2 ? '–' + fmt(p.n2 * f) : '') + p.after;
+  }
+  const recipe = (r, f) => f === 1 ? r : Object.assign({}, r, { ingr: r.ingr.map(x => line(x, f)), servings: servingsText(r.servings, f) });
+  return { line, fmt, num, servings, servingsText, recipe };
+})();
+const scaleFor = new Map();   // recipe id -> factor (this visit only; never saved unless asked)
+function scaleBar(r, onChange) {
+  const f = scaleFor.get(r.id) || 1, sv = Scale.servings(r.servings);
+  const set = (nf) => { nf = Math.max(1 / 8, Math.min(20, nf)); if (Math.abs(nf - 1) < 1e-9) scaleFor.delete(r.id); else scaleFor.set(r.id, nf); onChange(); };
+  const chip = (label, v) => el('button', { type: 'button', class: 'chip', 'aria-pressed': String(Math.abs(f - v) < 1e-9), 'data-scale': String(v), onclick: () => set(v) }, label);
+  const people = sv ? el('div', { class: 'scale-ppl' },
+    el('button', { type: 'button', class: 'mini', id: 'servMinus', 'aria-label': 'Fewer servings', onclick: () => { const cur = Math.round(sv.n * f); if (cur > 1) set((cur - 1) / sv.n); } }, '−'),
+    el('span', { id: 'servNow', text: '🍽 ' + Scale.servingsText(r.servings, f) }),
+    el('button', { type: 'button', class: 'mini', id: 'servPlus', 'aria-label': 'More servings', onclick: () => set((Math.round(sv.n * f) + 1) / sv.n) }, '+')) : null;
+  const canSave = canEdit() && f !== 1;
+  return el('div', { class: 'scalebar', id: 'scaleBar' },
+    el('div', { class: 'row', style: 'align-items:center;gap:6px;flex-wrap:wrap' }, el('b', { text: '⚖️ Scale' }), chip('×½', 0.5), chip('×1', 1), chip('×2', 2), chip('×3', 3), people),
+    f !== 1 ? el('div', { class: 'scale-note', id: 'scaleNote' }, 'Showing ×' + Scale.fmt(f) + ' amounts — the saved recipe is unchanged.',
+      canSave ? el('button', { type: 'button', class: 'btn light small', id: 'scaleSave', onclick: () => {
+        if (!confirm('Save these ×' + Scale.fmt(f) + ' amounts as the recipe?\n\nThis changes “' + r.title + '” for everyone who has this book.')) return;
+        const s = Scale.recipe(r, f); setReg(r.id, 'ingr', s.ingr); if (r.servings) setReg(r.id, 'servings', s.servings); scaleFor.delete(r.id); commit('✓ New amounts saved'); render();
+      } }, '💾 Save these amounts') : null) : null);
+}
+
+// ================= v2.5: local AI on Dad's PC (Ollama via the Family Photo Vault AI Helper on 127.0.0.1:11435) =================
+// Nothing goes to the internet: the page talks to a helper program on this same PC. Phones / other PCs: AI buttons stay
+// hidden and a note says "AI works on Dad's PC". Scaling, scanning and everything else never need the AI.
+const AI = (() => {
+  const BASE = 'http://127.0.0.1:11435', MODEL = 'qwen3.8-agent', PREF = 'recipeBook.ai';
+  const ua = navigator.userAgent || '';
+  const mobile = (navigator.userAgentData && navigator.userAgentData.mobile) || /Android|iPhone|iPad|iPod|Mobile|Silk/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  const pcLike = WEB && !mobile && !!window.fetch;
+  let st = pcLike ? 'idle' : 'phone';   // phone | idle (not checked yet) | checking | ok | off | denied
+  let why = '', perm = 'unknown';
+  const subs = new Set();
+  const set = (s, w) => { st = s; why = w || ''; subs.forEach(f => { try { f(); } catch (e) { /* ignore */ } }); };
+  async function permState() {
+    if (!navigator.permissions || !navigator.permissions.query) return 'unknown';
+    for (const name of ['loopback-network', 'local-network-access']) {
+      try { const p = await navigator.permissions.query({ name }); return p.state; } catch (e) { /* not supported */ }
+    }
+    return 'unknown';
+  }
+  async function call(path, body, ms) {
+    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), ms);
+    try {
+      const r = await fetch(BASE + path, { method: body ? 'POST' : 'GET', headers: body ? { 'Content-Type': 'application/json' } : undefined,
+        body: body ? JSON.stringify(body) : undefined, signal: ctl.signal, cache: 'no-store', credentials: 'omit', targetAddressSpace: 'loopback' });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error || ('AI helper said ' + r.status));
+      return j;
+    } finally { clearTimeout(t); }
+  }
+  // gesture=true only from a button tap: that is when Chrome may ask "Access other apps and services on this device"
+  async function check(gesture) {
+    if (!pcLike) return false;
+    perm = await permState();
+    if (perm === 'denied') { set('denied'); return false; }
+    if (!gesture && perm === 'prompt') { set('idle'); return false; }   // never pop the browser question on page load
+    if (!gesture && perm === 'unknown' && storage.get(PREF) !== 'on') { set('idle'); return false; }
+    set('checking');
+    try {
+      await call('/health', null, gesture ? 60000 : 4000);
+      const tags = await call('/api/tags', null, 6000);
+      if (!(tags.models || []).some(m => (m.name || m.model || '').split(':')[0] === MODEL)) { set('off', 'The AI model is not installed on this PC.'); return false; }
+      storage.set(PREF, 'on'); set('ok'); return true;
+    } catch (e) {
+      perm = await permState();
+      if (perm === 'denied') set('denied'); else set('off', 'AI helper is not running on this PC.');
+      return false;
+    }
+  }
+  async function chat(messages, format, opts) {
+    const t0 = performance.now();
+    const body = { model: MODEL, messages, stream: false, think: false, format, keep_alive: '10m', options: Object.assign({ temperature: 0, seed: 7 }, opts || {}) };
+    const j = await call('/api/chat', body, 300000);
+    const txt = (j.message && j.message.content) || '';
+    let data = null; try { data = JSON.parse(txt); } catch (e) { const m = txt.match(/\{[\s\S]*\}/); if (m) try { data = JSON.parse(m[0]); } catch (e2) { /* bad */ } }
+    if (!data) throw new Error('The AI answer could not be read. Try again.');
+    return { data, ms: Math.round(performance.now() - t0), evalCount: j.eval_count || 0, evalMs: Math.round((j.eval_duration || 0) / 1e6) };
+  }
+  const ok = () => st === 'ok';
+  return { check, chat, ok, state: () => st, why: () => why, pcLike, mobile, onChange: (f) => { subs.add(f); return () => subs.delete(f); }, MODEL,
+    // tests can force "phone" behavior with ?ai=phone
+    _force: (s) => set(s) };
+})();
+if (new URLSearchParams(location.search).get('ai') === 'phone') AI._force('phone');
+
+// A small strip shown wherever an AI button would go. Returns null-safe element that repaints itself.
+function aiGate(buttonsFn, what) {
+  const box = el('div', { class: 'ai-gate' });
+  const paint = () => {
+    if (!box.isConnected && box.dataset.painted) { off(); return; }
+    box.dataset.painted = '1';
+    const s = AI.state();
+    if (s === 'ok') return box.replaceChildren(...[].concat(buttonsFn()));
+    if (s === 'phone') return box.replaceChildren(el('div', { class: 'ai-note', id: 'aiNote', text: '🤖 AI ' + what + ' works on Dad’s PC. Everything else works right here.' }));
+    if (s === 'checking') return box.replaceChildren(el('div', { class: 'ai-note', id: 'aiNote', text: '🤖 Looking for the AI on this PC…' }));
+    if (s === 'denied') return box.replaceChildren(el('div', { class: 'ai-note', id: 'aiNote' }, '🤖 AI works on Dad’s PC. This browser is blocking it: click the ⓘ / tune icon left of the address → Site settings → set “Apps on device” (Local network) to Allow, then reload.'));
+    box.replaceChildren(el('div', { class: 'ai-note', id: 'aiNote' }, '🤖 AI ' + what + ' works on Dad’s PC' + (AI.why() ? ' (' + AI.why() + ')' : '') + '. ',
+      el('button', { type: 'button', class: 'mini', id: 'aiConnect', onclick: () => AI.check(true) }, 'This is Dad’s PC — use AI')));
+  };
+  const off = AI.onChange(paint);
+  paint();
+  return box;
+}
+
+// ---------- AI clean-up of a scanned recipe (before/after, never invents) ----------
+const AI_CLEAN_SCHEMA = { type: 'object', properties: {
+  title: { type: 'string' }, servings: { type: 'string' }, prep: { type: 'string' }, cook: { type: 'string' },
+  ingredients: { type: 'array', items: { type: 'object', properties: { amount: { type: 'string' }, unit: { type: 'string' }, item: { type: 'string' }, note: { type: 'string' }, unreadable: { type: 'boolean' } }, required: ['amount', 'unit', 'item', 'unreadable'] } },
+  steps: { type: 'array', items: { type: 'string' } },
+  unreadable: { type: 'array', items: { type: 'string' } } }, required: ['title', 'servings', 'ingredients', 'steps', 'unreadable'] };
+const AI_CLEAN_SYS = [
+  'You tidy up text that a phone text-reader (OCR) got from a photo of a family recipe card.',
+  'Rules, most important first:',
+  '1. NEVER add an ingredient, amount, unit, time, temperature or step that is not in the OCR text (or clearly printed in the photo). Do not "complete" recipes, do not guess missing amounts.',
+  '2. Fix only obvious OCR letter mistakes: e.g. "f1our"→"flour", "l cup"→"1 cup", "1/2 tsp" kept as written, "Tbsp" for "Tbsq", "°F" for "OF" after a number, broken words split across lines.',
+  '3. If a word or amount cannot be read, keep what is there, set unreadable=true for that ingredient (amount "" if the amount is unreadable) and add a short description to the unreadable list. Never invent a replacement.',
+  '4. Split into: title, servings (e.g. "4" or "2 dozen"; "" if not stated), prep and cook time ("" if not stated), ingredients (amount, unit, item, note), and steps in order. Put words after the item such as "chopped", "minced", "softened", "to taste", "divided" in note — never drop them.',
+  '5. Keep the family\'s own wording in steps; only fix OCR spelling and join lines that belong together. Do not merge or reorder steps.',
+  '6. Ignore stray junk characters from shadows or card edges.'].join('\n');
+const fold = (s) => String(s || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
+  .replace(/½/g, ' 1/2 ').replace(/⅓/g, ' 1/3 ').replace(/⅔/g, ' 2/3 ').replace(/¼/g, ' 1/4 ').replace(/¾/g, ' 3/4 ').replace(/⅛/g, ' 1/8 ');
+function lev(a, b, max) {
+  if (Math.abs(a.length - b.length) > max) return max + 1;
+  let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i]; let best = i;
+    for (let j = 1; j <= b.length; j++) { cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); best = Math.min(best, cur[j]); }
+    if (best > max) return max + 1; prev = cur;
+  }
+  return prev[b.length];
+}
+// Is this AI text backed by the scan text? (word-by-word fuzzy match, digits must be there too)
+function grounded(text, src) {
+  const S = fold(src), srcWords = [...new Set(S.replace(/[^a-z0-9 ]+/g, ' ').split(/\s+/).filter(w => w.length >= 2))];
+  // OCR often reads letters for digits: l/I/| -> 1, O/o -> 0, S -> 5
+  const digitsSrc = S.replace(/[l|i!]/g, '1').replace(/o/g, '0').replace(/s/g, '5');
+  const words = fold(text).replace(/[^a-z0-9 ]+/g, ' ').split(/\s+/).filter(Boolean);
+  const missing = [];
+  for (const w of words) {
+    if (/^\d/.test(w)) { if (!S.includes(w) && !digitsSrc.includes(w)) missing.push(w); continue; }
+    if (w.length < 3) continue;
+    const tol = w.length <= 4 ? 1 : w.length <= 8 ? 2 : 3;
+    if (!srcWords.some(s => s === w || s.startsWith(w) || w.startsWith(s) && s.length >= 4 || lev(w, s, tol) <= tol) && !S.replace(/\s+/g, '').includes(w)) missing.push(w);
+  }
+  return { ok: missing.length === 0, missing };
+}
+const fwords = (t) => fold(t).replace(/[^a-z0-9 ]+/g, ' ').split(/\s+/).filter(Boolean);
+const wordNear = (w, list) => { const tol = w.length <= 4 ? 1 : w.length <= 8 ? 2 : 3; return list.some(s => s === w || lev(w, s, tol) <= tol); };
+// words the AI left out of an ingredient (e.g. "chopped", "to taste"): compare with the closest scanned line
+function droppedWords(line, src) {
+  const A = fwords(line).filter(w => w.length >= 3 && !/^\d/.test(w)); if (!A.length) return [];
+  let best = null;
+  for (const l of String(src).split(/\n/)) { const L = fwords(l), hit = A.filter(w => wordNear(w, L)).length; if (hit && (!best || hit > best.hit)) best = { hit, L }; }
+  if (!best || best.hit < Math.ceil(A.length * 0.6)) return [];
+  const all = fwords(line);
+  return best.L.filter(w => w.length >= 4 && /^[a-z]+$/.test(w) && !/^(with|into|from|then|each|until|about)$/.test(w) && !wordNear(w, all));
+}
+const ingLine = (g) => [g.amount, g.unit, g.item].map(x => String(x || '').trim()).filter(Boolean).join(' ') + (g.note && String(g.note).trim() ? ', ' + String(g.note).trim() : '');
+async function scanImagesB64(pids, max) {
+  const out = [];
+  for (const pid of pids.slice(0, 3)) {
+    const rec = await DB.get(pid).catch(() => null); if (!rec || !rec.blob) continue;
+    const { img, done } = await loadImage(rec.blob);
+    try { const c = drawScaled(img, max || 1280); out.push((await blobToDataUrl(await toBlob(c, 0.8))).split(',')[1]); } finally { done(); }
+  }
+  return out;
+}
+async function aiCleanDraft(d, opts) {
+  const before = { title: d.title, servings: d.servings, prep: d.prep, cook: d.cook, ingr: d.ingr.slice(), steps: d.steps.slice() };
+  const ocr = (d._ocr && d._ocr.trim()) || [d.title, d.servings && 'Serves ' + d.servings, d.prep && 'Prep ' + d.prep, d.cook && 'Cook ' + d.cook, 'Ingredients', ...d.ingr, 'Directions', ...d.steps].filter(Boolean).join('\n');
+  const images = opts.photo ? await scanImagesB64(d.scans) : [];
+  const user = { role: 'user', content: 'OCR text of the recipe card:\n"""\n' + ocr.slice(0, 12000) + '\n"""\n' + (images.length ? 'The photo of the card is attached; use it only to read words the OCR got wrong.\n' : '') + 'Return the JSON.' };
+  if (images.length) user.images = images;
+  const r = await AI.chat([{ role: 'system', content: AI_CLEAN_SYS }, user], AI_CLEAN_SCHEMA, { num_predict: 3000 });
+  const a = r.data || {}, src = ocr;
+  const ingr = (Array.isArray(a.ingredients) ? a.ingredients : []).map(g => {
+    const line = ingLine(g); const gr = grounded(line, src);
+    return { line, unreadable: !!g.unreadable, grounded: gr.ok, missing: gr.missing, dropped: droppedWords(line, src), use: gr.ok || !!g.unreadable };
+  }).filter(x => x.line);
+  const steps = (Array.isArray(a.steps) ? a.steps : []).map(s => String(s || '').trim()).filter(Boolean).map(s => { const gr = grounded(s, src); return { line: s, grounded: gr.ok || gr.missing.length <= 1, missing: gr.missing }; });
+  const head = (v) => { const s = String(v || '').trim(); if (!s) return { v: '', ok: true }; return { v: s, ok: grounded(s, src).ok }; };
+  return { before, after: { title: head(a.title), servings: head(a.servings), prep: head(a.prep), cook: head(a.cook), ingr, steps }, unreadable: (Array.isArray(a.unreadable) ? a.unreadable : []).map(String).filter(Boolean).slice(0, 20),
+    ms: r.ms, tokens: r.evalCount, photo: images.length };
+}
+function openAiClean(d, onApply) {
+  const dlg = $('aiDialog'), body = $('aiBody'), go = $('aiApply'), status = $('aiStatus');
+  const usePhoto = el('input', { type: 'checkbox', id: 'aiUsePhoto', checked: d.scans.length > 0, disabled: !d.scans.length });
+  let res = null;
+  const run = async () => {
+    go.disabled = true; res = null; $('aiRun').disabled = true;
+    body.replaceChildren(el('div', { class: 'ai-wait' }, el('div', { class: 'progress' }, el('div', { class: 'indet' })), el('p', { text: '🤖 The AI is reading the recipe on this PC… (about 5–20 seconds; the first time after the PC starts can take a minute)' })));
+    status.textContent = '';
+    try {
+      res = await aiCleanDraft(d, { photo: usePhoto.checked });
+      window.__lastAiClean = { ms: res.ms, tokens: res.tokens, photo: res.photo, ingr: res.after.ingr.map(x => ({ line: x.line, grounded: x.grounded, unreadable: x.unreadable, missing: x.missing, dropped: x.dropped })), steps: res.after.steps.length, unreadable: res.unreadable, title: res.after.title.v };
+      paint(); go.disabled = false;
+    } catch (e) { body.replaceChildren(el('p', { class: 'err', text: '⚠ ' + ((e && e.message) || e) + (/fetch|network|abort/i.test(String(e)) ? ' — is the AI helper running?' : '') })); }
+    finally { $('aiRun').disabled = false; }
+  };
+  const paint = () => {
+    const B = res.before, A = res.after;
+    const flag = (ok, missing) => ok ? null : el('span', { class: 'ai-flag', title: 'Not found in the scan text: ' + (missing || []).join(', ') }, '⚠ not in the scan text' + (missing && missing.length ? ' (' + missing.slice(0, 3).join(', ') + ')' : ''));
+    const col = (title, ...kids) => el('div', { class: 'ai-col' }, el('h4', { text: title }), ...kids);
+    const meta = (o) => el('div', { class: 'ai-meta' }, [['Name', o.title], ['Serves', o.servings], ['Prep', o.prep], ['Cook', o.cook]].map(([k, v]) => el('div', {}, el('b', { text: k + ': ' }), typeof v === 'object' ? [el('span', { text: v.v || '—' }), flag(v.ok)] : el('span', { text: v || '—' }))));
+    const ingList = el('ul', { class: 'ai-ingr' }, A.ingr.map((x, i) => el('li', { class: (x.grounded ? '' : 'bad ') + (x.unreadable ? 'unread' : '') },
+      el('label', {}, el('input', { type: 'checkbox', checked: x.use, 'data-i': i, onchange: (e) => { x.use = e.target.checked; } }), el('span', { text: x.line })),
+      x.unreadable ? el('span', { class: 'ai-flag' }, '❓ hard to read — check the card') : null, flag(x.grounded, x.missing),
+      x.dropped && x.dropped.length ? el('span', { class: 'ai-flag drop' }, '✎ left out: ' + x.dropped.join(', ')) : null)));
+    const stepList = el('ol', { class: 'ai-steps' }, A.steps.map(s => el('li', {}, el('span', { text: s.line }), flag(s.grounded, s.missing))));
+    const bad = A.ingr.filter(x => !x.grounded).length, dropN = A.ingr.filter(x => x.dropped && x.dropped.length).length;
+    body.replaceChildren(...[
+      el('p', { class: 'tip', id: 'aiSummary', text: '✓ Done in ' + (res.ms / 1000).toFixed(1) + ' s' + (res.photo ? ' (looked at the photo too)' : '') + '. ' + A.ingr.length + ' ingredients, ' + A.steps.length + ' steps.' +
+        (bad ? ' ⚠ ' + bad + ' ingredient' + (bad > 1 ? 's are' : ' is') + ' not in the scanned text and ' + (bad > 1 ? 'are' : 'is') + ' unticked — tick only if the card really says it.' : ' Every ingredient was found in the scan.') + (dropN ? ' ✎ ' + dropN + ' line' + (dropN > 1 ? 's' : '') + ' lost a word from the scan (shown below) — fix it after, or Keep mine.' : '') }),
+      res.unreadable.length ? el('div', { class: 'ai-unread', id: 'aiUnread' }, el('b', { text: '❓ Could not read: ' }), res.unreadable.join(' · ')) : null,
+      el('div', { class: 'ai-cols' },
+        col('Before (scan)', meta(B), el('h5', { text: 'Ingredients' }), el('ul', { class: 'ai-ingr before' }, B.ingr.map(l => el('li', { text: l }))), el('h5', { text: 'Steps' }), el('ol', { class: 'ai-steps before' }, B.steps.map(l => el('li', { text: l })))),
+        col('After (AI tidy-up)', meta(A), el('h5', { text: 'Ingredients' }), ingList, el('h5', { text: 'Steps' }), stepList))].filter(Boolean));
+  };
+  go.onclick = () => {
+    if (!res) return;
+    const A = res.after;
+    const pick = (k) => A[k].v && A[k].ok ? A[k].v : (A[k].v && !res.before[k] ? A[k].v : res.before[k]);
+    onApply({ title: pick('title') || res.before.title, servings: pick('servings'), prep: pick('prep'), cook: pick('cook'),
+      ingr: A.ingr.filter(x => x.use).map(x => (x.unreadable ? '❓ ' : '') + x.line), steps: A.steps.map(s => s.line) });
+    dlg.close(); toast('🤖 AI version put in — check it, then Save');
+  };
+  $('aiCancel').onclick = () => dlg.close();
+  $('aiRun').onclick = run;
+  $('aiOpts').replaceChildren(el('label', { class: 'p-opt' }, usePhoto, d.scans.length ? 'Let the AI look at the card photo too (helps with smudges)' : 'No card photo with this recipe'));
+  dlg.showModal(); run();
+}
+
+// ---------- "What can I make?" (real recipes from your books only) ----------
+const PANTRY = /^(salt|pepper|black pepper|salt and pepper|salt & pepper|water|ice|cooking spray|oil|vegetable oil|olive oil|canola oil)$/i;
+function allBookRecipes() {
+  const out = [];
+  for (const b of books) {
+    const d = b.id === activeBid ? doc : loadDoc(b.id);
+    for (const id of Object.keys(d.recipes)) { const r = effRecipe(d, id); if (r && !r.del && r.ingr.length) out.push(Object.assign(r, { bid: b.id, book: b.name })); }
+  }
+  return out;
+}
+function groceryHave() {
+  const loc = Grocery.readLocal(); if (!loc.doc) return [];
+  const raw = loc.doc.items || {}, out = [];
+  // items ticked on the list (to buy) or bought (purchased) — the Grocery List app's own data on this device
+  for (const id of Object.keys(raw)) { const r = raw[id]; if (r.checked && r.checked[0] && !(r.del && r.del[0])) out.push(Grocery.itemsLabel(loc.doc, id)); }
+  return [...new Set(out.filter(Boolean))];
+}
+const wkey = (s) => fold(s).replace(/[^a-z ]+/g, ' ').split(/\s+/).filter(w => w.length > 2).map(w => w.replace(/(ies)$/, 'y').replace(/(oes|ches|shes)$/, (m) => m.slice(0, -2)).replace(/([^s])s$/, '$1'));
+function quickMatch(have, recipes) {
+  const H = have.map(h => wkey(h)).filter(k => k.length);
+  return recipes.map(r => {
+    const lines = r.ingr.map((line, i) => ({ i, line, name: Grocery.shortName(line) || line }));
+    const needed = lines.filter(l => !PANTRY.test(l.name.trim()));
+    const hit = new Set(needed.filter(l => { const k = wkey(l.name); return k.length && H.some(h => h.every(w => k.includes(w)) || (k.length > 1 && k.every(w => h.includes(w)))); }).map(l => l.i));   // "peanut butter" does not count as "butter"
+    return { r, have: [...hit], missing: needed.filter(l => !hit.has(l.i)).map(l => l.line), score: needed.length ? hit.size / needed.length : 0, n: needed.length };
+  }).filter(x => x.have.length).sort((a, b) => b.score - a.score || a.missing.length - b.missing.length);
+}
+const AI_MAKE_SCHEMA = { type: 'object', properties: { matches: { type: 'array', items: { type: 'object', properties: { recipe: { type: 'integer' }, have: { type: 'array', items: { type: 'integer' } } }, required: ['recipe', 'have'] } } }, required: ['matches'] };
+async function aiMatch(have, recipes) {
+  const pre = quickMatch(have, recipes).map(x => x.r.bid + '/' + x.r.id);
+  const pool = recipes.slice().sort((a, b) => (pre.indexOf(b.bid + '/' + b.id) >= 0) - (pre.indexOf(a.bid + '/' + a.id) >= 0)).slice(0, 60);
+  const list = pool.map((r, i) => '#' + i + ' ' + r.title + '\n' + r.ingr.map((l, j) => '  ' + j + ': ' + l).join('\n')).join('\n');
+  const sys = 'You match what a family has in the kitchen to recipes from THEIR OWN recipe book. Only use recipe numbers from the list. For each recipe where they have at least one main ingredient, list the ingredient line numbers they already have. Treat close matches as having it ("chicken thighs" covers "chicken", "AP flour" covers "flour", "cheddar" covers "shredded cheese"), but not different foods. Ignore salt, pepper, water and oil. Never invent recipes or ingredient numbers.';
+  const r = await AI.chat([{ role: 'system', content: sys }, { role: 'user', content: 'We have: ' + have.join(', ') + '\n\nRecipes:\n' + list + '\n\nReturn JSON.' }], AI_MAKE_SCHEMA, { num_predict: 2000 });
+  const seen = new Set(), out = [];
+  for (const m of (r.data.matches || [])) {
+    const rec = pool[m.recipe]; if (!rec || seen.has(m.recipe)) continue;   // only real recipes from the list
+    seen.add(m.recipe);
+    const hv = [...new Set((m.have || []).filter(j => Number.isInteger(j) && j >= 0 && j < rec.ingr.length))];
+    if (!hv.length) continue;
+    const needed = rec.ingr.map((line, i) => ({ i, line })).filter(l => !PANTRY.test((Grocery.shortName(l.line) || l.line).trim()));
+    const miss = needed.filter(l => !hv.includes(l.i)).map(l => l.line);
+    out.push({ r: rec, have: hv, missing: miss, score: needed.length ? (needed.length - miss.length) / needed.length : 0, n: needed.length });
+  }
+  out.sort((a, b) => b.score - a.score || a.missing.length - b.missing.length);
+  return { list: out, ms: r.ms, pool: pool.length };
+}
+let makeState = { useList: true, typed: '', res: null, how: '', busy: false };
+function renderMake() {
+  const recipes = allBookRecipes(), gl = groceryHave();
+  const have = () => [...(makeState.useList ? gl : []), ...makeState.typed.split(/[,\n]+/).map(s => s.trim()).filter(Boolean)];
+  const out = el('div', { id: 'makeResults' });
+  const paintRes = () => {
+    const R = makeState.res;
+    if (!R) return out.replaceChildren();
+    if (!R.list.length) return out.replaceChildren(el('div', { class: 'empty' }, el('div', { class: 'big', text: '🤷' }), el('p', { text: 'No recipe in your books uses those yet. Try adding a few more things.' })));
+    out.replaceChildren(el('p', { class: 'tip', id: 'makeHow', text: R.how }), ...R.list.slice(0, 15).map(x => el('button', { type: 'button', class: 'make-card', 'data-rid': x.r.id,
+      onclick: async () => { if (x.r.bid !== activeBid) await switchBook(x.r.bid); go('#/r/' + x.r.id); } },
+      el('div', { class: 't' }, el('b', { text: x.r.title }), el('span', { class: 'pct', text: x.missing.length ? 'missing ' + x.missing.length : '✓ you have it all' })),
+      books.length > 1 ? el('div', { class: 'bk', text: (x.r.bid === FAMILY_ID ? '🏡 ' : '📒 ') + x.r.book }) : null,
+      el('div', { class: 'have', text: '✓ ' + x.have.map(i => Grocery.shortName(x.r.ingr[i]) || x.r.ingr[i]).join(', ') }),
+      x.missing.length ? el('div', { class: 'miss', text: '🛒 Need: ' + x.missing.join(' · ') }) : null)));
+  };
+  const quick = () => {
+    const h = have(); if (!h.length) return toast('Type a few things you have, or tick the grocery list');
+    makeState.res = { list: quickMatch(h, recipes), how: 'Quick match on ' + h.length + ' thing' + (h.length > 1 ? 's' : '') + ' (exact words). Salt, pepper, water and oil are assumed.' }; paintRes();
+  };
+  const ask = async () => {
+    const h = have(); if (!h.length) return toast('Type a few things you have, or tick the grocery list');
+    const b = $('makeAi'); if (b) { b.disabled = true; b.textContent = '🤖 Thinking…'; }
+    try {
+      const r = await aiMatch(h, recipes);
+      makeState.res = { list: r.list, how: '🤖 AI match in ' + (r.ms / 1000).toFixed(1) + ' s (looked at ' + r.pool + ' of your recipes; only recipes from your books). Salt, pepper, water and oil are assumed.' };
+      window.__lastAiMake = { ms: r.ms, n: r.list.length, titles: r.list.map(x => x.r.title), missing: r.list.map(x => x.missing.length) };
+      paintRes();
+    } catch (e) { toast('⚠ ' + ((e && e.message) || e)); }
+    finally { const b2 = $('makeAi'); if (b2) { b2.disabled = false; b2.textContent = '🤖 Ask the AI (smarter matching)'; } }
+  };
+  setView(backLink('All recipes', '#/'),
+    el('div', { class: 'panel' },
+      el('h2', { text: '🥕 What can I make?' }),
+      el('p', { text: 'Finds recipes in your books (' + recipes.length + ' recipes on this device) that use what you have, and shows what is missing.' }),
+      el('label', { class: 'p-opt' }, el('input', { type: 'checkbox', id: 'makeUseList', checked: makeState.useList, disabled: !gl.length, onchange: (e) => { makeState.useList = e.target.checked; } }),
+        gl.length ? 'Use my Grocery List (' + gl.length + ': ' + gl.slice(0, 6).join(', ') + (gl.length > 6 ? '…' : '') + ')' : 'Grocery List: nothing on it on this device'),
+      el('div', { class: 'field' }, el('label', { for: 'makeTyped', text: 'Other things I have' }),
+        el('textarea', { id: 'makeTyped', rows: 2, placeholder: 'chicken, rice, broccoli, cheddar', value: makeState.typed, oninput: (e) => { makeState.typed = e.target.value; } })),
+      el('div', { class: 'row', style: 'margin-top:8px' }, el('button', { type: 'button', class: 'btn green', id: 'makeQuick', onclick: quick }, '🔎 Find recipes')),
+      aiGate(() => el('button', { type: 'button', class: 'btn', id: 'makeAi', onclick: ask }, '🤖 Ask the AI (smarter matching)'), 'matching')),
+    out);
+  paintRes();
+}
+
+// ================= v2.5: Webcam scan (PC) — live camera, snap with click/Space, auto-crop + straighten =================
+const CAM_KEY = 'recipeBook.camera';
+const Cam = (() => {
+  let stream = null, timer = null, blackN = 0, shots = [], pending = null;
+  const canUse = () => WEB && !AI.mobile && !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+  const saved = () => readJson(CAM_KEY, null) || {};
+  function stop() { clearInterval(timer); timer = null; if (stream) stream.getTracks().forEach(t => t.stop()); stream = null; }
+  async function devices() { try { return (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput'); } catch (e) { return []; } }
+  async function start(deviceId) {
+    stop(); const v = $('camVideo'), st = $('camStatus');
+    st.textContent = 'Starting the camera…'; blackN = 0;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: Object.assign({ width: { ideal: 1920 }, height: { ideal: 1080 } }, deviceId ? { deviceId: { exact: deviceId } } : {}) });
+    } catch (e) {
+      st.textContent = e && e.name === 'NotAllowedError' ? '⚠ Camera blocked. Click the camera icon in the address bar → Allow, then pick the camera again.' : '⚠ That camera did not start (' + ((e && e.name) || e) + '). Is another app using it? Pick another one.';
+      return false;
+    }
+    v.srcObject = stream; await v.play().catch(() => {});
+    const tr = stream.getVideoTracks()[0], set = tr.getSettings ? tr.getSettings() : {};
+    await fillPicker(set.deviceId || deviceId);
+    storage.set(CAM_KEY, JSON.stringify({ id: set.deviceId || deviceId || '', label: tr.label || '' }));
+    st.textContent = '📷 ' + (tr.label || 'Camera') + (set.width ? ' · ' + set.width + '×' + set.height : '') + ' — hold the card flat and fill the frame, then click Snap or press Space.';
+    timer = setInterval(checkBlack, 700);
+    const sb = $('camSnap'); if (sb && $('camDialog').open) sb.focus();
+    return true;
+  }
+  // NVIDIA Broadcast's camera sends pure black when its app is closed
+  function checkBlack() {
+    const v = $('camVideo'); if (!v || !v.videoWidth) return;
+    const c = document.createElement('canvas'); c.width = 32; c.height = 18; const g = c.getContext('2d', { willReadFrequently: true });
+    g.drawImage(v, 0, 0, 32, 18); const p = g.getImageData(0, 0, 32, 18).data; let s = 0, mx = 0;
+    for (let i = 0; i < p.length; i += 4) { const y = (p[i] + p[i + 1] + p[i + 2]) / 3; s += y; if (y > mx) mx = y; }
+    blackN = (s / (p.length / 4) < 6 && mx < 20) ? blackN + 1 : 0;
+    const w = $('camBlack'); if (w) w.hidden = blackN < 3;
+  }
+  async function fillPicker(cur) {
+    const sel = $('camPick'), list = await devices();
+    sel.replaceChildren(...list.map((d, i) => el('option', { value: d.deviceId, text: d.label || 'Camera ' + (i + 1), selected: d.deviceId === cur })));
+    if (!list.length) sel.append(el('option', { value: '', text: 'No camera found' }));
+  }
+  async function open() {
+    shots = []; pending = null; paintShots(); showPreview(false);
+    $('camDialog').showModal();
+    const s = saved(); let list = await devices(), pickId = '';
+    if (s.id && list.some(d => d.deviceId === s.id)) pickId = s.id;
+    else if (s.label) { const m = list.find(d => d.label === s.label); if (m) pickId = m.deviceId; }
+    let ok = await start(pickId);
+    if (!ok && pickId) ok = await start('');
+    if (ok && !pickId && s.label) {   // labels only appear after permission: try the remembered one again
+      list = await devices(); const m = list.find(d => d.label === s.label); if (m && m.deviceId !== $('camPick').value) await start(m.deviceId);
+    }
+  }
+  function close() { stop(); $('camDialog').close(); document.removeEventListener('keydown', onKey, true); }
+  function onKey(e) {
+    if (!$('camDialog').open) return;
+    if (e.code === 'Space' && !/INPUT|TEXTAREA/.test((e.target && e.target.tagName) || '')) { e.preventDefault(); e.stopPropagation(); if (e.target && e.target.blur) e.target.blur(); pending ? usePending(true) : snap(); }
+  }
+  function grab() {
+    const v = $('camVideo'); if (!v.videoWidth) return null;
+    const c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight; c.getContext('2d').drawImage(v, 0, 0); return c;
+  }
+  function snap() {
+    const full = grab(); if (!full) return toast('The camera is not ready yet');
+    const t0 = performance.now(), quad = findCard(full), cropped = quad ? warp(full, quad) : null;
+    pending = { full, cropped, quad, ms: Math.round(performance.now() - t0) };
+    window.__lastCrop = { found: !!quad, ms: pending.ms, w: cropped ? cropped.width : full.width, h: cropped ? cropped.height : full.height, quad };
+    showPreview(true);
+  }
+  function showPreview(on) {
+    $('camLive').hidden = on; $('camPrev').hidden = !on;
+    if (!on) return;
+    const p = $('camPrevCanvas'), src = pending.cropped || pending.full, k = Math.min(1, 900 / Math.max(src.width, src.height));
+    p.width = Math.round(src.width * k); p.height = Math.round(src.height * k); p.getContext('2d').drawImage(src, 0, 0, p.width, p.height);
+    $('camPrevMsg').textContent = pending.cropped ? '✂️ Card found, cropped and straightened. Use it, or retake.' : '⚠ Could not find the card edges — the whole picture will be used. Try a darker table behind the card, or retake.';
+    $('camUseFull').hidden = !pending.cropped;
+  }
+  async function usePending(cropped) {
+    if (!pending) return;
+    const pd = pending; pending = null; showPreview(false);   // one press = one page, even if Space is hit twice fast
+    const c = cropped && pd.cropped ? pd.cropped : pd.full;
+    const blob = await toBlob(c, 0.92);
+    const file = new File([blob], 'webcam-' + (shots.length + 1) + '.jpg', { type: 'image/jpeg' });
+    shots.push({ file, url: URL.createObjectURL(file) }); paintShots();
+  }
+  function paintShots() {
+    const box = $('camShots'); if (!box) return;
+    box.replaceChildren(...shots.map((s, i) => el('div', { class: 'thumb' }, el('img', { src: s.url, alt: 'Page ' + (i + 1) }), el('span', { class: 'lbl', text: 'page ' + (i + 1) }),
+      el('button', { class: 'x', type: 'button', 'aria-label': 'Remove page', onclick: () => { URL.revokeObjectURL(s.url); shots.splice(i, 1); paintShots(); } }, '✕'))));
+    $('camDone').disabled = !shots.length; $('camDone').textContent = shots.length ? '✓ Done — read ' + shots.length + ' page' + (shots.length > 1 ? 's' : '') : '✓ Done';
+    $('camSnap').textContent = shots.length ? '📸 Snap another page (Space)' : '📸 Snap (Space)';
+  }
+  function done() {
+    const add = shots.splice(0); stop(); $('camDialog').close(); document.removeEventListener('keydown', onKey, true);
+    for (const s of add) if (scan.pages.length < 8) scan.pages.push({ file: s.file, url: s.url, text: '' });
+    OCR.warm(); if (route.name !== 'scan') go('#/scan'); else renderScan();
+    if (add.length) setTimeout(runOcr, 50);
+  }
+  let wired = false;
+  function wire() {
+    if (wired) return; wired = true;
+    $('camPick').onchange = (e) => start(e.target.value);
+    $('camSnap').onclick = snap; $('camVideo').onclick = snap;
+    $('camRetake').onclick = () => { pending = null; showPreview(false); };
+    $('camUse').onclick = () => usePending(true); $('camUseFull').onclick = () => usePending(false);
+    $('camDone').onclick = done; $('camClose').onclick = () => { shots.forEach(s => URL.revokeObjectURL(s.url)); shots = []; close(); };
+    $('camDialog').addEventListener('close', () => { stop(); document.removeEventListener('keydown', onKey, true); });
+  }
+  return { canUse, open: () => { wire(); document.addEventListener('keydown', onKey, true); return open(); }, snap, usePending, done };
+})();
+
+// ---- find the card: Otsu threshold on a small copy, biggest blob not touching much border, 4 extreme corners ----
+function findCard(src) {
+  const W = 360, k = W / src.width, H = Math.round(src.height * k);
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d', { willReadFrequently: true });
+  g.drawImage(src, 0, 0, W, H); const p = g.getImageData(0, 0, W, H).data, n = W * H, gray = new Uint8Array(n);
+  for (let i = 0; i < n; i++) gray[i] = (p[i * 4] * 299 + p[i * 4 + 1] * 587 + p[i * 4 + 2] * 114) / 1000;
+  // light blur
+  const bl = new Uint8Array(n);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { let s = 0, m = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const xx = x + dx, yy = y + dy; if (xx >= 0 && yy >= 0 && xx < W && yy < H) { s += gray[yy * W + xx]; m++; } } bl[y * W + x] = s / m; }
+  const hist = new Float64Array(256); for (let i = 0; i < n; i++) hist[bl[i]]++;
+  let sum = 0; for (let i = 0; i < 256; i++) sum += i * hist[i];
+  let sB = 0, wB = 0, best = 0, th = 128;
+  for (let t = 0; t < 256; t++) { wB += hist[t]; if (!wB) continue; const wF = n - wB; if (!wF) break; sB += t * hist[t]; const mB = sB / wB, mF = (sum - sB) / wF, v = wB * wF * (mB - mF) ** 2; if (v > best) { best = v; th = t; } }
+  const tryPolarity = (bright) => {
+    const bin = new Uint8Array(n); for (let i = 0; i < n; i++) bin[i] = (bright ? bl[i] > th : bl[i] <= th) ? 1 : 0;
+    // open (erode then dilate) to cut thin bridges to the background
+    const morph = (a, er) => { const o = new Uint8Array(n); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { let v = er ? 1 : 0; for (let dy = -2; dy <= 2 && (er ? v : !v); dy++) for (let dx = -2; dx <= 2; dx++) { const xx = x + dx, yy = y + dy; const q = xx >= 0 && yy >= 0 && xx < W && yy < H ? a[yy * W + xx] : 0; if (er && !q) { v = 0; break; } if (!er && q) { v = 1; break; } } o[y * W + x] = v; } return o; };
+    const b2 = morph(morph(bin, true), false);
+    const lab = new Int32Array(n).fill(-1); let bestC = null;
+    const st = new Int32Array(n);
+    for (let s0 = 0; s0 < n; s0++) {
+      if (!b2[s0] || lab[s0] >= 0) continue;
+      let sp = 0, cnt = 0, edge = 0; st[sp++] = s0; lab[s0] = s0;
+      let tl = [0, 0, Infinity], tr = [0, 0, -Infinity], br = [0, 0, -Infinity], blc = [0, 0, Infinity];
+      while (sp) {
+        const i = st[--sp], x = i % W, y = (i / W) | 0; cnt++;
+        if (x === 0 || y === 0 || x === W - 1 || y === H - 1) edge++;
+        if (x + y < tl[2]) tl = [x, y, x + y]; if (x + y > br[2]) br = [x, y, x + y];
+        if (x - y > tr[2]) tr = [x, y, x - y]; if (x - y < blc[2]) blc = [x, y, x - y];
+        for (const j of [i - 1, i + 1, i - W, i + W]) { if (j < 0 || j >= n || lab[j] >= 0 || !b2[j]) continue; if ((j === i - 1 && x === 0) || (j === i + 1 && x === W - 1)) continue; lab[j] = s0; st[sp++] = j; }
+      }
+      if (!bestC || cnt > bestC.cnt) bestC = { cnt, edge, q: [tl, tr, br, blc] };
+    }
+    return bestC;
+  };
+  const cands = [tryPolarity(true), tryPolarity(false)].filter(Boolean)
+    .filter(b => b.cnt > n * 0.08 && b.cnt < n * 0.97 && b.edge < (W + H) * 0.6);
+  if (!cands.length) return null;
+  const b = cands.sort((a, b2) => (a.edge - b2.edge) || (b2.cnt - a.cnt))[0];
+  const q = b.q.map(([x, y]) => [x / k, y / k]);
+  // sanity: quad area should be close to blob area (it is a card, not a blob of shadows)
+  const area = Math.abs(q.reduce((s, [x, y], i) => { const [x2, y2] = q[(i + 1) % 4]; return s + x * y2 - x2 * y; }, 0)) / 2;
+  const blobArea = b.cnt / (k * k);
+  if (area < blobArea * 0.85 || area > blobArea * 1.25) return null;
+  return q;
+}
+function warp(src, q) {
+  const d = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  const w = Math.round((d(q[0], q[1]) + d(q[3], q[2])) / 2), h = Math.round((d(q[0], q[3]) + d(q[1], q[2])) / 2);
+  if (w < 100 || h < 100) return null;
+  // homography from destination rect to source quad
+  const P = [[0, 0], [w, 0], [w, h], [0, h]], A = [], B = [];
+  for (let i = 0; i < 4; i++) { const [x, y] = P[i], [u, v] = q[i]; A.push([x, y, 1, 0, 0, 0, -u * x, -u * y]); B.push(u); A.push([0, 0, 0, x, y, 1, -v * x, -v * y]); B.push(v); }
+  for (let i = 0; i < 8; i++) { let m = i; for (let r = i + 1; r < 8; r++) if (Math.abs(A[r][i]) > Math.abs(A[m][i])) m = r; [A[i], A[m]] = [A[m], A[i]]; [B[i], B[m]] = [B[m], B[i]];
+    for (let r = 0; r < 8; r++) if (r !== i) { const f = A[r][i] / A[i][i]; for (let c2 = i; c2 < 8; c2++) A[r][c2] -= f * A[i][c2]; B[r] -= f * B[i]; } }
+  const Hm = B.map((b, i) => b / A[i][i]);
+  const sw = src.width, sh = src.height, sd = src.getContext('2d').getImageData(0, 0, sw, sh).data;
+  const out = document.createElement('canvas'); out.width = w; out.height = h; const og = out.getContext('2d'), od = og.createImageData(w, h), o = od.data;
+  const inset = 0.006;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const X = inset * w + x * (1 - 2 * inset), Y = inset * h + y * (1 - 2 * inset);
+    const den = Hm[6] * X + Hm[7] * Y + 1, u = (Hm[0] * X + Hm[1] * Y + Hm[2]) / den, v = (Hm[3] * X + Hm[4] * Y + Hm[5]) / den;
+    const x0 = Math.floor(u), y0 = Math.floor(v), fx = u - x0, fy = v - y0, oi = (y * w + x) * 4;
+    if (x0 < 0 || y0 < 0 || x0 >= sw - 1 || y0 >= sh - 1) { o[oi] = o[oi + 1] = o[oi + 2] = 255; o[oi + 3] = 255; continue; }
+    const i00 = (y0 * sw + x0) * 4, i10 = i00 + 4, i01 = i00 + sw * 4, i11 = i01 + 4;
+    for (let ch = 0; ch < 3; ch++) o[oi + ch] = (sd[i00 + ch] * (1 - fx) + sd[i10 + ch] * fx) * (1 - fy) + (sd[i01 + ch] * (1 - fx) + sd[i11 + ch] * fx) * fy;
+    o[oi + 3] = 255;
+  }
+  og.putImageData(od, 0, 0);
+  return out;
+}
+
 route = parseRoute();
 render();
+AI.check(false).catch(() => {});   // v2.5: silent check only if this browser already allowed it
 if (migration && migration.n) toast('📚 v2: your ' + migration.n + ' recipes are now in “' + (migration.to === 'family' ? FAMILY_NAME : 'My Recipes') + '”');
 Sync.start();
 if (!storage.ok) toast('⚠ This browser is blocking storage — changes will not be saved');
@@ -2542,7 +3219,7 @@ if (WEB && 'serviceWorker' in navigator) {
   const m = document.createElement('link'); m.rel = 'manifest'; m.href = 'manifest.json'; document.head.append(m);
   window.addEventListener('load', () => navigator.serviceWorker.register('service-worker.js').catch(() => { /* fine without */ }));
 }
-window.__recipes = { get doc() { return doc; }, get books() { return books; }, get activeBid() { return activeBid; }, parseRecipe, Grocery, Sync, OCR, DB, allRecipes, switchBook, recipeFromLd, recipeFromText, loadShared, mergeShared, normalizeShared, mergeDocs, normalizeDoc, canonical };
+window.__recipes = { Scale, AI, Cam, findCard, warp, quickMatch, grounded, aiCleanDraft, get draft() { return draft; }, get scanState() { return scan; }, get doc() { return doc; }, get books() { return books; }, get activeBid() { return activeBid; }, parseRecipe, Grocery, Sync, OCR, DB, allRecipes, switchBook, recipeFromLd, recipeFromText, loadShared, mergeShared, normalizeShared, mergeDocs, normalizeDoc, canonical };
 })();
 </script>
 </body>

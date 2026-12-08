@@ -1,5 +1,37 @@
-Family Recipe Book v2.4 — Retro Gaming Dad
+Family Recipe Book v2.5 — Retro Gaming Dad
 ==========================================
+
+NEW IN v2.5
+  - ⚖️ Scale servings on any recipe: ×½ / ×1 / ×2 / ×3 or − / + servings. Amounts change
+    with kitchen fractions (½, ⅓, ¼, ⅛) and tidy units (3 tsp → 1 tbsp, 4 tbsp → ¼ cup,
+    ⅛ cup → 2 tbsp). Plain math — works on every phone, offline, no AI. The saved recipe
+    does not change unless an editor taps “💾 Save these amounts” (asks first). Grocery
+    buttons and Print use the scaled amounts. Lines like “salt to taste” stay as they are.
+  - 🎥 Webcam scan (PCs only; phones keep the normal camera/photo buttons): live camera
+    view with a camera picker (remembers the last one), Snap with a click or Space, the
+    card is found, cropped and straightened automatically (↺ Retake / Use whole picture),
+    snap more pages for a long recipe, then ✓ Done reads them with the same text reader.
+    Warns when a camera only sends black (NVIDIA Broadcast with its app closed).
+  - 🤖 AI clean-up of a scan (Dad’s PC only): in “Check the scanned recipe”, the AI on the
+    PC fixes text-reader mistakes and splits name / servings / ingredients / steps. Shows
+    Before and After side by side. Anything it could not find in the scanned text is marked
+    ⚠ and left unticked; anything unreadable is marked ❓. Nothing is saved until 💾 Save.
+  - 🥕 What can I make? (Recipes page and More): uses what is on the Grocery List on this
+    device and/or what you type, finds recipes in your books (all books on this device) and
+    shows what is missing. “Find recipes” works everywhere; on Dad’s PC “Ask the AI” matches
+    smarter (chicken thighs = chicken). Only real recipes from your books are ever shown.
+  - AI on phones / other PCs / when Dad’s PC is off: AI buttons are replaced by a note
+    “AI … works on Dad’s PC”. Everything else works as before.
+
+HOW THE AI CONNECTS (Dad’s PC)
+  The AI (Ollama, model qwen3.8-agent) runs on Dad’s PC. The page talks to the small
+  “Family Photo Vault AI Helper” (v1.4.0, 127.0.0.1:11435, starts at sign-in). It only
+  answers the Family Photo Vault (file://) and https://arthur1134.github.io — every other
+  website is refused — and only passes “list models” and “chat” to Ollama. Nothing leaves
+  the PC. The first time, tap “This is Dad’s PC — use AI” (More ☰ → AI helpers, or next to
+  any AI button) and Chrome asks “arthur1134.github.io wants to Access other apps and
+  services on this device” → Allow. After that it connects by itself. If Block was
+  clicked: tune icon left of the address → Site settings → Apps on device → Allow.
 
 NEW IN v2.4
   - 🔎 Checking a scanned recipe: the Ingredients and Steps boxes grow to fit all the text,

@@ -1,10 +1,10 @@
 (()=>{
-/* =====================  NEON VECTOR SQUAD  v1.0.1  =====================
+/* =====================  NEON VECTOR SQUAD  v1.0.2  =====================
    Retro Gaming Dad - Made by Retrogamingdad.
    Neon vector gate-runner shooter. Original vector art + procedural WebAudio synth.
    No test / unlock-all flags exist in this build. */
 'use strict';
-const VERSION='1.0.1';
+const VERSION='1.0.2';
 const QS=new URLSearchParams(location.search);
 const TOOL=!!window.NVS_TOOL_MODE;
 const clamp=(v,a,b)=>v<a?a:v>b?b:v, lerp=(a,b,t)=>a+(b-a)*t, rnd=(a,b)=>a+Math.random()*(b-a);

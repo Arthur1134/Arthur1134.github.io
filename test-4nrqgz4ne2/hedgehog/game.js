@@ -99,7 +99,7 @@ function fitLayout(s,maxW,o){o=o||{};const pad=o.pad==null?6:o.pad,avail=maxW-2*
  // a single word wider than the box: condense it horizontally (pixel-crisp enough at >=0.6) instead of overflowing
  return{lines:L,sc:minSc,squash:L.map(l=>{const w=tw(l,minSc);return w>avail?Math.max(.5,avail/w):1})}}
 function fitText(s,x,y,maxW,o){o=o||{};const L=fitLayout(s,maxW,o);const pitch=o.pitch||(8*L.sc+1);
- L.lines.forEach((ln,i)=>{const q=L.squash?L.squash[i]:1;if(q<1){cx.save();cx.translate(Math.round(x),0);cx.scale(q,1);cx.translate(-Math.round(x),0)}
+ L.lines.forEach((ln,i)=>{const q=L.squash?L.squash[i]:1;if(q<1){if(TR.on)(TR.sq=TR.sq||[]).push([ln,+q.toFixed(2)]);cx.save();cx.translate(Math.round(x),0);cx.scale(q,1);cx.translate(-Math.round(x),0)}
   T(ln,x,y+i*pitch,L.sc,o.col||'#fff',o.al||'c',o.sh===undefined?null:o.sh);if(q<1)cx.restore()});return L.lines.length}
 function fitHeight(s,maxW,o){const L=fitLayout(s,maxW,o);return L.lines.length*(o&&o.pitch||(8*L.sc+1))}
 const R=(x,y,w,h,c)=>{cx.fillStyle=c;cx.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))};
@@ -621,7 +621,7 @@ function drawKeys(){drawBg(1,G.t);R(0,FY,W,H,ZONES[1].grass[1]);dim(.55);ttl('CO
  btn('kreset',48,300,120,22,'RESET KEYS',()=>{SAVE.keys=Object.assign({},DEFKEYS);writeSave();Audio_.play('rebind')},{col:'grey',sc:1});
  backBtn(()=>{G.keyWait=null;go('settings')})}
 function drawHow(){drawBg(0,G.t);R(0,FY,W,H,ZONES[0].grass[1]);dim(.5);ttl('HOW TO PLAY',10);panel(10,40,196,296,'#2a3560');
- const pages=[[['HELP EACH HEDGEHOG GET HOME!','#ffcf3a'],['HOP ACROSS THE ROAD, THEN THE','#fff'],['STREAM, INTO A BURROW AT THE TOP.','#fff'],['',''],['SWIPE OR TAP THE ARROWS TO HOP.','#fff'],['KEYS: ARROWS OR WASD.','#fff'],['PAD: D-PAD OR STICK.','#fff'],['',''],['CARS SQUASH. WATER SPLASHES:','#ffb0a0'],['RIDE THE LOGS AND LILY PADS.','#ffb0a0'],['DO NOT DRIFT OFF THE EDGE!','#ffb0a0'],['',''],['FILL ALL 5 BURROWS FOR A BONUS.','#a8f5a0']],
+ const pages=[[['HELP EACH HEDGEHOG GET HOME!','#ffcf3a'],['HOP ACROSS THE ROAD, THEN THE','#fff'],['STREAM, INTO A BURROW UP TOP.','#fff'],['',''],['SWIPE OR TAP THE ARROWS TO HOP.','#fff'],['KEYS: ARROWS OR WASD.','#fff'],['PAD: D-PAD OR STICK.','#fff'],['',''],['CARS SQUASH. WATER SPLASHES:','#ffb0a0'],['RIDE THE LOGS AND LILY PADS.','#ffb0a0'],['DO NOT DRIFT OFF THE EDGE!','#ffb0a0'],['',''],['FILL ALL 5 BURROWS FOR A BONUS.','#a8f5a0']],
   [['GOOD TO KNOW','#ffcf3a'],['BERRY: 3 POINTS','#fff'],['GOLDEN APPLE: 8 POINTS + COINS','#ffcf3a'],['NEW ROW: 1 POINT','#fff'],['HOME: 10 + TIME BONUS','#fff'],['',''],['LILY PADS SINK NOW AND THEN.','#ffb0a0'],['THE FOX PROWLS THE VERGE.','#ffb0a0'],['',''],['SLOW-MO AND BUBBLE BOOSTERS:','#a8f5a0'],['PRESS B (PAD X) OR THE BUTTON.','#a8f5a0'],['RUSH HOUR: ENDLESS, 3 HEARTS.','#cfe0ff'],['30 S A CROSSING, KEEP MOVING!','#cfe0ff']]];
  pages[G.page].forEach((l,i)=>fitText(l[0],W/2,52+i*16,188,{pad:0,sc:1,col:l[1]||'#fff'}));
  if(G.page===1){iconBerry(50,316,2);iconApple(100,316,G.t,2);drawHog(155,316,SAVE.skin,'down',0,G.t,1.5)}

@@ -9,7 +9,7 @@
 'use strict';
 // ===== Toy Box Rescue — Made by Retrogamingdad (Retro Gaming Dad) =====
 // Every toy line here is original. No licensed characters, names, logos or signature color blocks.
-const VERSION='0.1.0';
+const VERSION='0.1.1';
 const TEST_UNLOCK_ALL = true; // TEST MODE default: every world and level unlocked for local testing. Turn OFF before any RUN packaging.
 const W=400,H=720;
 const QS=new URLSearchParams(location.search);
@@ -658,8 +658,8 @@ const Book={enter(o){this.o=o||{from:Title};if(this.page==null)this.page=0;this.
   // missing parts language
   const missing={};figs.forEach(f=>{for(const s in FIGS[f].s){const p=FIGS[f].s[s];if(!S.parts[p]){const nm=PARTS[p].n.split(' ').pop();missing[nm]=(missing[nm]||0)+1;}}});
   const ms=Object.entries(missing).map(([k,v])=>v+' '+k+(v>1&&!k.endsWith('s')?'s':'')).join(', ');const dsp=figs.filter(f=>!(S.book[f]&&S.book[f].displayed)).map(f=>S.book[f]&&S.book[f].found?FIGS[f].n.split(' ').pop():'???');
-  const yy=258+figs.length*46+14;wrap(g,ms?'Parts still missing: '+ms:'Every part found!',W/2,yy,W-80,15,{a:'center',s:11,c:'#5a4a4a'});wrap(g,dsp.length?'Not yet displayed: '+dsp.join(', '):'Every figure displayed — diorama unlocked: '+DIORAMAS[L.dio].n,W/2,yy+18,W-80,15,{a:'center',s:11,c:done?'#2a7a3a':'#5a4a4a'});
-  txt(g,'Legend: F found · S shown · P posed · M mint on card · C cat-safe',W/2,yy+52,{a:'center',s:9,c:'#8a7a7a',b:false});
+  const yy=258+figs.length*46+14;const yb=wrap(g,ms?'Parts still missing: '+ms:'Every part found!',W/2,yy,W-80,15,{a:'center',s:11,c:'#5a4a4a'});const yc=wrap(g,dsp.length?'Not yet displayed: '+dsp.join(', '):'Every figure displayed — diorama unlocked: '+DIORAMAS[L.dio].n,W/2,yb+3,W-80,15,{a:'center',s:11,c:done?'#2a7a3a':'#5a4a4a'});
+  txt(g,'Legend: F found · S shown · P posed · M mint on card · C cat-safe',W/2,yc+8,{a:'center',s:9,c:'#8a7a7a',b:false});
   this.buttons().forEach(b=>drawBtn(g,b));},
  onAction(a){if(a==='lb'){this.page=(this.page+3)%4;return true;}if(a==='rb'){this.page=(this.page+1)%4;return true;}if(a==='book'){go(this.o.from,this.o.arg);return true;}}
 };

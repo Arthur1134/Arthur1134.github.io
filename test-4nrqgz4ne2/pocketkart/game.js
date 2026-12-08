@@ -74,9 +74,34 @@ function textImg(s,col,sc){const k=s+'|'+col+'|'+sc;let c=tcache.get(k);if(c)ret
  for(let i=0;i<s.length;i++){const gl=GL[s[i]];if(!gl)continue;for(let j=0;j<35;j++)if(gl[j]==='#')g.fillRect((i*6+j%5)*sc,((j/5)|0)*sc,sc,sc)}
  if(tcache.size>900)tcache.clear();tcache.set(k,c);return c}
 function tw(s,sc){return(String(s).length*6-1)*(sc||1)}
+const TR={on:false,list:[],boxes:[]};
 function T(s,x,y,sc,col,al,sh){s=String(s).toUpperCase();sc=sc||1;col=col||'#fff';const w=tw(s,sc);let px=al==='c'?x-w/2:al==='r'?x-w:x;px=Math.round(px);y=Math.round(y);
  if(sh!==null&&sh!==false){const o=sh&&typeof sh==='object'?sh:null;const so=sc>=4?2:1;cx.drawImage(textImg(s,(o&&o.c)||'#10163a',sc),px+so,y+so)}
- cx.drawImage(textImg(s,col,sc),px,y)}
+ cx.drawImage(textImg(s,col,sc),px,y);
+ // text registry for the layout audit (tools/layout-audit.mjs); positions are in the current 216-wide logical space
+ if(TR.on){const m=cx.getTransform();const ww=w+(sh!==null&&sh!==false?1:0),hh=7*sc+(sh!==null&&sh!==false?1:0);
+  const xs=[px,px+ww].map(X=>m.a*X+m.c*y+m.e),xe=[px,px+ww].map(X=>m.a*X+m.c*(y+hh)+m.e);
+  const ys=[y,y+hh].map(Y=>m.b*px+m.d*Y+m.f),ye=[y,y+hh].map(Y=>m.b*(px+ww)+m.d*Y+m.f);
+  const x0=Math.min(...xs,...xe),x1=Math.max(...xs,...xe),y0=Math.min(...ys,...ye),y1=Math.max(...ys,...ye);
+  TR.list.push({s,x:x0,y:y0,w:x1-x0,h:y1-y0,sc})}}
+function TB(kind,x,y,w,h,id){if(TR.on){const m=cx.getTransform();TR.boxes.push({kind,id:id||'',x:m.a*x+m.c*y+m.e,y:m.b*x+m.d*y+m.f,w:w*Math.abs(m.a),h:h*Math.abs(m.d)})}}
+/* shared fit-text helper: draws s centred/left/right inside maxW with `pad` px padding on each side.
+   Integer bitmap scales only, so it first tries the requested scale, then smaller scales, then wraps onto up to maxLines lines.
+   Returns the number of lines drawn (line pitch 8*sc+1). */
+function fitWrap(s,maxW,sc){if(String(s).includes('\n'))return String(s).toUpperCase().split('\n').flatMap(p=>fitWrap(p,maxW,sc));const words=String(s).toUpperCase().split(/\s+/).filter(Boolean).flatMap(w=>/.-./.test(w)?w.split(/(?<=-)/):[w]);const out=[];let cur='';
+ for(const wd of words){const t=cur?(cur.endsWith('-')?cur+wd:cur+' '+wd):wd;if(cur&&tw(t,sc)>maxW){out.push(cur);cur=wd}else cur=t}if(cur)out.push(cur);return out.length?out:['']}
+function fitLayout(s,maxW,o){o=o||{};const pad=o.pad==null?6:o.pad,avail=maxW-2*pad;const maxSc=o.sc||1,minSc=o.minSc||1,maxLines=o.maxLines||1;
+ if(!String(s).includes('\n'))for(let sc=maxSc;sc>=minSc;sc--){if(tw(String(s).toUpperCase(),sc)<=avail)return{lines:[String(s).toUpperCase()],sc}}
+ for(let sc=maxSc;sc>=minSc;sc--){const L=fitWrap(s,avail,sc);if(L.length<=maxLines&&L.every(l=>tw(l,sc)<=avail))return{lines:L,sc}}
+ let L=fitWrap(s,avail,minSc);
+ // too many lines for the allowed count: keep the text on maxLines lines and condense horizontally instead of overflowing
+ if(L.length>maxLines){if(maxLines===1&&!String(s).includes('\n'))L=[String(s).toUpperCase()];else L=L.slice(0,maxLines-1).concat([L.slice(maxLines-1).join(' ')])}
+ // a single word wider than the box: condense it horizontally (pixel-crisp enough at >=0.6) instead of overflowing
+ return{lines:L,sc:minSc,squash:L.map(l=>{const w=tw(l,minSc);return w>avail?Math.max(.5,avail/w):1})}}
+function fitText(s,x,y,maxW,o){o=o||{};const L=fitLayout(s,maxW,o);const pitch=o.pitch||(8*L.sc+1);
+ L.lines.forEach((ln,i)=>{const q=L.squash?L.squash[i]:1;if(q<1){cx.save();cx.translate(Math.round(x),0);cx.scale(q,1);cx.translate(-Math.round(x),0)}
+  T(ln,x,y+i*pitch,L.sc,o.col||'#fff',o.al||'c',o.sh===undefined?null:o.sh);if(q<1)cx.restore()});return L.lines.length}
+function fitHeight(s,maxW,o){const L=fitLayout(s,maxW,o);return L.lines.length*(o&&o.pitch||(8*L.sc+1))}
 const R=(x,y,w,h,c)=>{cx.fillStyle=c;cx.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))};
 const OUT='#2b1b2f';
 function mix(a,b,t){const pa=parseInt(a.slice(1),16),pb=parseInt(b.slice(1),16);const r=(pa>>16&255)*(1-t)+(pb>>16&255)*t,g=(pa>>8&255)*(1-t)+(pb>>8&255)*t,bl=(pa&255)*(1-t)+(pb&255)*t;return'#'+((1<<24)+(Math.round(r)<<16)+(Math.round(g)<<8)+Math.round(bl)).toString(16).slice(1)}
@@ -92,14 +117,34 @@ function drawParticles(camY){for(const p of PT){const sy=p.y-camY,a=clamp(p.life
   if(p.txt){T(p.txt,Math.round(p.x),Math.round(sy),1,p.col,'c')}else if(p.sq){const s=p.sz*(.4+.6*p.life/p.max);R(p.x-s/2,sy-s/2,s,s,p.col)}else R(p.x,sy,p.sz,p.sz,p.col);cx.globalAlpha=1}}
 const UI={hits:[],press:null,scroll:{},lastDown:null,ox:0};
 const C={yellow:['#ffcf3a','#c9921f','#fff0a0'],green:['#4fd05a','#2b8f3a','#a8f5a0'],blue:['#4a8fe8','#2b5cb0','#a8d0ff'],red:['#ee5a4a','#a8352b','#ffb0a0'],orange:['#ff9a3a','#c9601f','#ffd0a0'],grey:['#7a86a8','#4a5478','#b8c2de'],pink:['#ee6ac0','#a83a8a','#ffb8ee'],dark:['#2a3560','#18204a','#4a5a90']};
-function panel(x,y,w,h,col){col=col||'#1a2552';R(x-1,y-1,w+2,h+2,OUT);R(x,y,w,h,col);R(x,y,w,1,mix(col,'#ffffff',.25));R(x,y+h-1,w,1,mix(col,'#000000',.3))}
+function panel(x,y,w,h,col){col=col||'#1a2552';TB('panel',x,y,w,h);R(x-1,y-1,w+2,h+2,OUT);R(x,y,w,h,col);R(x,y,w,1,mix(col,'#ffffff',.25));R(x,y+h-1,w,1,mix(col,'#000000',.3))}
+/* button text: label (+ optional sub line) fitted inside the button.
+   Candidates in preference order: label at requested scale + 1-line sub; + 2-line wrapped sub; smaller label scale...
+   The first candidate whose lines all fit the width and whose block fits the button face (above the 3px bottom shade) wins. */
+function fitBtnText(label,sub,x,y,w,h,sc0,ip,col,sh){
+ const avail=w-10-(ip||0);let pick=null,fallback=null;
+ outer:for(let lsc=sc0;lsc>=1;lsc--)for(let subL=1;subL<=2;subL++){
+  const Ls=fitLayout(label,avail+10,{sc:lsc,minSc:lsc,pad:5,maxLines:sub?1:2});
+  const Lt=sub?fitLayout(sub,w-(ip||0),{pad:5,maxLines:subL}):null;
+  const okW=Ls.lines.every(l=>tw(l,Ls.sc)<=avail)&&(!Lt||Lt.lines.every((l,k)=>tw(l,Lt.sc)*(Lt.squash?Lt.squash[k]:1)<=w-10-(ip||0)));
+  const hL=Ls.lines.length*7*Ls.sc+(Ls.lines.length-1)*2,hT=Lt?Lt.lines.length*7+(Lt.lines.length-1)*1:0;
+  const tot=hL+(Lt?2+hT:0);
+  const c={Ls,Lt,hL,tot};
+  if(!fallback||tot<fallback.tot)fallback=c;
+  if(okW&&tot<=h-3){pick=c;break outer}}
+ const{Ls,Lt,hL,tot}=pick||fallback;
+ const ty=y+Math.floor((h-3-tot)/2);
+ const lcx=x+(ip||0)/2+w/2;
+ Ls.lines.forEach((ln,k)=>drawSq(ln,lcx,ty+k*(7*Ls.sc+2),Ls.sc,col,'c',sh,Ls.squash?Ls.squash[k]:1));
+ if(Lt){const sy=ty+hL+2;Lt.lines.forEach((ln,k)=>drawSq(ln,lcx,sy+k*8,Lt.sc,col,'c',sh,Lt.squash?Lt.squash[k]:1))}}
+function drawSq(s,x,y,sc,col,al,sh,q){if(q&&q<1){cx.save();cx.translate(Math.round(x),0);cx.scale(q,1);cx.translate(-Math.round(x),0)}
+ T(s,x,y,sc,col,al,sh);if(q&&q<1)cx.restore()}
 function btn(id,x,y,w,h,label,cb,o){o=o||{};const c=C[o.col||'yellow'];const pr=UI.press&&UI.press.id===id&&UI.press.in;const dis=!!o.dis;const oy=pr?1:0;
  x=Math.round(x);y=Math.round(y);
  R(x-1,y-1+oy,w+2,h+2,OUT);R(x,y+oy,w,h,dis?'#59607a':c[0]);R(x,y+oy,w,2,dis?'#7a829c':c[2]);R(x,y+h-3+oy,w,3,dis?'#434a62':c[1]);
- const sc=o.sc||2;const ty=o.sub?y+oy+Math.floor((h-7*sc-9)/2):y+oy+Math.floor((h-7*sc)/2)-1;
+ TB('btn',x,y,w,h,id);
+ fitBtnText(label,o.sub,x,y+oy,w,h,o.sc||2,o.icon?14:0,dis?'#c0c6da':'#ffffff',{c:dis?'#2d3348':c[1]});
  if(o.icon)o.icon(x+8,y+oy+h/2);
- T(label,x+w/2+(o.icon?6:0),ty,sc,dis?'#c0c6da':'#ffffff','c',{c:dis?'#2d3348':c[1]});
- if(o.sub)T(o.sub,x+w/2,ty+7*sc+3,1,dis?'#aab0c8':'#ffffff','c',{c:dis?'#2d3348':c[1]});
  UI.hits.push({id,x:x+UI.ox,y,w,h,cb:dis?null:cb,dis})}
 function hitAt(gx,gy){for(let i=UI.hits.length-1;i>=0;i--){const h=UI.hits[i];if(gx>=h.x&&gx<h.x+h.w&&gy>=h.y&&gy<h.y+h.h)return h}return null}
 function iconHeart(x,y,on){const c=on?'#ff4d6a':'#3a2a4a';R(x-4,y-3,9,3,OUT);R(x-3,y-4,3,5,OUT);R(x+1,y-4,3,5,OUT);R(x-3,y-3,3,2,c);R(x+1,y-3,3,2,c);R(x-3,y-1,7,2,c);R(x-2,y+1,5,1,c);R(x-1,y+2,3,1,c);R(x-1,y+3,1,1,OUT);if(on)R(x-3,y-3,1,1,'#ffb0bd')}
@@ -113,11 +158,11 @@ function iconPlay(x,y){R(x-3,y-4,2,8,'#fff');R(x-1,y-3,2,6,'#fff');R(x+1,y-2,2,4
 function bar(x,y,w,h,f,col,bg){R(x-1,y-1,w+2,h+2,OUT);R(x,y,w,h,bg||'#222a50');if(f>0)R(x,y,Math.max(1,Math.round(w*clamp(f,0,1))),h,col||'#4fd05a')}
 function dim(a){cx.globalAlpha=a==null?.55:a;R(-UI.ox,0,VW,H,'#0a0f2a');cx.globalAlpha=1}
 function ttl(s,y,col){T(s,W/2,y,3,col||'#ffd23c','c',{c:'#7a3a1a'})}
-function backBtn(cb,label){btn('back',W/2-40,H-30,80,22,label||'BACK',()=>{Audio_.play('back');cb()},{col:'grey',sc:2})}
+function backBtn(cb,label){const bw=label&&label.length>5?104:80;btn('back',W/2-bw/2,H-30,bw,22,label||'BACK',()=>{Audio_.play('back');cb()},{col:'grey',sc:2})}
 const offY=()=>Math.max(0,(H-384)/2);
 
 /* Pocket Kart Grand Prix - constants, karts, items, cosmetics, upgrades, cups, daily challenge, save */
-const VERSION='1.0.0';
+const VERSION='1.0.1';
 const W=216;            // menu column width (216x384 x5 = 1080x1920)
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const lerp=(a,b,t)=>a+(b-a)*t;
@@ -756,16 +801,23 @@ function scrPrerace(){bgMenu();dim(.55);const oy=offY()*.7;const cu=G.cup,c=cu.c
  T(CUPS[c].name,W/2,8,2,CUPS[c].col,'c',{c:'#10163a'});T('RACE '+(n+1)+' OF 4',W/2,28,1,'#fff','c');
  const y=42+oy;panel(10,y,W-20,96,'#1a2552');T(co.name,W/2,y+6,2,'#ffd23c','c');drawMiniMap(co,W/2-36,y+22,72,52,null);T(LAPS+' LAPS  '+Math.round(co.len)+' PX',W/2,y+80,1,'#a8d0ff','c',null);
  // standings so far
- const sy=y+102;if(n>0){const ord=standings();T('STANDINGS',W/2,sy,1,'#ffd08a','c');ord.slice(0,4).forEach((o,i)=>{const isP=o.i===4;T((i+1)+'. '+KARTS[KI[o.kart]].short,30,sy+11+i*9,1,isP?'#ffd23c':'#fff','l',null);T(o.pts+' PTS',W-30,sy+11+i*9,1,isP?'#ffd23c':'#fff','r',null)});
-  const pr=ord.findIndex(o=>o.i===4);if(pr>3)T('YOU: '+ordinal(pr+1)+'  '+cu.pts[4]+' PTS',W/2,sy+48,1,'#ffd23c','c',null)}
+ const sy=y+102;if(n>0){const ord=standings();standingsPanel(ord,sy-3);
+}
  else{portrait(SAVE.eq.kart,18,sy,1.5,SAVE.eq.paint,SAVE.eq.hat);T(KARTS[KI[SAVE.eq.kart]].name,60,sy+6,1,'#fff','l');statBars(60,sy+18,SAVE.eq.kart,SAVE.up,true);
   btn('chg',W-66,sy+2,54,16,'CHANGE',()=>{Audio_.play('click');openGarage('prerace')},{col:'orange',sc:1})}
- const by=Math.max(sy+60,H-112);
+ const by=Math.max(sy+(n>0?92:60),H-112);
  if(!(G.pre.freeItem>=0))btn('free',18,by,W-36,30,'FREE ITEM',()=>{watchRewarded('free_item','Free Item At Start').then(ok=>{if(ok){G.pre.freeItem=[IT.turbo,IT.duck,IT.shield,IT.bolt][Math.floor(Math.random()*4)];Audio_.play('gotitem');toast('YOU START WITH A '+ITEMS[G.pre.freeItem].name.toUpperCase())}else toast('NO AD READY, TRY AGAIN')})},{col:'pink',sc:1,sub:'WATCH AN AD: ITEM AT START',icon:iconPlay});
  else{panel(18,by,W-36,30,'#2a1a40');drawItemIcon(ITEMS[G.pre.freeItem].id,36,by+15,1);T(ITEMS[G.pre.freeItem].name+' READY!',W/2+8,by+11,1,'#7dff9a','c',null)}
  btn('go',18,by+36,W-36,30,'START RACE!',()=>startCupRace({}),{col:'green',sc:2});
  backBtn(()=>{if(n>0){G.confirm={text:'QUIT THIS CUP?',sub:'CUP PROGRESS IS LOST',back:'prerace',yes:()=>{G.cup=null;G.screen='cups'}};G.screen='confirm'}else{G.cup=null;G.screen='cups'}},n>0?'QUIT CUP':'BACK')}
 function standings(){const cu=G.cup;return cu.pts.map((p,i)=>({i,pts:p,kart:i===4?SAVE.eq.kart:cu.rivals[i<4?i:i-1],last:cu.lastPlace?cu.lastPlace[i]:i})).sort((a,b)=>b.pts-a.pts||a.last-b.last)}
+/* one racer-name rule for standings, results and podium: the player is always YOU (highlighted), everyone else uses the full kart name */
+function racerName(kid,isP){return isP?'YOU':KARTS[KI[kid]].name.toUpperCase()}
+function racerSwatch(x,y,kid,isP,paint){const kb=KARTS[KI[kid]];const pc=paint?paintCols(kid,paint):null;R(x,y,7,7,OUT);R(x+1,y+1,5,5,isP&&pc?(pc.body==='rainbow'?'#ffd23c':pc.body):kb.body)}
+function standingsPanel(ord,y){const rh=9,h=13+ord.length*rh+3;panel(10,y,W-20,h,'#1a2552');T('STANDINGS',W/2,y+4,1,'#ffd08a','c',null);
+ ord.forEach((o,i)=>{const isP=o.i===4,yy=y+15+i*rh;if(isP)R(11,yy-1,W-22,rh,'#2b5cb0');
+  T((i+1)+'.',16,yy,1,'#fff','l',null);racerSwatch(28,yy,o.kart,isP,isP?SAVE.eq.paint:null);
+  T(racerName(o.kart,isP),40,yy,1,isP?'#ffd23c':'#fff','l',null);T(o.pts+' PTS',W-16,yy,1,isP?'#ffd23c':'#c8d4e8','r',null)})}
 function statBars(x,y,kid,up,small){const s=kartStats(kid,up);const rows=[['SPD',(s.spd-.94)/.2],['ACC',(s.acc-.86)/.5],['HND',(s.hand-.9)/.45],['WT',(s.wt-.7)/.7]];
  rows.forEach((r,i)=>{T(r[0],x,y+i*9,1,'#a8d0ff','l',null);bar(x+22,y+i*9+1,small?60:80,5,clamp(r[1],.05,1),['#ee5a4a','#ffd23c','#4fd05a','#4a8fe8'][i])})}
 function drawMiniMap(co,x,y,w,h,w_){const sc=Math.min(w/co.w,h/co.h);const ox=x+(w-co.w*sc)/2,oy=y+(h-co.h*sc)/2;
@@ -778,18 +830,18 @@ function scrRaceResult(){drawRaceFrame();cx.save();cx.translate(UI.ox,0);dim(.66
  T(r.place===0?'YOU WIN!':ordinal(r.place+1)+' PLACE',W/2,8+oy,3,r.place===0?'#ffd23c':r.place<3?'#fff':'#ffb0a0','c',{c:'#10163a'});
  const y=40+oy;panel(10,y,W-20,8*13+8,'#1a2552');
  w.order.forEach((ki,i)=>{const k=w.karts[ki],yy=y+5+i*13,isP=k.isP;if(isP)R(11,yy-2,W-22,12,'#2b5cb0');T((i+1)+'.',16,yy,1,'#fff','l',null);
-  const kb=KARTS[KI[k.kart]];R(30,yy,7,7,OUT);R(31,yy+1,5,5,isP?paintCols(k.kart,k.paint).body==='rainbow'?'#ffd23c':paintCols(k.kart,k.paint).body:kb.body);
-  T(isP?'YOU':kb.name,42,yy,1,isP?'#ffd23c':'#fff','l',null);T(k.finished?fmtTime(k.ft):fmtTime(k.est||0),W-62,yy,1,k.finished?'#a8d0ff':'#7a86a8','r',null);T('+'+POINTS[i],W-18,yy,1,'#7dff9a','r',null)});
- const by=y+8*13+14;iconCoin(W/2-30,by+4);T('+'+fmt(r.prize*(r.doubled?2:1)),W/2-22,by,1,'#fff7c2','l');if(r.best)T('BEST LAP '+fmtTime(r.best),W/2+60,by,1,'#a8d0ff','c',null);
+  racerSwatch(30,yy,k.kart,isP,isP?k.paint:null);T(racerName(k.kart,isP),42,yy,1,isP?'#ffd23c':'#fff','l',null);T(k.finished?fmtTime(k.ft):fmtTime(k.est||0),W-62,yy,1,k.finished?'#a8d0ff':'#7a86a8','r',null);T('+'+POINTS[i],W-18,yy,1,'#7dff9a','r',null)});
+ const by=y+8*13+14;iconCoin(20,by+4);T('+'+fmt(r.prize*(r.doubled?2:1)),28,by,1,'#fff7c2','l');{const pz='+'+fmt(r.prize*(r.doubled?2:1));if(r.best)fitText('BEST LAP '+fmtTime(r.best),W-14,by,W-14-(28+tw(pz,1)+8),{al:'r',pad:0,sc:1,col:'#a8d0ff'})}
  let yb=by+14;const last=G.cup.race>=3;
  if(!r.doubled)btn('dbl',14,yb,W-28,28,'DOUBLE PRIZE',()=>{watchRewarded('double_prize','Double Prize').then(ok=>{if(ok&&!r.doubled){r.doubled=true;SAVE.coins+=r.prize;SAVE.totalCoins+=r.prize;writeSave();Audio_.play('coin');toast('+'+r.prize+' COINS')}else if(!ok)toast('NO AD READY, TRY AGAIN')})},{col:'yellow',sc:1,sub:'WATCH AN AD: +'+r.prize+' COINS',icon:iconPlay});
  else{panel(14,yb,W-28,28,'#2a1a40');T('PRIZE DOUBLED!',W/2,yb+10,1,'#7dff9a','c',null)}
  yb+=34;if(r.place>0&&!r.retried)btn('rtry',14,yb,W-28,28,'RETRY RACE',()=>{watchRewarded('turbo_start_retry','Retry With Turbo Start').then(ok=>{if(ok)retryRace();else toast('NO AD READY, TRY AGAIN')})},{col:'blue',sc:1,sub:'WATCH AN AD: TURBO START',icon:iconPlay});
  btn('next',14,H-38,W-28,28,last?'CUP RESULTS':'NEXT RACE',()=>afterRun(()=>{if(last)finishCup();else{G.cup.race++;G.pre={freeItem:-1};G.world=null;G.screen='prerace';setMusic('menu')}}),{col:'green',sc:2});cx.restore()}
+function podLabel(o,cxm,y,w){if(o.i===4){R(cxm-14,y,28,9,'#2b5cb0');T('YOU',cxm,y+1,1,'#ffd23c','c',null)}else fitText(racerName(o.kart,false),cxm,y,w,{pad:2,sc:1,maxLines:2,pitch:8,col:'#2b1b2f',sh:null})}
 function scrPodium(){bgMenu();dim(.45);const p=G.pod,oy=offY()*.6,t=G.t;T(CUPS[p.c].name,W/2,10,2,CUPS[p.c].col,'c',{c:'#10163a'});
- const top=p.ord.slice(0,3);const px=[W/2-62,W/2-20,W/2+22],ph=[40,56,30],pi=[1,0,2];const base=170+oy;
- pi.forEach((r,j)=>{const o=top[r];if(!o)return;const x=px[j],hgt=ph[j];R(x-1,base-hgt-1,42,hgt+1,OUT);R(x,base-hgt,40,hgt,['#ffd23c','#c8d4e8','#d08a4a'][r]);T(String(r+1),x+20,base-hgt+6,2,'#fff','c',{c:'#7a3a1a'});
-  portrait(o.kart,x+6,base-hgt-30+Math.round(Math.sin(t*4+j)*(r===0?2:0)),1.15,o.i===4?SAVE.eq.paint:'classic',o.i===4?SAVE.eq.hat:'none')});
+ const top=p.ord.slice(0,3);const px=[W/2-80,W/2-24,W/2+32],ph=[48,64,40],pi=[1,0,2];const base=170+oy;
+ pi.forEach((r,j)=>{const o=top[r];if(!o)return;const x=px[j],hgt=ph[j];R(x-1,base-hgt-1,54,hgt+1,OUT);R(x,base-hgt,52,hgt,['#ffd23c','#c8d4e8','#d08a4a'][r]);T(String(r+1),x+26,base-hgt+6,2,'#fff','c',{c:'#7a3a1a'});podLabel(o,x+26,base-hgt+23,52);
+  portrait(o.kart,x+12,base-hgt-30+Math.round(Math.sin(t*4+j)*(r===0?2:0)),1.15,o.i===4?SAVE.eq.paint:'classic',o.i===4?SAVE.eq.hat:'none')});
  const y=base+10;panel(14,y,W-28,H-y-46,'#1a2552');
  if(p.trophy){iconTrophy(W/2,y+20,p.trophy,3);T(TROPHY[p.trophy]+' TROPHY!',W/2,y+40,2,TROPHY_COL[p.trophy],'c');for(let s=0;s<3;s++)iconStar(W/2-18+s*18,y+62,s<p.trophy,1.4)}
  else{T('NO TROPHY THIS TIME',W/2,y+16,1,'#ffb0a0','c');T('FINISH IN THE TOP 3 OVERALL',W/2,y+30,1,'#fff','c',null);T('TIP: UPGRADE IN THE GARAGE',W/2,y+44,1,'#7ee8ff','c',null)}

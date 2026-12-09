@@ -99,7 +99,7 @@ function fitLayout(s,maxW,o){o=o||{};const pad=o.pad==null?6:o.pad,avail=maxW-2*
  // a single word wider than the box: condense it horizontally (pixel-crisp enough at >=0.6) instead of overflowing
  return{lines:L,sc:minSc,squash:L.map(l=>{const w=tw(l,minSc);return w>avail?Math.max(.5,avail/w):1})}}
 function fitText(s,x,y,maxW,o){o=o||{};const L=fitLayout(s,maxW,o);const pitch=o.pitch||(8*L.sc+1);
- L.lines.forEach((ln,i)=>{const q=L.squash?L.squash[i]:1;if(q<1){cx.save();cx.translate(Math.round(x),0);cx.scale(q,1);cx.translate(-Math.round(x),0)}
+ L.lines.forEach((ln,i)=>{const q=L.squash?L.squash[i]:1;if(q<1){if(TR.on)(TR.sq=TR.sq||[]).push([ln,+q.toFixed(2)]);cx.save();cx.translate(Math.round(x),0);cx.scale(q,1);cx.translate(-Math.round(x),0)}
   T(ln,x,y+i*pitch,L.sc,o.col||'#fff',o.al||'c',o.sh===undefined?null:o.sh);if(q<1)cx.restore()});return L.lines.length}
 function fitHeight(s,maxW,o){const L=fitLayout(s,maxW,o);return L.lines.length*(o&&o.pitch||(8*L.sc+1))}
 const R=(x,y,w,h,c)=>{cx.fillStyle=c;cx.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))};
@@ -162,7 +162,7 @@ function backBtn(cb,label){const bw=label&&label.length>5?104:80;btn('back',W/2-
 const offY=()=>Math.max(0,(H-384)/2);
 
 /* Pocket Kart Grand Prix - constants, karts, items, cosmetics, upgrades, cups, daily challenge, save */
-const VERSION='1.0.1';
+const VERSION='1.0.2';
 const W=216;            // menu column width (216x384 x5 = 1080x1920)
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const lerp=(a,b,t)=>a+(b-a)*t;
@@ -265,10 +265,18 @@ const SAVE_KEY='pocketKartGP.v1';
 const store=(()=>{let mem={};try{const t='__pkgp';localStorage.setItem(t,'1');localStorage.removeItem(t);return{get:k=>localStorage.getItem(k),set:(k,v)=>localStorage.setItem(k,v),del:k=>localStorage.removeItem(k)}}catch(e){return{get:k=>mem[k]||null,set:(k,v)=>{mem[k]=v},del:k=>{delete mem[k]}}}})();
 function defSave(){return{v:1,coins:0,totalCoins:0,races:0,wins:0,
  settings:{music:true,sfx:true,vib:true},own:{kart:{dad:1},paint:{classic:1},hat:{none:1}},eq:{kart:'dad',paint:'classic',hat:'none'},
- up:{engine:0,hand:0,turbo:0,luck:0},cups:[0,0,0,0],stars:[0,0,0,0],tries:[0,0,0,0],tt:{},tutorial:false,daily:{d:'',prog:0,claimed:false},runsSinceAd:0}}
+ up:{engine:0,hand:0,turbo:0,luck:0},cups:[0,0,0,0],stars:[0,0,0,0],tries:[0,0,0,0],tt:{},tutorial:false,daily:{d:'',prog:0,claimed:false},runsSinceAd:0,
+ keys:defKeys()}}
+/* 1.0.2 keyboard bindings (changeable in SETTINGS > CONTROLS). Each action has two slots. */
+const KACT=['left','right','brake','drift','item','pause'];
+const KNAME={left:'STEER LEFT',right:'STEER RIGHT',brake:'BRAKE',drift:'DRIFT',item:'USE ITEM',pause:'PAUSE'};
+function defKeys(){return{left:['ArrowLeft','KeyA'],right:['ArrowRight','KeyD'],brake:['ArrowDown','KeyS'],drift:['Space',''],item:['KeyE','ShiftLeft'],pause:['Escape','KeyP']}}
+function keyLabel(code){if(!code)return'-';const m={ArrowLeft:'LEFT',ArrowRight:'RIGHT',ArrowUp:'UP',ArrowDown:'DOWN',Space:'SPACE',Escape:'ESC',Enter:'ENTER',ShiftLeft:'L SHIFT',ShiftRight:'R SHIFT',ControlLeft:'L CTRL',ControlRight:'R CTRL',AltLeft:'L ALT',AltRight:'R ALT',Tab:'TAB',Backspace:'BKSP'};
+ if(m[code])return m[code];if(code.startsWith('Key'))return code.slice(3);if(code.startsWith('Digit'))return code.slice(5);if(code.startsWith('Numpad'))return 'NUM '+code.slice(6);return code.toUpperCase()}
 let SAVE=defSave();
 function loadSave(){try{const r=store.get(SAVE_KEY);if(r){const o=JSON.parse(r);const d=defSave();
-  SAVE=Object.assign(d,o);for(const k of['settings','own','eq','up','daily'])SAVE[k]=Object.assign(d[k],o[k]||{});
+  SAVE=Object.assign(d,o);  for(const k of['settings','own','eq','up','daily','keys'])SAVE[k]=Object.assign(d[k],o[k]||{});
+  for(const a of KACT)if(!Array.isArray(SAVE.keys[a])||SAVE.keys[a].length!==2)SAVE.keys[a]=defKeys()[a];
   for(const k of['kart','paint','hat'])SAVE.own[k]=Object.assign({},defSave().own[k],SAVE.own[k]||{});
   for(const k of['cups','stars','tries'])if(!Array.isArray(SAVE[k])||SAVE[k].length!==4)SAVE[k]=[0,0,0,0];
   if(!SAVE.tt||typeof SAVE.tt!=='object')SAVE.tt={};if(KI[SAVE.eq.kart]==null||!SAVE.own.kart[SAVE.eq.kart])SAVE.eq.kart='dad'}}catch(e){SAVE=defSave()}
@@ -348,7 +356,7 @@ function newRace(o){const co=getCourse(o.course);const rnd=mulberry32(o.seed||1)
   const st=kartStats(r.kart,r.up);
   const k={i:slot,kart:r.kart,paint:r.paint||'classic',hat:r.hat||'none',isP:!!r.isPlayer,st,x:p[0]+nn[0]*lat,y:p[1]+nn[1]*lat,a,mv:a,v:0,steer:0,
    drift:0,dch:0,dlv:-1,hop:0,boost:0,boostF:1,spin:0,spinDir:1,shield:0,item:-1,itemN:0,roll:0,magnet:0,padCd:0,
-   idx:i0,prog:i0-L,maxLap:-1,lap:0,finished:false,ft:0,place:slot,lapStart:0,lapTimes:[],stuckT:0,stuckRef:i0-L,resp:0,wallT:0,wrong:0,off:false,
+   idx:i0,prog:i0-L,maxLap:-1,lap:0,finished:false,ft:0,place:slot,lapStart:0,lapTimes:[],stuckT:0,stuckRef:i0-L,resp:0,wallT:0,wrong:0,wrongBack:0,autoTurn:0,autoT:0,edgeT:0,steerIn:0,off:false,
    skill:r.skill||1,ai:{lane:(rnd()-.5)*.6,laneT:rnd()*3,hold:0,noise:0,nT:0,q:[],dr:false},
    mts:0,pinks:0,hits:0,boxes:0,passes:0,bestLap:1e9,rec:[],recT:0};
   if(k.isP)w.player=slot;w.karts.push(k)});
@@ -417,7 +425,11 @@ function stepRace(w,pin,botOpts){const co=w.co,L=co.L,karts=w.karts;w.ev.length=
    if(k.v<tgt)k.v=Math.min(tgt,k.v+(k.boost>0?PHYS.boostAcc:PHYS.acc*k.st.acc*(1-.55*k.v/(top+1)))*DT);
    else k.v=Math.max(tgt,k.v-(inp.brake?PHYS.brake:PHYS.coast+(k.off?110:0))*DT);
    const sf=clamp(.35+k.v/40,0,1)*(k.v>2?1:0),tr=PHYS.turn*k.st.hand*sf*(k.isP?1:1);let grip=PHYS.grip*co.theme.grip;
-   const steer=clamp(inp.steer,-1,1);k.steer=steer;
+   let steer=clamp(inp.steer,-1,1);
+   if(k.isP&&!botOpts){ // 1.0.2: digital (key/d-pad/screen-side) steer is a little gentler at race speed; analog stick/drag unchanged
+    if(inp.dig)steer*=1-(1-ASSIST.digSpeed)*clamp((k.v-30)/80,0,1);
+   }
+   k.steer=steer;k.steerIn=clamp(inp.steer,-1,1);
    if(inp.drift&&!k.drift&&Math.abs(steer)>.25&&k.v>50){k.drift=Math.sign(steer);k.dch=0;k.dlv=-1;k.hop=.15;evt(w,'hop',k.i)}
    if(k.drift){
     if(!inp.drift||k.v<30){const lv=k.dlv;k.drift=0;if(lv>=0){k.boost=Math.max(k.boost,DRIFT_BOOST[lv]*k.st.turbo);k.boostF=1+lv*.03;k.mts++;if(lv===2)k.pinks++;evt(w,'mt',k.i,{lv})}k.dch=0;k.dlv=-1}
@@ -440,10 +452,13 @@ function stepRace(w,pin,botOpts){const co=w.co,L=co.L,karts=w.karts;w.ev.length=
    let vx=Math.cos(k.mv)*k.v,vy=Math.sin(k.mv)*k.v;const vn=(vx*n[0]+vy*n[1])*sg;
    if(vn>0){vx-=n[0]*sg*vn*1.25;vy-=n[1]*sg*vn*1.25;const nv=Math.hypot(vx,vy);k.v=nv*(1-clamp(vn/k.v||0,0,1)*.35);k.mv=Math.atan2(vy,vx);
     if(vn>28&&k.wallT<=0){evt(w,'wall',k.i,{imp:vn});k.wallT=.3;if(vn>70&&k.drift){k.drift=0;k.dch=0;k.dlv=-1}}}
-   const tg=co.tan[i],into=(Math.cos(k.a)*n[0]+Math.sin(k.a)*n[1])*sg;if(into>.15){const ta=Math.atan2(tg[1],tg[0]);const fwd=Math.cos(angDiff(k.a,ta))>=-.2?ta:ta+Math.PI;k.a+=angDiff(k.a,fwd)*Math.min(1,3.5*DT);if(!k.drift)k.mv+=angDiff(k.mv,k.a)*Math.min(1,3*DT)}}
+   const tg=co.tan[i],into=(Math.cos(k.a)*n[0]+Math.sin(k.a)*n[1])*sg;if(into>.15){const ta=Math.atan2(tg[1],tg[0]);const fwd=((k.isP&&!botOpts)||Math.cos(angDiff(k.a,ta))>=-.2)?ta:ta+Math.PI;k.a+=angDiff(k.a,fwd)*Math.min(1,3.5*DT);if(!k.drift)k.mv+=angDiff(k.mv,k.a)*Math.min(1,3*DT)}}
   if(k.wallT>0)k.wallT-=DT;
   // wrong way
-  const fa=Math.cos(angDiff(k.a,Math.atan2(co.tan[i][1],co.tan[i][0])));k.wrong=fa<-.3&&k.v>10?k.wrong+DT:0;
+  const tA=Math.atan2(co.tan[i][1],co.tan[i][0]);const fa=Math.cos(angDiff(k.a,tA));const fm=Math.cos(angDiff(k.mv,tA));
+  k.wrong=(fa<-.3||fm<-.3)&&k.v>10?k.wrong+DT:0;
+  if(k.isP){const back=fa<-.5||fm<-.5;k.wrongBack=back&&k.spin<=0&&!k.finished?k.wrongBack+DT:0}
+  if(k.isP&&!botOpts&&k.spin<=0&&!k.finished)playerAssist(w,k);
   // laps
   const lapNow=Math.floor(k.prog/L);if(lapNow>k.maxLap){k.maxLap=lapNow;if(lapNow>=1&&!k.finished){const lt=w.t-k.lapStart;k.lapTimes.push(lt);k.lapStart=w.t;if(lt<k.bestLap)k.bestLap=lt;
     evt(w,'lap',k.i,{lap:lapNow,time:lt});if(lapNow>=w.laps){k.finished=true;k.ft=w.t;evt(w,'finish',k.i)}}k.lap=Math.max(0,Math.min(w.laps-1,lapNow))}
@@ -475,6 +490,36 @@ function stepRace(w,pin,botOpts){const co=w.co,L=co.L,karts=w.karts;w.ev.length=
  // race end: player finished (+3.5 s), or everyone finished, or time trial laps done
  if(P&&P.finished&&w.pfin<0){w.pfin=w.t;let close=false;for(const k of karts)if(k!==P&&(k.finished&&w.t-k.ft<.45||!k.finished&&(P.prog-k.prog)*co.step<26))close=true;if(close)evt(w,'photo',P.i)}
  if(!w.over&&(P?P.finished&&w.t-w.pfin>3.5||karts.every(k=>k.finished):karts.every(k=>k.finished))){w.over=true;finalizeRace(w)}}
+/* ---- 1.0.2 steering help (player only; AI rivals are untouched) ----
+   The camera is fixed (north-up) and the kart always drives forward, so a held Left/Right (key, d-pad, stick or screen side)
+   keeps rotating the kart: in 1.0.1 about 0.6-0.8 s of full steer turned it more than 90 degrees off the track and the wall
+   then kept it pointed backwards until the 3.5 s stuck respawn. Now:
+   - speed-sensitive digital steering: full steer turns a little slower at race speed (analog stick/drag steer is unchanged)
+   - steering assist: the player's nose stays inside a cone around the track direction (soft from 66 deg, hard limit 80 deg);
+     past the soft edge the steering that pushes further out fades and the nose is eased back toward the track
+   - auto turn-around: if the kart does end up backwards (for example after an item spin) for 0.6 s, it is swung round to the
+     track direction by itself */
+const ASSIST={soft:66*Math.PI/180,hard:80*Math.PI/180,pull:3.2,digSpeed:.8,autoT:.6,autoTurn:7.5,autoMax:8.5};
+function trackAngle(co,i){const tg=co.tan[i];return Math.atan2(tg[1],tg[0])}
+function playerAssist(w,k){const co=w.co,ta=trackAngle(co,k.idx);const dev=angDiff(ta,k.a),mdev=angDiff(ta,k.mv);
+ // auto turn-around: backwards for autoT -> swing the kart round to the track direction
+ if(k.autoTurn>0){const lim=ASSIST.autoTurn*DT;k.a+=clamp(dev,-lim,lim);k.mv+=angDiff(k.mv,k.a)*Math.min(1,10*DT);
+  if(Math.abs(dev)<.12&&Math.abs(angDiff(ta,k.mv))<.3||k.autoT>ASSIST.autoMax){k.autoTurn=0;k.autoT=0;k.wrongBack=0;evt(w,'turned',k.i)}else k.autoT+=DT;return}
+ if(k.wrongBack>=ASSIST.autoT){k.autoTurn=1;k.autoT=0;k.drift=0;k.dch=0;k.dlv=-1;evt(w,'turnaround',k.i);return}
+ // "steering the wrong way": at the edge of the cone while still holding steer further away from the track
+ const out=k.steerIn||0;let pushing=false;
+ if(out*dev>.3){if(k.holdOutT==null)k.holdOutT=0;k.holdOutT+=DT;k.holdOutDev0=k.holdOutT<=DT?dev:k.holdOutDev0;
+  // holding steer away from the track for 0.5 s with the nose well off the track (45 deg+), and it stopped turning further (the assist holds it)
+  if(k.holdOutT>.5&&Math.abs(dev)>45*Math.PI/180&&Math.abs(dev)<Math.abs(k.holdOutDev0)+6*Math.PI/180)pushing=true;
+  if(k.holdOutT>.5)k.holdOutDev0=dev}else k.holdOutT=0;
+ k.edgeT=pushing?k.edgeT+DT:Math.max(0,k.edgeT-DT*3);
+ // steering cone on the nose
+ const ad=Math.abs(dev);
+ if(ad>ASSIST.soft){const f=clamp((ad-ASSIST.soft)/(ASSIST.hard-ASSIST.soft),0,1);
+  k.a-=Math.sign(dev)*(ad-ASSIST.soft)*Math.min(1,ASSIST.pull*f*DT+(f>=1?.35:0))}
+ const d2=angDiff(ta,k.a);if(Math.abs(d2)>ASSIST.hard)k.a-=d2-Math.sign(d2)*ASSIST.hard;
+ // travel direction: never let the kart slide backwards along the track (wall bounces)
+ const md=angDiff(ta,k.mv);if(Math.abs(md)>ASSIST.hard&&k.v>1)k.mv-=md-Math.sign(md)*ASSIST.hard}
 function respawn(w,k){const co=w.co,i=(k.idx+2)%co.L,p=co.pts[i],tg=co.tan[i];k.x=p[0];k.y=p[1];k.a=k.mv=Math.atan2(tg[1],tg[0]);k.v=20;k.drift=0;k.dch=0;k.dlv=-1;k.idx=i;k.stuckT=0;k.stuckRef=k.prog;k.resp++;evt(w,'respawn',k.i)}
 function finalizeRace(w){const co=w.co;for(const k of w.karts)if(!k.finished){const rem=(w.laps*co.L-k.prog)*co.step;k.est=w.t+rem/Math.max(60,PHYS.vmax*.9)}
  const ord=w.karts.slice().sort((a,b)=>(a.finished?a.ft:a.est)-(b.finished?b.ft:b.est));ord.forEach((k,r)=>k.place=r);w.order=ord.map(k=>k.i)}
@@ -909,8 +954,19 @@ function scrSettings(){bgMenu();dim(.6);const oy=offY();ttl('SETTINGS',14);const
  const row=(id,label,key,y)=>{const on=s[key];panel(16,y,W-32,28,'#1a2552');T(label,26,y+10,1,'#fff','l');btn(id,W-78,y+4,56,20,on?'ON':'OFF',()=>{s[key]=!s[key];writeSave();Audio_.apply();if(key==='music'&&s.music)Audio_.music(G.curMusic,true);Audio_.play('click');if(key==='vib'&&s.vib)vibrate(30)},{col:on?'green':'red',sc:1})};
  row('t1','MUSIC','music',70+oy);row('t2','SOUND FX','sfx',104+oy);row('t3','VIBRATION','vib',138+oy);
  btn('tut',28,176+oy,W-56,22,'REPLAY TUTORIAL',()=>{SAVE.tutorial=false;writeSave();Audio_.play('click');toast('TUTORIAL ON FOR NEXT RACE')},{col:'blue',sc:1});
- btn('reset',28,206+oy,W-56,22,'ERASE SAVE',()=>{G.confirm={text:'ERASE ALL PROGRESS?',sub:'THIS CANNOT BE UNDONE',back:'settings',yes:()=>{store.del(SAVE_KEY);SAVE=defSave();loadSave();writeSave();G.screen='title';toast('SAVE ERASED')}};G.screen='confirm'},{col:'red',sc:1});
+ btn('ctrl',28,206+oy,W-56,22,'CONTROLS',()=>{Audio_.play('click');G.keyWait=null;G.screen='controls'},{col:'blue',sc:1});
+ btn('reset',28,236+oy,W-56,22,'ERASE SAVE',()=>{G.confirm={text:'ERASE ALL PROGRESS?',sub:'THIS CANNOT BE UNDONE',back:'settings',yes:()=>{store.del(SAVE_KEY);SAVE=defSave();loadSave();writeSave();G.screen='title';toast('SAVE ERASED')}};G.screen='confirm'},{col:'red',sc:1});
  T('MADE BY RETROGAMINGDAD',W/2,H-62,1,'#ffd23c','c');T('V'+VERSION,W/2,H-50,1,'#e6eef5','c');backBtn(()=>{G.screen='title'})}
+function scrControls(){bgMenu();dim(.66);const oy=offY();ttl('CONTROLS',10);
+ T(G.keyWait?'PRESS THE NEW KEY (ESC CANCELS)':'PICK A KEY TO CHANGE IT',W/2,34+oy*.5,1,G.keyWait?'#ffd23c':'#cfe0ff','c');
+ KACT.forEach((a,i)=>{const y=50+oy*.5+i*31;panel(8,y,W-16,28,'#1a2552');T(KNAME[a],14,y+10,1,'#fff','l');
+  for(let s2=0;s2<2;s2++){const x=92+s2*58,wait=G.keyWait&&G.keyWait.a===a&&G.keyWait.s===s2;
+   btn('kb_'+a+'_'+s2,x,y+4,54,20,wait?'...':keyLabel(SAVE.keys[a][s2]),()=>{G.keyWait=wait?null:{a,s:s2};Audio_.play('click')},{col:wait?'orange':'dark',sc:1})}});
+ const py=50+oy*.5+KACT.length*31+4;
+ fitText('CONTROLLER: STICK OR D-PAD STEERS',W/2,py,W-12,{pad:0,sc:1,col:'#a8f5a0'});fitText('A DRIFT, X ITEM, START PAUSE',W/2,py+11,W-12,{pad:0,sc:1,col:'#a8f5a0'});
+ fitText('MENUS: A SELECTS, B BACK',W/2,py+22,W-12,{pad:0,sc:1,col:'#a8f5a0'});fitText('TOUCH: HOLD LEFT / RIGHT SIDE',W/2,py+35,W-12,{pad:0,sc:1,col:'#cfe0ff'});
+ btn('kreset',28,py+49,W-56,20,'RESET KEYS',()=>{SAVE.keys=defKeys();G.keyWait=null;writeSave();Audio_.play('click');toast('KEYS RESET')},{col:'grey',sc:1});
+ backBtn(()=>{G.keyWait=null;G.screen='settings'})}
 function scrConfirm(){bgMenu();dim(.7);const y=120+offY();panel(18,y,W-36,100,'#1a2552');T(G.confirm.text,W/2,y+16,1,'#fff','c');T(G.confirm.sub||'',W/2,y+30,1,'#ffb0a0','c');
  btn('cy',28,y+52,70,26,'YES',()=>{Audio_.play('click');G.confirm.yes()},{col:'red',sc:2});btn('cn',W-98,y+52,70,26,'NO',()=>{Audio_.play('back');G.screen=G.confirm.back||'settings'},{col:'grey',sc:2})}
 function scrHow(){bgMenu();dim(.72);ttl('HOW TO PLAY',8);const y=32;const touch=G.touchSeen;
@@ -931,7 +987,7 @@ function scrAd(){if(!G.ad)return;cx.save();cx.setTransform(1,0,0,1,UI.ox,0);dim(
 
 /* Pocket Kart Grand Prix - game flow, ads, input, camera, race drawing, HUD, tutorial and main loop */
 const G={screen:'title',world:null,t:0,keys:{},ptr:{down:false},touches:new Map(),lastTapUp:-1e9,itemReq:false,steer:0,acc:0,slowT:0,camX:0,camY:0,
- cup:null,pre:{freeItem:-1},res:null,pod:null,ad:null,lastAdAt:-1e9,curMusic:null,banner:null,bannerT:0,tut:null,toastT:0,toastS:'',accT:0,endT:0,ghost:null,botOpts:null,menuTheme:0,touchSeen:false,retried:false,cdLast:9};
+ cup:null,pre:{freeItem:-1},res:null,pod:null,ad:null,lastAdAt:-1e9,curMusic:null,banner:null,bannerT:0,tut:null,toastT:0,toastS:'',accT:0,endT:0,ghost:null,botOpts:null,menuTheme:0,focus:null,navFocus:false,keyWait:null,touchSeen:false,retried:false,cdLast:9};
 const adsApi=()=>window.PKAds||{isRunHost(){return false},async isRewardedReady(){return false},async showRewarded(){return false},async showInterstitial(){return false}};
 const anl=(n,p)=>{try{window.PKAnalytics&&window.PKAnalytics.recordCustomEvent(n,p||{})}catch(e){}};
 function toast(s){G.toastS=s;G.toastT=1.8}
@@ -1012,7 +1068,8 @@ function onEvents(w){const P=w.player>=0?w.karts[w.player]:null;
    case'finish':if(isP){const pl=k.place;banner(w.mode==='tt'?'FINISH!':ordinal(pl+1)+'!',pl===0?'#ffd23c':'#ffffff',3);Audio_.play(pl<3||w.mode==='tt'?'finish':'lose');vibrate(50)}break;
    case'photo':G.slowT=1.6;flash=.8;flashCol='#ffffff';Audio_.play('photo');banner('PHOTO FINISH!','#ffffff',1.8);break;
    case'pass':Audio_.play('pass',.5);break;
-   case'respawn':if(isP)Audio_.play('respawn');break}}}
+   case'respawn':if(isP)Audio_.play('respawn');break;
+   case'turnaround':if(isP)Audio_.play('respawn',.7);break}}}
 
 /* ---------- input ---------- */
 function toGame(ev){const r=cv.getBoundingClientRect();return[(ev.clientX-r.left)/CSS,(ev.clientY-r.top)/CSS]}
@@ -1020,6 +1077,7 @@ const PAUSE_R=()=>({x:VW-25,y:3,w:22,h:22});
 const ITEM_R=()=>({x:4,y:4,w:34,h:34});
 const inR=(gx,gy,r,p)=>gx>=r.x-p&&gx<r.x+r.w+p&&gy>=r.y-p&&gy<r.y+r.h+p;
 function pDown(ev){
+ G.navFocus=false;
  Audio_.init();Audio_.resume();if(Audio_.ready&&!G.audioStarted){G.audioStarted=true;Audio_.prerender(['menu','backyard']);Audio_.music(G.curMusic||'menu',true)}
  if(ev.pointerType==='touch')G.touchSeen=true;
  const[gx,gy]=toGame(ev);if(G.ad)return;
@@ -1041,25 +1099,78 @@ function pUp(ev){const t=G.touches.get(ev.pointerId);
  const P=G.ptr;if(!P.down||(ev&&ev.pointerId!==P.id))return;P.down=false;
  const pr=UI.press;UI.press=null;if(pr&&pr.in&&pr.h.cb&&!(P.inList&&P.moved>5)){pr.h.cb()}}
 function touchInput(){let steer=0,drift=false,first=null;for(const t of G.touches.values()){if(!first||t.t0<first.t0)first=t;if(t.drift)drift=true}
- if(first){if(first.drag)steer=clamp((first.x-first.x0)/26,-1,1);else steer=first.x<VW/2?-1:1}return{steer,drift,active:!!first}}
+ if(first){if(first.drag)steer=clamp((first.x-first.x0)/26,-1,1);else steer=first.x<VW/2?-1:1}return{steer,drift,active:!!first,drag:!!(first&&first.drag)}}
 cv.addEventListener('pointerdown',e=>{e.preventDefault();pDown(e)});
 cv.addEventListener('pointermove',e=>{e.preventDefault();pMove(e)});
 cv.addEventListener('pointerup',e=>{e.preventDefault();pUp(e)});
 cv.addEventListener('pointercancel',e=>{pUp(e)});
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 cv.addEventListener('wheel',e=>{if(G.screen==='garage'){UI.scroll.shop=(UI.scroll.shop||0)+e.deltaY*.5;e.preventDefault()}},{passive:false});
-const KEYMAP={ArrowLeft:'L',KeyA:'L',ArrowRight:'R',KeyD:'R',ArrowDown:'B',KeyS:'B',Space:'D',ArrowUp:'U',KeyW:'U'};
-const KEYLET={arrowleft:'L',a:'L',arrowright:'R',d:'R',arrowdown:'B',s:'B',' ':'D',arrowup:'U',w:'U'}; // fallback for browsers without e.code
+/* ---------- keyboard (1.0.2: bindings are changeable in SETTINGS > CONTROLS; defaults = the 1.0.1 keys) ---------- */
+const KEYLET={arrowleft:'ArrowLeft',arrowright:'ArrowRight',arrowup:'ArrowUp',arrowdown:'ArrowDown',arrowLeft:'ArrowLeft',' ':'Space',escape:'Escape'};
+function codeOf(e){if(e.code)return e.code;const k=e.key||'';if(KEYLET[k])return KEYLET[k];if(KEYLET[k.toLowerCase()])return KEYLET[k.toLowerCase()];
+ if(k.length===1&&/[a-z]/i.test(k))return 'Key'+k.toUpperCase();if(k.length===1&&/[0-9]/.test(k))return 'Digit'+k;return k}
+function keyActs(code){const r=[];for(const a of KACT)if(SAVE.keys[a]&&SAVE.keys[a].includes(code))r.push(a);return r}
+const ACTKEY={left:'L',right:'R',brake:'B',drift:'D'};
+function bindKey(code){ // assign a pressed key to the slot waiting in the CONTROLS screen; a key moves if it was used elsewhere
+ const kw=G.keyWait;G.keyWait=null;if(!kw)return;const prev=SAVE.keys[kw.a][kw.s];
+ for(const a of KACT)for(let s2=0;s2<2;s2++)if(SAVE.keys[a][s2]===code&&!(a===kw.a&&s2===kw.s))SAVE.keys[a][s2]=prev;
+ SAVE.keys[kw.a][kw.s]=code;writeSave();Audio_.play('click')}
 addEventListener('keydown',e=>{Audio_.init();Audio_.resume();if(Audio_.ready&&!G.audioStarted){G.audioStarted=true;Audio_.prerender(['menu','backyard']);Audio_.music(G.curMusic||'menu',true)}
- const k=KEYMAP[e.code]||KEYLET[(e.key||'').toLowerCase()];
+ const code=codeOf(e);
+ if(G.keyWait&&G.screen==='controls'){e.preventDefault();if(code!=='Escape')bindKey(code);else G.keyWait=null;return}
+ const acts=keyActs(code);const k=acts.map(a=>ACTKEY[a]).find(Boolean);
  if(k){e.preventDefault();G.keys[k]=true;if(G.screen==='play'||e.repeat)return}
+ const legacyItem=!acts.length&&(code==='KeyX'||code==='ShiftRight')&&!KACT.some(a=>SAVE.keys[a].includes(code));
+ if(acts.includes('item')||legacyItem){if(G.screen==='play'){if(!e.repeat)G.itemReq=true;e.preventDefault();return}}
  if(e.repeat)return;
- if(e.code==='KeyE'||e.code==='KeyX'||e.code==='ShiftLeft'||e.code==='ShiftRight'||e.key==='e'||e.key==='x'||e.key==='Shift'){if(G.screen==='play'){G.itemReq=true;e.preventDefault();return}}
- if(e.code==='Escape'||e.code==='KeyP'||e.key==='p'||e.key==='P'||e.key==='Escape'){if(G.ad)return;
+ if(acts.includes('pause')||(!acts.length&&(code==='Escape'||code==='KeyP')&&!KACT.some(a=>SAVE.keys[a].includes(code)))){e.preventDefault();if(G.ad)return;
   if(G.screen==='play')pauseGame();else if(G.screen==='pause')resumeGame();
-  else if(['cups','garage','ttsel','daily','settings','how'].includes(G.screen)){G.screen=G.screen==='garage'&&G.garageBack==='prerace'?'prerace':'title'}else if(G.screen==='confirm')G.screen=G.confirm.back||'settings';return}
- if((e.code==='Enter'||k==='D')&&!G.ad){if(G.screen==='title'){G.screen='cups';Audio_.play('click')}else if(G.screen==='prerace')startCupRace({})}});
-addEventListener('keyup',e=>{const k=KEYMAP[e.code]||KEYLET[(e.key||'').toLowerCase()];if(k)G.keys[k]=false});
+  else if(['cups','garage','ttsel','daily','settings','how','controls'].includes(G.screen)){G.screen=G.screen==='garage'&&G.garageBack==='prerace'?'prerace':G.screen==='controls'?'settings':'title'}else if(G.screen==='confirm')G.screen=G.confirm.back||'settings';return}
+ if(G.screen==='play')return;
+ // menu navigation with the bound steer / drift keys (and Enter)
+ const nav=acts.includes('left')?'left':acts.includes('right')?'right':acts.includes('brake')?'down':(code==='ArrowUp'||code==='KeyW')&&!acts.length?'up':null;
+ if(nav){e.preventDefault();menuNav(nav);return}
+ if((code==='Enter'||acts.includes('drift'))&&!G.ad){e.preventDefault();menuNav('ok')}});
+addEventListener('keyup',e=>{const code=codeOf(e);for(const a of keyActs(code))if(ACTKEY[a])G.keys[ACTKEY[a]]=false});
+/* ---------- gamepad (1.0.2): left stick (analog) or d-pad steers, A / right trigger drift, X / B / left trigger item,
+   Y or down brake, Start pause. In menus: d-pad / stick moves the highlight, A selects, B goes back ---------- */
+const PAD={steer:0,dig:false,drift:false,brake:false,item:false,connected:false,prev:{},rep:0};
+function readPad(){let pads=[];try{pads=navigator.getGamepads?navigator.getGamepads():[]}catch(e){}const p=pads&&Array.from(pads).find(x=>x&&x.connected);return p||null}
+function pollPad(dt){const p=readPad();PAD.connected=!!p;if(!p){PAD.steer=0;PAD.drift=false;PAD.brake=false;PAD.item=false;return}
+ const b=i=>!!(p.buttons[i]&&p.buttons[i].pressed);const ax=(p.axes&&p.axes[0])||0;
+ const dl=b(14),dr=b(15);let st=0,dig=false;
+ if(dl||dr){st=(dr?1:0)-(dl?1:0);dig=true}else if(Math.abs(ax)>.18){st=clamp((ax-Math.sign(ax)*.18)/.77,-1,1)}
+ PAD.steer=st;PAD.dig=dig;PAD.drift=b(0)||b(7);PAD.itemEdge=b(2)||b(6);PAD.brake=b(3)||b(13); // item: X / left trigger; B is Back in menus
+ const cur={a:b(0),b:b(1),x:b(2),start:b(9),up:b(12)||((p.axes&&p.axes[1])||0)<-.55,down:b(13)||((p.axes&&p.axes[1])||0)>.55,left:dl||ax<-.55,right:dr||ax>.55,item:PAD.itemEdge};
+ const edge=k=>cur[k]&&!PAD.prev[k];
+ if(Object.values(cur).some(Boolean)){Audio_.init();Audio_.resume()}
+ if(G.keyWait){PAD.prev=cur;return}
+ if(G.screen==='play'){if(edge('x')||edge('item'))G.itemReq=true;if(edge('start'))pauseGame()}
+ else if(!G.ad){
+  PAD.rep-=dt;let dir=null;for(const d of['up','down','left','right']){if(edge(d)){dir=d;PAD.rep=.38}else if(cur[d]&&PAD.rep<=0){dir=d;PAD.rep=.16}}
+  if(dir&&G.screen!=='play')menuNav(dir);
+  if(edge('a')){if(G.screen==='pause')menuNav('ok');else menuNav('ok')}
+  if(edge('b'))menuNav('back');
+  if(edge('start')&&G.screen==='pause')resumeGame()}
+ PAD.prev=cur}
+/* menu focus: moves a highlight between the buttons on the current screen */
+function menuButtons(){return UI.hits.filter(h=>h.cb&&!h.dis&&h.id!=='dp')}
+function menuNav(k){if(G.ad)return;G.navFocus=true;const hs=menuButtons();
+ if(k==='back'){const b=hs.find(h=>h.id==='back'||h.id==='no'||h.id==='resume'||h.id==='menu');
+  if(G.screen==='pause'){resumeGame();return}
+  if(b){b.cb();return}
+  if(['cups','garage','ttsel','daily','settings','how','controls'].includes(G.screen)){G.screen=G.screen==='garage'&&G.garageBack==='prerace'?'prerace':G.screen==='controls'?'settings':'title'}return}
+ if(!hs.length)return;
+ let f=hs.find(h=>h.id===G.focus);
+ if(k==='ok'){if(!f){ // no highlight yet: use the natural main action of the screen
+   const pref={title:'gp',prerace:'go',result:'next',podium:'ok',pause:'rs2',ttres:'again'}[G.screen];const m=pref&&hs.find(h=>h.id===pref);
+   if(m){m.cb();return}G.focus=hs[0].id;return}
+  f.cb();return}
+ if(!f){G.focus=hs[0].id;Audio_.play('click',.35);return}
+ const d={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]}[k];if(!d)return;const fx=f.x+f.w/2,fy=f.y+f.h/2;let best=null,bs=1e9;
+ for(const h of hs){if(h===f)continue;const dx=h.x+h.w/2-fx,dy=h.y+h.h/2-fy;const along=dx*d[0]+dy*d[1];if(along<=2)continue;const side=Math.abs(dx*d[1])+Math.abs(dy*d[0]);const sc=along+side*2.5;if(sc<bs){bs=sc;best=h}}
+ if(best){G.focus=best.id;Audio_.play('click',.35)}}
 addEventListener('blur',()=>{G.keys={};pauseGame()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){G.keys={};pauseGame();Audio_.suspend()}else Audio_.resume()});
 addEventListener('resize',resize);
@@ -1070,6 +1181,7 @@ function snapCam(){const[x,y]=camTarget();G.camX=x;G.camY=y}
 function drawRaceFrame(){const w=G.world;if(!w)return;const co=w.co,th=co.theme;cx.setTransform(1,0,0,1,0,0);
  const sx=Math.round(shake>0?(Math.random()-.5)*shake*2:0),sy=Math.round(shake>0?(Math.random()-.5)*shake*2:0);
  const ox=Math.round(VW/2-G.camX)+sx,oy=Math.round(H*.52-G.camY)+sy;
+ G.rox=ox;G.roy=oy;
  cx.save();cx.translate(ox,oy);cx.fillStyle=bgPattern(th);cx.fillRect(-ox,-oy,VW,H);cx.restore();cx.drawImage(courseImage(co),ox,oy);
  const t=G.t;
  co.boxes.forEach((b,bi)=>{if(w.mode==='tt')return;const p=co.pts[b.i],n=co.nor[b.i];const x=p[0]+n[0]*b.lat+ox,y=p[1]+n[1]*b.lat+oy;if(x<-10||y<-10||x>VW+10||y>H+10)return;
@@ -1091,6 +1203,11 @@ function drawRaceFrame(){const w=G.world;if(!w)return;const co=w.co,th=co.theme;
  for(const p of w.proj){const x=Math.round(p.x+ox),y=Math.round(p.y+oy);if(p.t==='bolt'){const f=Math.floor(t*20)%2;R(x-3,y-3,6,6,OUT);R(x-2,y-2,4,4,f?'#ffd23c':'#fff6a0')}else drawItemIcon('duck',x,y,1)}
  cx.save();cx.translate(ox,oy);drawParticles(0);cx.restore();
  if(flash>0){cx.globalAlpha=clamp(flash,0,1)*.6;R(0,0,VW,H,flashCol);cx.globalAlpha=1}}
+function drawTrackArrow(x,y,a,col){cx.save();cx.translate(Math.round(x),Math.round(y));cx.rotate(a);
+ // pixel arrow pointing +x (then rotated to the track direction): shaft + head, dark outline
+ const px=(pts,c)=>{cx.fillStyle=c;cx.beginPath();pts.forEach((p,i)=>i?cx.lineTo(p[0],p[1]):cx.moveTo(p[0],p[1]));cx.closePath();cx.fill()};
+ const shape=[[-11,-2],[3,-2],[3,-6],[12,0],[3,6],[3,2],[-11,2]];
+ cx.save();cx.translate(1,1);px(shape,OUT);cx.restore();px(shape,col);cx.restore()}
 function drawHUD(){const w=G.world,P=w.karts[w.player],t=G.t;
  // item slot
  const ir=ITEM_R();R(ir.x-1,ir.y-1,ir.w+2,ir.h+2,OUT);R(ir.x,ir.y,ir.w,ir.h,'#1a2552');R(ir.x+1,ir.y+1,ir.w-2,ir.h-2,'#26305e');
@@ -1109,7 +1226,14 @@ function drawHUD(){const w=G.world,P=w.karts[w.player],t=G.t;
  // countdown
  if(w.t<0){const n=Math.ceil(-w.t);T(String(n),VW/2,H*.32,6,'#ffffff','c',{c:'#c8343a'})}
  if(G.bannerT>0&&G.banner){const a=clamp(G.bannerT*3,0,1);cx.globalAlpha=a;T(G.banner.s,VW/2,H*.27,G.banner.s.length>10?2:3,G.banner.col,'c',{c:'#10163a'});cx.globalAlpha=1}
- if(P.wrong>1.2&&!P.finished&&Math.floor(t*3)%2)T('WRONG WAY!',VW/2,H*.4,2,'#ff5a5a','c',{c:'#10163a'});
+ // 1.0.2 wrong-way warning: appears quickly (0.3 s) with an arrow toward the track direction (screen = world, camera is north-up)
+ const wrongShow=(P.wrong>.3||P.autoTurn>0||P.edgeT>.3)&&!P.finished&&w.t>0;
+ if(wrongShow){const ta=Math.atan2(w.co.tan[P.idx][1],w.co.tan[P.idx][0]);const blink=Math.floor(t*4)%2;
+  const wy=Math.round(H*.36);const pw=Math.min(VW-16,132);panel(VW/2-pw/2,wy-6,pw,40,blink?'#5a1020':'#3a0c18');
+  T('WRONG WAY!',VW/2,wy,2,'#ff5a5a','c',{c:'#10163a'});
+  drawTrackArrow(VW/2,wy+24,ta,blink?'#ffffff':'#ffd23c');
+  // arrow above the kart, pointing along the track
+  const kx=Math.round(P.x+G.rox),ky=Math.round(P.y+G.roy);drawTrackArrow(kx+Math.round(Math.cos(ta)*30),ky+Math.round(Math.sin(ta)*30),ta,'#ffd23c')}
  // phone steering hint
  if(G.touchSeen&&G.hintT>0&&w.t<6){cx.globalAlpha=.35;T('<',22,H-60,3,'#fff','c');T('>',VW-22,H-60,3,'#fff','c');cx.globalAlpha=1}
  if(G.tut)drawTutorial()}
@@ -1125,9 +1249,11 @@ function drawTutorial(){const TU=G.tut;if(!TU||G.world.t<0)return;const m=TUT[TU
 /* ---------- update ---------- */
 function playUpdate(dt){const w=G.world;
  // inputs
- const ti=touchInput();let tgt=0;if(G.keys.L)tgt-=1;if(G.keys.R)tgt+=1;let drift=!!G.keys.D;if(ti.active){tgt=ti.steer;drift=drift||ti.drift;G.hintT-=dt}
- if(ti.active&&G.touches.size&&[...G.touches.values()].some(t=>t.drag))G.steer=tgt;else G.steer+=clamp(tgt-G.steer,-dt*9,dt*9);
- const pin={steer:G.steer,drift,brake:!!G.keys.B,item:false};
+ const ti=touchInput();let tgt=0,dig=false;if(G.keys.L)tgt-=1;if(G.keys.R)tgt+=1;if(tgt)dig=true;let drift=!!G.keys.D;
+ const padSteer=PAD.steer;if(padSteer){tgt=padSteer;dig=PAD.dig}if(PAD.drift)drift=true;
+ if(ti.active){tgt=ti.steer;drift=drift||ti.drift;G.hintT-=dt;dig=!ti.drag}
+ if(ti.active&&ti.drag||padSteer&&!PAD.dig)G.steer=tgt;else G.steer+=clamp(tgt-G.steer,-dt*9,dt*9);
+ const pin={steer:G.steer,drift,brake:!!G.keys.B||PAD.brake,item:false,dig};
  if(G.slowT>0)G.slowT-=dt;const scale=G.slowT>0?.3:1;
  const cdPrev=Math.ceil(-w.t);
  G.acc+=dt*scale;let n=0;while(G.acc>=DT&&n<5){G.acc-=DT;n++;if(G.itemReq){pin.item=true;G.itemReq=false}else pin.item=false;
@@ -1142,6 +1268,7 @@ function playUpdate(dt){const w=G.world;
  stepParticles(dt*scale);if(G.bannerT>0)G.bannerT-=dt;
  if(w.over){G.endT+=dt;if(G.endT>.9)raceOver()}}
 function update(dt){
+ pollPad(dt);
  if(G.toastT>0)G.toastT-=dt;
  if(G.ad){G.ad.t+=dt;if(G.ad.t>=G.ad.dur){const r=G.ad.resolve;G.ad=null;r(true)}return}
  if(G.screen==='play')playUpdate(dt);
@@ -1152,10 +1279,12 @@ function draw(){UI.hits=[];cx.setTransform(1,0,0,1,0,0);
  else if(G.screen==='pause')scrPause();else if(G.screen==='result')scrRaceResult();else if(G.screen==='ttres')scrTTResult();
  else{cx.setTransform(1,0,0,1,UI.ox,0);switch(G.screen){
   case'title':scrTitle();break;case'cups':scrCups();break;case'prerace':scrPrerace();break;case'podium':scrPodium();break;case'garage':scrGarage();break;case'ttsel':scrTTSel();break;
-  case'daily':scrDaily();break;case'settings':scrSettings();break;case'confirm':scrConfirm();break;case'how':scrHow();break}
+  case'daily':scrDaily();break;case'settings':scrSettings();break;case'controls':scrControls();break;case'confirm':scrConfirm();break;case'how':scrHow();break}
   drawParticles(0)}
  cx.setTransform(1,0,0,1,UI.ox,0);
  if(G.toastT>0){const a=clamp(G.toastT*3,0,1);cx.globalAlpha=a;const s=G.toastS;const ww=tw(s,1)+14;panel(W/2-ww/2,H-52,ww,14,'#10163a');T(s,W/2,H-49,1,'#fff','c',null);cx.globalAlpha=1}
+ if(G.navFocus&&G.focus&&G.screen!=='play'){const f=UI.hits.find(h=>h.id===G.focus);if(f){const a=Math.floor(G.t*4)%2?'#ffffff':'#ffd23c';cx.setTransform(1,0,0,1,0,0);
+   R(f.x-3,f.y-3,f.w+6,2,a);R(f.x-3,f.y+f.h+1,f.w+6,2,a);R(f.x-3,f.y-3,2,f.h+6,a);R(f.x+f.w+1,f.y-3,2,f.h+6,a)}else G.focus=null}
  if(G.ad){UI.hits=[];scrAd()}cx.setTransform(1,0,0,1,0,0)}
 let last=0;
 function frame(ts){requestAnimationFrame(frame);const dt=Math.min(.05,Math.max(0,(ts-last)/1000));last=ts;G.t+=dt;update(dt);draw()}

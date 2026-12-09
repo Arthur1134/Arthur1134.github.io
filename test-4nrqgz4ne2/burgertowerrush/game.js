@@ -162,7 +162,7 @@ function backBtn(cb,label){btn('back',W/2-40,H-30,80,22,label||'BACK',()=>{Audio
 const offY=()=>Math.max(0,(H-384)/2);
 
 /* Burger Tower Rush - constants, shop catalog, daily specials, save */
-const VERSION='1.0.1';
+const VERSION='1.0.2';
 const W=216;            // internal pixel width (216x384 x5 = 1080x1920)
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const lerp=(a,b,t)=>a+(b-a)*t;
@@ -544,7 +544,7 @@ function drawWindow(x,y,w,h,th,sky,t){
   const cx_=x+((Math.floor(t*10))%(w+20))-10;R(cx_,y+h-6,10,4,'#e2402f');R(cx_+2,y+h-9,6,3,'#bfe8ff')}
  R(x+w/2-1,y,2,h,fr);R(x,y+h/2-1,w,2,fr)}
 /* menu screens keep the wall clear so the neon sign never sits behind headings and logos */
-const MENU_SCREENS=['title','prerun','levels','shop','daily','settings','confirm','how','result'];
+const MENU_SCREENS=['title','prerun','levels','shop','daily','settings','confirm','how','result','lesson'];
 function drawNeon(x,y,th,t,i){x=Math.round(x);y=Math.round(y);const on=Math.floor(t*1.5+i)%5!==0;
  const word=th==='space'?'EAT':th==='beach'?'SURF':i%2?'EAT':'OPEN';const col=th==='space'?'#7ee8ff':th==='beach'?'#ffd23c':i%2?'#ff5aa5':'#7ee8ff';
  const w=tw(word,2)+10;R(x-1,y-1,w+2,22,OUT);R(x,y,w,20,'#2a2040');if(on){cx.globalAlpha=.25;R(x-3,y-3,w+6,26,col);cx.globalAlpha=1}
@@ -638,6 +638,166 @@ function drawCustomer(cust,face,x,y,t,mood){ // x,y top-left of a 18x18 box
  if(kid){R(hx-1,hy-3,hw+2,3,OUT);R(hx,hy-2,hw,2,'#3a86c8');R(hx+3,hy-5,4,1,'#ff4d4d');px(hx+5,hy-4,OUT)}
  if(!kid&&face===3){R(hx+1,hy+4,4,3,OUT);R(hx+hw-5,hy+4,4,3,OUT);R(hx+5,hy+5,2,1,OUT)}}
 function drawIngIcon(k,x,y,w){w=w||12;if(k==='bun')drawIng('bun',x,y+5,w,{top:true});else drawIng(k,x,y+Math.min(5,ING[k].h)+1,w)}
+
+/* Burger Tower Rush v1.0.2 - step-by-step tutorial ("lesson" screen): 8 short illustrated steps with highlights, arrows, a step counter and Back / Next / Skip.
+   Shown automatically before a new player's first run (after OPEN THE GRILL!), and any time from Settings > REPLAY TUTORIAL or How to Play > STEP-BY-STEP TUTORIAL.
+   The pictures are illustrations only; nothing here touches the simulation or the balance. */
+const LESSON_N=8;
+const LESSON_TITLES=['YOUR GOAL','CONTROLS','DROP IT','LINE IT UP','READ THE TICKET','SERVE + TIPS','WATCH OUT','SPECIALS'];
+const LESSON_TEXT=[
+ ['STACK INGREDIENTS ON THE BURGER.','EACH BURGER SERVED = 1 ORDER.','ENDLESS: TALLEST TOWER WINS.','SHIFTS: SERVE EVERY ORDER.'],
+ ['TAP OR CLICK ANYWHERE TO DROP.','KEYS: SPACE, DOWN, ENTER OR S.','PAUSE: TOP RIGHT, OR ESC / P'],
+ ['A PIECE MOVES ACROSS THE TOP.','TAP WHEN IT IS OVER THE BURGER.'],
+ ['OVERHANG GETS CHOPPED OFF,','SO THE STACK GETS NARROWER.','A PERFECT DROP PUTS WIDTH BACK','AND BUILDS A COMBO.'],
+ ['THE TICKET SHOWS THE ORDER.','DROP THE HIGHLIGHTED INGREDIENT.','A WRONG ITEM: CUSTOMER -1 STAR.','LATER, WRONG ITEMS CAN SHOW UP!'],
+ ['THE TOP BUN SERVES THE ORDER','AND PAYS TIPS. PERFECT DROPS AND','COMBOS OF 3+ ADD EXTRA TIPS.'],
+ ['A DROP THAT MISSES THE TOWER','TIPS IT, AND THE RUN ENDS.','WATCH AN AD TO CONTINUE (2 MAX).'],
+ ['KID: WANTS A GIANT TOWER.','CRITIC: WANTS PERFECT DROPS.','CAT: ONLY WANTS FISH.','RUSH HOUR: FASTER, TIPS X2.','DAILY: A NEW TASK EACH DAY.']];
+
+function openLesson(ret){G.lesson={step:0,t:0,ret:ret||'title'};G.screen='lesson';G.ptr.down=false;UI.press=null;Audio_.play('click')}
+function lessonNext(){const L=G.lesson;if(!L)return;if(L.step<LESSON_N-1){L.step++;L.t=0;Audio_.play('click')}else lessonEnd(false)}
+function lessonBack(){const L=G.lesson;if(!L)return;if(L.step>0){L.step--;L.t=0;Audio_.play('back')}else lessonEnd(true)}
+function lessonEnd(backedOut){
+ const L=G.lesson;if(!L)return;const ret=L.ret;G.lesson=null;G.ptr.down=false;UI.press=null;
+ if(!backedOut){SAVE.tutorial=true;writeSave()}
+ Audio_.play(backedOut?'back':'jingle');
+ if(ret&&ret.kind==='run'){if(backedOut)G.screen='prerun';else startRun(ret.mode,ret.level,Object.assign({},ret.o,{lessonOk:true}))}
+ else G.screen=typeof ret==='string'?ret:'title'}
+
+/* ---- little drawing helpers (outlines, arrows, highlights) ---- */
+function lFrame(x,y,w,h,c){x=Math.round(x);y=Math.round(y);R(x,y,w,2,c);R(x,y+h-2,w,2,c);R(x,y,2,h,c);R(x+w-2,y,2,h,c)}
+function lHighlight(x,y,w,h,col){col=col||'#ffe45a';const a=.55+.45*Math.sin(G.t*6);cx.globalAlpha=.16*a;R(x,y,w,h,col);cx.globalAlpha=1;lFrame(x-1,y-1,w+2,h+2,OUT);lFrame(x,y,w,h,col)}
+function lArrow(x,y,dir){ // a chunky pixel arrow whose TIP is at (x,y); dir 'd','u','l','r'. Bobs gently toward its tip.
+ const b=Math.round((Math.sin(G.t*5)+1)*1.3),dx={l:-1,r:1,u:0,d:0}[dir],dy={u:-1,d:1,l:0,r:0}[dir];
+ x=Math.round(x+dx*b);y=Math.round(y+dy*b);
+ const row=(i,half,col)=>{const px_=x-dx*i,py_=y-dy*i; // i px behind the tip
+  if(dx===0)R(px_-half,py_,half*2+1,1,col);else R(px_,py_-half,1,half*2+1,col)};
+ for(const[o,col]of[[1,OUT],[0,'#ffe45a']]){
+  for(let i=0;i<=6;i++)row(i,i+o,col);                 // head: 1px at the tip, widening backwards
+  for(let i=7;i<=15;i++)row(i,2+o,col)}}               // shaft
+function lStack(x,yb,list,w){let y=yb;const out=[];for(const it of list){const h=it.k==='plate'?3:ING[it.k].h;const ww=it.w||w;drawIng(it.k,x+(it.dx||0),y,ww,{top:it.top,t:G.t});out.push({k:it.k,x:x+(it.dx||0),yb:y,yt:y-h,w:ww});y-=h}out.top=y;return out}
+function lRail(x,ry,piece,pw,swing){if(swing){R(x+20-3,ry-22,7,4,OUT);R(x+20-2,ry-21,5,2,'#c9d3dd');cx.strokeStyle=OUT;cx.lineWidth=1;cx.beginPath();cx.moveTo(x+20.5,ry-18);cx.lineTo(Math.round(x)+.5,ry+8);cx.stroke()}
+ else{R(0,ry,W,2,'#8a94a8');R(0,ry,W,1,'#e6eef5');R(Math.round(x)-3,ry-1,7,4,OUT);R(Math.round(x)-2,ry,5,2,'#ffd23c');R(Math.round(x),ry+3,1,7,OUT)}
+ const yb=ry+10+ING[piece].h;drawIng(piece,x,yb,pw,{top:piece==='bun',t:G.t});return yb}
+function lGuide(x,y0,y1){cx.globalAlpha=.45;for(let y=y0;y<y1;y+=4)R(Math.round(x),y,1,2,'#ffffff');cx.globalAlpha=1}
+function lTap(x,y){const p=(G.t*1.2)%1;cx.globalAlpha=(1-p)*.9;const r=4+p*10;lFrame(x-r,y-r,2*r,2*r,'#ffffff');cx.globalAlpha=1;
+ drawBM(['..##.....','..##.....','..##.....','..##.##..','.#######.','#########','#########','.#######.','..#####..'],x-3,y+2,OUT,1);
+ drawBM(['...#.....','...#.....','...#.....','...#.....','..###.#..','.#######.','.#######.','..#####..','...###...'],x-3,y+2,'#fff6e0',1)}
+function lTicket(x,y,w,items,idx,cust,stars){panel(x,y,w,26,cust==='cat'?'#ffe8d0':cust==='kid'?'#e0f0ff':cust==='critic'?'#e6e6f0':'#fff6e0');
+ drawCustomer(cust||'regular',0,x+4,y+4,G.t,0);const n=items.length,sp=Math.min(18,Math.floor((w-52)/n));
+ for(let i=0;i<n;i++){const ix=x+28+i*sp+sp/2,k=items[i];if(i===idx){R(Math.round(ix-sp/2),y+3,sp,16,'#ffd23c');R(Math.round(ix-sp/2),y+3,sp,1,'#fff7c2')}
+  cx.globalAlpha=i<idx?.35:1;drawIngIcon(k,ix,y+(sp>=16?5:6),Math.max(6,sp-4));cx.globalAlpha=1}
+ for(let i=0;i<3;i++)iconStar(x+w-30+i*10,y+20,i<(stars==null?3:stars),1);
+ return{x:x+28+idx*sp,y:y+3,w:sp,h:16}}
+function lKey(x,y,w,label){R(x-1,y-1,w+2,17,OUT);R(x,y,w,15,'#4a1a2a');R(x,y,w,1,'#9a4a5a');R(x,y+13,w,2,'#2a0e18');fitText(label,x+w/2,y+4,w,{pad:2,col:'#fff'})}
+function lPauseIcon(x,y){R(x-1,y-1,23,23,OUT);R(x,y,21,21,'#c8343a');R(x,y,21,2,'#ff8a8a');R(x+6,y+5,3,11,'#fff');R(x+12,y+5,3,11,'#fff')}
+
+/* ---- the 8 step pictures. Picture area: x 6..210, y top..bot. Each picture is a block of fixed height, centred vertically. ---- */
+const lMid=(top,bot,h)=>Math.round(top+Math.max(0,(bot-top-h)/2));
+function lFloor(x,y,w){R(x-w/2-8,y,w+16,2,OUT);R(x-w/2-7,y+1,w+14,1,'#e6eef5')}
+function lPicGoal(top,bot){const t=G.t,y0=lMid(top,bot,176)+44;
+ panel(8,y0,96,32,'#2a2040');T('ENDLESS TOWER',56,y0+4,1,'#ffd23c','c',null);T('TALLEST TOWER',56,y0+14,1,'#fff','c',null);T('= BEST IN CM',56,y0+23,1,'#fff','c',null);
+ panel(112,y0,96,32,'#2a2040');T('DINER SHIFTS',160,y0+4,1,'#7dff9a','c',null);T('30 LEVELS',160,y0+14,1,'#fff','c',null);T('1-3 STARS EACH',160,y0+23,1,'#fff','c',null);
+ const fy=y0+124;lFloor(W/2+10,fy,150);
+ lStack(W/2+22,fy,[{k:'plate'},{k:'bun'},{k:'patty'},{k:'cheese'},{k:'lettuce'},{k:'tomato'},{k:'patty'},{k:'cheese'},{k:'onion'},{k:'bun',top:true}],64);
+ drawChef(W/2-40,fy,{t,hat:SAVE.eq.hat,mood:'happy'});
+ const hTop=fy-51;lHighlight(W/2-16,hTop,76,fy-hTop+2);lArrow(W/2+22,hTop-3,'d');
+ const rx=W-16;R(rx,hTop,1,fy-hTop,'#ffe45a');for(let y=hTop;y<=fy;y+=8)R(rx-3,y,7,1,'#ffe45a');T('CM',rx,hTop-10,1,'#ffe45a','c',null)}
+function lPicControls(top,bot){const y0=lMid(top,bot,160);
+ // touch / click
+ panel(8,y0,200,46,'#2a2040');lTap(34,y0+20);
+ T('TOUCH: TAP ANYWHERE',62,y0+10,1,'#ffd23c','l',null);T('MOUSE: CLICK ANYWHERE',62,y0+22,1,'#fff','l',null);T('TO DROP THE PIECE',62,y0+33,1,'#fff','l',null);
+ lHighlight(13,y0+5,42,36);
+ // keyboard
+ const ky=y0+56;panel(8,ky,200,44,'#2a2040');T('KEYBOARD: DROP',16,ky+5,1,'#ffd23c','l',null);
+ lKey(16,ky+20,46,'SPACE');lKey(68,ky+20,24,'');{const kx=80,kyy=ky+23;R(kx-1,kyy,3,5,'#fff');R(kx-4,kyy+5,9,1,'#fff');R(kx-3,kyy+6,7,1,'#fff');R(kx-2,kyy+7,5,1,'#fff');R(kx-1,kyy+8,3,1,'#fff')}
+ lKey(98,ky+20,46,'ENTER');lKey(150,ky+20,24,'S');
+ lHighlight(12,ky+16,166,24);
+ // pause
+ const qy=ky+54;panel(8,qy,200,40,'#2a2040');lPauseIcon(20,qy+9);T('PAUSE: THIS BUTTON,',52,qy+10,1,'#ffd23c','l',null);T('OR ESC / P',52,qy+22,1,'#fff','l',null);
+ lHighlight(15,qy+4,31,31)}
+function lPicDrop(top,bot){const t=G.t,y0=lMid(top,bot,124);
+ const px_=W/2+Math.sin(t*1.3)*52;
+ const ry=y0+6,pyb=lRail(px_,ry,'patty',56);
+ const fy=y0+120;lFloor(W/2,fy,90);const st=lStack(W/2,fy,[{k:'plate'},{k:'bun'},{k:'cheese'},{k:'lettuce'}],64);
+ lGuide(px_,pyb+2,st.top-1);
+ lHighlight(W/2-34,st.top-2,68,fy-st.top+2,'#7dff9a');
+ lArrow(W/2,st.top-6,'d');
+ lTap(W-28,y0+84)}
+function lPicAlign(top,bot){const t=G.t,y0=lMid(top,bot,150);
+ const fy=y0+112,lx=58,rx=158;lFloor(lx,fy,70);lFloor(rx,fy,70);
+ // left: sloppy - the new cheese landed shifted to the right; the part past the patty's edge is chopped off and falls
+ lStack(lx,fy,[{k:'plate'},{k:'bun',w:60},{k:'patty',w:60}],60);
+ const topP=fy-18,ch=ING.cheese.h;          // top of the patty
+ const cL=lx-24,keepR=lx+18,cR=lx+36;       // cheese spans cL..cR; the patty's right edge is keepR
+ R(cL-1,topP-ch-1,keepR-cL+1,ch+2,OUT);R(cL,topP-ch,keepR-cL,ch,'#ffc83a');R(cL,topP-ch,keepR-cL,1,'#fff0a0');
+ const bob=Math.round(Math.sin(t*3)*1.5),fx=keepR+4,fyb=topP+1+bob;   // the chopped overhang, just cut off
+ R(fx-1,fyb-ch-1,cR-keepR+2,ch+2,OUT);R(fx,fyb-ch,cR-keepR,ch,'#ffc83a');R(fx,fyb-ch,cR-keepR,1,'#fff0a0');
+ lHighlight(keepR-1,topP-ch-3,cR-keepR+3,ch+6,'#ff8a7a');lArrow((keepR+cR)/2,topP-ch-6,'d');
+ T('SLOPPY',lx,fy+8,1,'#ff8a7a','c',null);T('CHOPPED!',lx,fy+18,1,'#ff8a7a','c',null);
+ // right: perfect - lined up, grows back, combo
+ lStack(rx,fy,[{k:'plate'},{k:'bun',w:60},{k:'patty',w:60},{k:'cheese',w:62},{k:'lettuce',w:62}],60);
+ T('PERFECT!',rx,fy+8,1,'#7dff9a','c',null);T('COMBO X3',rx,fy+18,1,'#7dff9a','c',null);
+ lHighlight(rx-33,fy-25,66,24,'#7dff9a');lArrow(rx,fy-29,'d')}
+function lPicTicket(top,bot){const t=G.t,y0=lMid(top,bot,160);
+ const hi=lTicket(10,y0+18,W-20,['bun','patty','cheese','lettuce','bun'],2,'regular',3);
+ lHighlight(hi.x-2,hi.y-2,hi.w+4,hi.h+4);lArrow(hi.x+hi.w/2,y0+15,'d');
+ T('NEXT INGREDIENT',hi.x+hi.w/2,y0+50,1,'#ffe45a','c',null);
+ const ry=y0+72,ax=64+Math.sin(t*1.1)*22;
+ const ybA=lRail(ax,ry,'cheese',44);
+ const dx0=W-46,dyb=ry+10+ING.tomato.h;drawIng('tomato',dx0,dyb,44,{t});
+ cx.globalAlpha=.6+.4*Math.abs(Math.sin(t*5));T('X',dx0,ry-14,2,'#ff4d4d','c');cx.globalAlpha=1;
+ lHighlight(ax-25,ybA-ING.cheese.h-2,50,ING.cheese.h+4,'#7dff9a');lHighlight(dx0-25,dyb-ING.tomato.h-2,50,ING.tomato.h+4,'#ff6a5a');
+ T('ON THE TICKET',64,ry+34,1,'#7dff9a','c',null);T('DECOY',W-12,ry+34,1,'#ff8a7a','r',null);
+ const fy=y0+156;lFloor(W/2,fy,90);const st=lStack(W/2,fy,[{k:'plate'},{k:'bun'},{k:'patty'}],64);lGuide(ax,ybA+2,st.top-1)}
+function lPicServe(top,bot){const t=G.t,y0=lMid(top,bot,164);
+ const hi=lTicket(10,y0+18,W-20,['bun','patty','cheese','bun'],3,'regular',3);
+ lHighlight(hi.x-2,hi.y-2,hi.w+4,hi.h+4);lArrow(hi.x+hi.w/2,y0+15,'d');
+ const ry=y0+74,px_=W/2+Math.sin(t*1.2)*36;const yb=lRail(px_,ry,'bun',60);
+ const fy=y0+146;lFloor(W/2,fy,90);const st=lStack(W/2,fy,[{k:'plate'},{k:'bun'},{k:'patty'},{k:'cheese'}],64);
+ lGuide(px_,yb+2,st.top-1);
+ T('TOP BUN',W-12,yb-6,1,'#ffe45a','r',null);
+ iconTip(W/2-34,y0+160);T('+TIPS',W/2-26,y0+156,1,'#fff7c2','l',null);T('ORDER UP!',W/2+12,y0+156,1,'#7dff9a','l',null)}
+function lPicMiss(top,bot){const t=G.t,y0=lMid(top,bot,150);
+ const ry=y0+6;R(0,ry,W,2,'#8a94a8');R(0,ry,W,1,'#e6eef5');
+ const fy=y0+146;lFloor(70,fy,90);
+ // the tower leans as it tips
+ cx.save();cx.translate(70,fy);cx.rotate(-.22-Math.sin(t*2)*.03);cx.translate(-70,-fy);
+ lStack(70,fy,[{k:'plate'},{k:'bun'},{k:'cheese'},{k:'lettuce'},{k:'patty'}],60);cx.restore();
+ // the missed patty falls straight down beside the tower, nowhere near it
+ const fall=(t*.6)%1.4,my=ry+44+Math.min(fall,1.15)*56;drawIng('patty',W-44,my,52,{t});
+ lHighlight(W-74,my-ING.patty.h-4,60,ING.patty.h+8,'#ff8a7a');T('MISSED!',W-44,my+8,1,'#ff8a7a','c',null);
+ const wy=y0+40;panel(10,wy,88,32,'#4a1a1a');T('OOPS!',54,wy+4,2,'#ff6a5a','c');T('TOWER TIPPED',54,wy+21,1,'#ffd08a','c',null);
+ lArrow(104,wy+16,'l')}
+function lPicSpecials(top,bot){const t=G.t,y0=lMid(top,bot,160);
+ const rows=[['kid','KID: GIANT TOWER, MORE TIPS'],['critic','CRITIC: PERFECT DROPS ONLY'],['cat','CAT: ONLY WANTS FISH']];
+ rows.forEach((r,i)=>{const y=y0+i*32;panel(8,y,200,29,'#2a2040');drawCustomer(r[0],1,14,y+5,t,0);fitText(r[1],40,y+11,164,{al:'l',pad:0,col:'#fff'})});
+ const y=y0+3*32;const a=Math.floor(t*4)%2;R(8,y,200,26,OUT);R(9,y+1,198,24,a?'#ff4d4d':'#c9601f');T('RUSH HOUR: FASTER, TIPS X2',108,y+9,1,'#fff','c',null);
+ const y2=y+32;panel(8,y2,200,26,'#2a2040');iconTip(22,y2+13);fitText('DAILY: NEW TASK EACH DAY',34,y2+10,170,{al:'l',pad:0,col:'#ffe45a'})}
+
+/* ---- the screen ---- */
+function scrLesson(){
+ const L=G.lesson||(G.lesson={step:0,t:0,ret:'title'});L.t+=0;
+ bgMenu();dim(.35);
+ // header: title + skip + step counter
+ const last=L.step===LESSON_N-1;
+ fitText('HOW TO PLAY',8,7,120,{al:'l',pad:0,sc:1,col:'#ffd23c'});
+ btn('lskip',W-50,3,44,16,'SKIP',()=>lessonEnd(false),{col:'grey',sc:1});
+ const cc='STEP '+(L.step+1)+' / '+LESSON_N;T(cc,W/2,7,1,'#fff','c',{c:'#7a3a1a'});
+ // progress dots
+ const dw=10,dx0=W/2-(LESSON_N*dw)/2+dw/2;for(let i=0;i<LESSON_N;i++){const x=dx0+i*dw;R(x-3,19,7,5,OUT);R(x-2,20,5,3,i<L.step?'#7dff9a':i===L.step?'#ffe45a':'#5a5068')}
+ // layout: picture panel, text panel, nav
+ const navY=H-28,textH=62,textY=navY-6-textH,picTop=28,picBot=textY-6;
+ panel(6,picTop,W-12,picBot-picTop,'#1e1830');
+ cx.save();cx.beginPath();cx.rect(7,picTop+1,W-14,picBot-picTop-2);cx.clip();
+ [lPicGoal,lPicControls,lPicDrop,lPicAlign,lPicTicket,lPicServe,lPicMiss,lPicSpecials][L.step](picTop+2,picBot-2);
+ cx.restore();
+ panel(6,textY,W-12,textH,'#2a1020');
+ fitText(LESSON_TITLES[L.step],W/2,textY+5,W-24,{sc:2,pad:2,col:'#ffd23c'});
+ const lines=LESSON_TEXT[L.step];lines.forEach((l,i)=>fitText(l,W/2,textY+22+i*8,W-20,{pad:2,col:'#fff'}));
+ const bw=(W-12-6-44)/2;
+ btn('lback',6,navY,bw,24,L.step===0?'BACK':'< BACK',()=>lessonBack(),{col:'blue',sc:1});
+ btn('lnext',12+bw,navY,bw+44,24,last?(L.ret&&L.ret.kind==='run'?"LET'S COOK!":'DONE'):'NEXT >',()=>lessonNext(),{col:'green',sc:2})}
 
 /* Burger Tower Rush - menu screens (immediate-mode pixel UI) */
 function iconTip(x,y){R(x-4,y-4,9,9,OUT);R(x-3,y-3,7,7,'#ffd23c');R(x-3,y-3,7,1,'#fff7c2');R(x,y-2,1,5,'#a8651a');R(x-1,y-2,3,1,'#a8651a');R(x-1,y,3,1,'#a8651a');R(x-1,y+2,3,1,'#a8651a')}
@@ -735,7 +895,7 @@ function claimDaily(){const m=missionFor(SAVE.daily.d);if(SAVE.daily.prog<m.goal
 function scrSettings(){bgMenu();dim(.6);const oy=offY();ttl('SETTINGS',14);const s=SAVE.settings;
  const row=(id,label,key,y)=>{const on=s[key];panel(16,y,W-32,28,'#2a2040');T(label,26,y+10,1,'#fff','l');btn(id,W-78,y+4,56,20,on?'ON':'OFF',()=>{s[key]=!s[key];writeSave();Audio_.apply();if(key==='music'&&s.music)Audio_.music(G.curMusic,true);Audio_.play('click');if(key==='vib'&&s.vib)vibrate(30)},{col:on?'green':'red',sc:1})};
  row('t1','MUSIC','music',70+oy);row('t2','SOUND FX','sfx',104+oy);row('t3','VIBRATION','vib',138+oy);
- btn('tut',28,176+oy,W-56,22,'REPLAY TUTORIAL',()=>{SAVE.tutorial=false;writeSave();Audio_.play('click');toast('TUTORIAL ON FOR NEXT RUN')},{col:'blue',sc:1});
+ btn('tut',28,176+oy,W-56,22,'REPLAY TUTORIAL',()=>openLesson('settings'),{col:'blue',sc:1});
  btn('reset',28,206+oy,W-56,22,'ERASE SAVE',()=>{G.confirm={text:'ERASE ALL PROGRESS?',yes:()=>{store.del(SAVE_KEY);SAVE=defSave();loadSave();writeSave();G.screen='title';toast('SAVE ERASED')}};G.screen='confirm'},{col:'red',sc:1});
  T('MADE BY RETROGAMINGDAD',W/2,H-62,1,'#ffd23c','c');T('V'+VERSION,W/2,H-50,1,'#e6eef5','c');
  backBtn(()=>{G.screen='title'})}
@@ -750,6 +910,7 @@ function scrHow(){bgMenu();dim(.66);ttl('HOW TO PLAY',8,'#ffd23c');const y=34;
  [['kid','GIANT'],['critic','PERFECT'],['cat','FISH']].forEach((c,i)=>{const x=10+i*70;drawCustomer(c[0],1,x,y+210,G.t,1);T(c[1],x+22,y+216,1,'#fff','l',null)});
  T('WRONG ITEM = -1 STAR. MISS = OOPS!',W/2,y+236,1,'#fff','c');
  if(H>=420)T('TOP BUN SERVES THE ORDER',W/2,y+250,1,'#bfe8ff','c');
+ btn('howtut',28,H-56,W-56,22,'STEP-BY-STEP TUTORIAL',()=>openLesson('how'),{col:'blue',sc:1});
  backBtn(()=>{G.screen='title'})}
 function scrPause(){drawWorldFrame();dim(.6);const y=100+offY();panel(20,y,W-40,168,'#2a2040');T('PAUSED',W/2,y+10,3,'#ffd23c','c');
  btn('rs2',34,y+42,W-68,24,'RESUME',()=>{Audio_.play('click');resumeGame()},{col:'green',sc:2});
@@ -787,7 +948,7 @@ function scrAd(){if(!G.ad)return;dim(.92);const a=G.ad;T('AD PREVIEW',W/2,H/2-30
 
 /* Burger Tower Rush - game flow, input, ads, world drawing, HUD and main loop */
 const G={screen:'title',world:null,mode:'endless',level:0,t:0,input:{drop:false},keys:{},ptr:{down:false},hitstop:0,res:null,pre:null,
- shopTab:0,ad:null,lastAdAt:-1e9,curMusic:null,banner:null,tut:null,toastT:0,toastS:'',attempt:0,deb:[],chefMood:'idle',chefT:0,custMood:0,custT:0,comboT:0};
+ shopTab:0,lesson:null,ad:null,lastAdAt:-1e9,curMusic:null,banner:null,tut:null,toastT:0,toastS:'',attempt:0,deb:[],chefMood:'idle',chefT:0,custMood:0,custT:0,comboT:0};
 const adsApi=()=>window.BTAds||{isRunHost(){return false},async isRewardedReady(){return false},async showRewarded(){return false},async showInterstitial(){return false}};
 const anl=(n,p)=>{try{window.BTAnalytics&&window.BTAnalytics.recordCustomEvent(n,p||{})}catch(e){}};
 function toast(s){G.toastS=s;G.toastT=1.8}
@@ -806,7 +967,10 @@ function afterRun(next){maybeInterstitial().then(()=>{Audio_.play('click');next(
 
 /* ---------- run flow ---------- */
 function startRun(mode,level,o){
- o=o||{};Audio_.init();Audio_.resume();Audio_.play('click');G.ad=null;
+ o=o||{};
+ // v1.0.2: a new player sees the step-by-step tutorial once, right before the first run starts (nothing about the run is set up yet)
+ if(!SAVE.tutorial&&!o.lessonOk&&!G.ad){Audio_.init();Audio_.resume();openLesson({kind:'run',mode,level,o});return}
+ Audio_.init();Audio_.resume();Audio_.play('click');G.ad=null;
  G.mode=mode;G.level=level;G.attempt++;
  const seed=mode==='level'?level*977+G.attempt:(Math.floor(Math.random()*2e9)+1);
  G.tutOn=!SAVE.tutorial;G.tut={step:0,t:0};
@@ -884,21 +1048,27 @@ function pMove(ev){
  if(UI.press){const h=UI.press.h;UI.press.in=gx>=h.x&&gx<h.x+h.w&&gy>=h.y&&gy<h.y+h.h}}
 function pUp(ev){
  const P=G.ptr;if(!P.down||(ev&&ev.pointerId!==P.id))return;P.down=false;
- const pr=UI.press;UI.press=null;if(pr&&pr.in&&pr.h.cb&&!(P.inList&&P.moved>5)){pr.h.cb()}}
+ const pr=UI.press;UI.press=null;if(pr&&pr.in&&pr.h.cb&&!(P.inList&&P.moved>5)&&!(G.screen==='lesson'&&P.moved>28)){pr.h.cb()}}
 cv.addEventListener('pointerdown',e=>{e.preventDefault();pDown(e)});
 cv.addEventListener('pointermove',e=>{e.preventDefault();pMove(e)});
 cv.addEventListener('pointerup',e=>{e.preventDefault();pUp(e)});
+// v1.0.2 tutorial: swipe left = next step, swipe right = previous step (touch)
+cv.addEventListener('pointerup',e=>{const P=G.ptr;if(G.screen!=='lesson'||!G.lesson||P.sx==null)return;const[gx]=toGame(e);const dx=gx-P.sx;
+ if(P.moved>28&&Math.abs(dx)>28){if(hitAt(P.sx,P.sy))return;if(dx<0)lessonNext();else lessonBack()}});
 cv.addEventListener('pointercancel',e=>{pUp(e)});
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 cv.addEventListener('wheel',e=>{if(G.screen==='shop'){UI.scroll.shop=(UI.scroll.shop||0)+e.deltaY*.5;e.preventDefault()}},{passive:false});
 addEventListener('keydown',e=>{
  if(e.repeat)return;Audio_.init();Audio_.resume();
  if(e.code==='Space'||e.code==='ArrowDown'||e.code==='Enter'||e.code==='KeyS'){
-  if(G.screen==='play')tapDrop();else if(G.screen==='title')openPrerun('endless',0);else if(G.screen==='prerun')startRun(G.pre.mode,G.pre.level,{});
+  if(G.screen==='play')tapDrop();else if(G.screen==='title')openPrerun('endless',0);else if(G.screen==='prerun')startRun(G.pre.mode,G.pre.level,{});else if(G.screen==='lesson')lessonNext();
   e.preventDefault()}
+ else if(G.screen==='lesson'&&(e.code==='ArrowRight'||e.code==='KeyD'))lessonNext();
+ else if(G.screen==='lesson'&&(e.code==='ArrowLeft'||e.code==='KeyA'))lessonBack();
  else if(e.code==='Escape'||e.code==='KeyP'){
   if(G.ad)return;
-  if(G.screen==='play')pauseGame();else if(G.screen==='pause')resumeGame();
+  if(G.screen==='lesson')lessonEnd(false);
+  else if(G.screen==='play')pauseGame();else if(G.screen==='pause')resumeGame();
   else if(G.screen==='prerun')G.screen=G.pre.level?'levels':'title';else if(['levels','shop','daily','settings','how','confirm'].includes(G.screen))G.screen=G.screen==='confirm'?'settings':'title'}});
 addEventListener('blur',()=>{pauseGame()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){pauseGame();Audio_.suspend()}else Audio_.resume()});
@@ -980,13 +1150,13 @@ function update(dt){
  if(G.ad){G.ad.t+=dt;if(G.ad.t>=G.ad.dur){const r=G.ad.resolve;G.ad=null;r(true)}return}
  if(G.screen==='play')playUpdate(dt);
  else if(G.screen==='continue'||G.screen==='pause'){}
- else{stepParticles(dt);if(G.curMusic!=='menu'&&['title','levels','shop','daily','settings','how','prerun','confirm','result'].includes(G.screen)&&!G.world)setMusic('menu')}}
+ else{stepParticles(dt);if(G.curMusic!=='menu'&&['title','levels','shop','daily','settings','how','prerun','confirm','result','lesson'].includes(G.screen)&&!G.world)setMusic('menu')}}
 function draw(){
  UI.hits=[];
  if(G.screen==='play'){drawWorldFrame();drawHUD()}
  else switch(G.screen){
   case'title':scrTitle();break;case'prerun':scrPrerun();break;case'levels':scrLevels();break;case'shop':scrShop();break;case'daily':scrDaily();break;
-  case'settings':scrSettings();break;case'confirm':scrConfirm();break;case'how':scrHow();break;case'pause':scrPause();break;case'continue':scrContinue();break;case'result':scrResult();break}
+  case'settings':scrSettings();break;case'confirm':scrConfirm();break;case'how':scrHow();break;case'lesson':scrLesson();break;case'pause':scrPause();break;case'continue':scrContinue();break;case'result':scrResult();break}
  if(G.toastT>0&&G.screen!=='play'){const a=clamp(G.toastT*3,0,1);cx.globalAlpha=a;const s=G.toastS;const ww=tw(s,1)+14;panel(W/2-ww/2,H-52,ww,14,'#2a1020');T(s,W/2,H-49,1,'#fff','c',null);cx.globalAlpha=1}
  if(G.ad){UI.hits=[];scrAd()}}
 let last=0;

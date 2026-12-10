@@ -7,7 +7,7 @@
    code on the PC) and live only in this phone's localStorage - never in this public repo. */
 (function () {
   'use strict';
-  var VER = '1.0.0';
+  var VER = '1.0.1';
   var LS = { url: 'gttRecUrl', tok: 'gttRecToken', sent: 'gttRecSent', pos: 'gttRecStopPos' };
   var CHUNK = 4 * 1024 * 1024;      // upload piece size (stays far below tunnel body limits)
   var VBPS = 8000000;               // ~8 Mbps video - good for editing
@@ -23,7 +23,7 @@
 
   /* ---------------- styles ---------------- */
   var css = '' +
-    'li.gttr{display:flex;gap:8px;align-items:stretch}li.gttr>a{flex:1;min-width:0}' +
+    'li.gttr{display:flex;gap:8px;align-items:stretch}li.gttr>a{flex:1 1 0;min-width:0}li.gttr>a.gttr-alt{flex:0 0 auto;min-width:0;padding:0 10px}' +
     '.gttr-btn{flex:0 0 58px;border:0;border-radius:14px;background:#3a1630;color:#fff;font:700 .7rem system-ui,Roboto,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;letter-spacing:.06em}' +
     '.gttr-btn:active{background:#5a2048}.gttr-btn i{width:16px;height:16px;border-radius:50%;background:#ff3b3b;box-shadow:0 0 0 3px rgba(255,59,59,.25);display:block}' +
     '#gttr-bar{max-width:720px;margin:10px auto 0;padding:0 12px;box-sizing:border-box}' +

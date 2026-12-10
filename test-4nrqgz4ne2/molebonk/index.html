@@ -16,6 +16,7 @@ body.wide .side{display:flex}
 .side .credit{font-size:16px;color:#ffcf3a;font-weight:bold;margin-top:14px}
 .side kbd{display:inline-block;border:2px solid #6a9a3a;border-radius:5px;padding:1px 7px;margin:2px;color:#fff;font:bold 13px Arial;background:#3a6a2a}
 .side p{margin:7px 0;line-height:1.35}
+@media (max-height:520px){.side{font-size:12px}.side p{margin:4px 0;line-height:1.25}.side .lg{font-size:26px;margin-bottom:6px}.side kbd{font-size:11px;padding:0 5px;margin:1px}.side .credit{margin-top:8px;font-size:13px}}
 </style></head><body>
 <canvas id="c" tabindex="0" aria-label="Mole Bonk Garden game"></canvas>
 <div class="side" id="sideL"><div class="lg">MOLE<br>BONK<br>GARDEN</div><p>Bonk the moles, spare the bunnies</p><div class="credit">Made by Retrogamingdad</div></div>
@@ -25,7 +26,9 @@ body.wide .side{display:flex}
    Safe on desktop / Pages / local file: the game falls back to a short placeholder. */
 window.MBAds = window.MBAds || {available:false,isRunHost(){return false},async isRewardedReady(){return false},async showRewarded(){return false},async showInterstitial(){return false}};
 window.MBAnalytics = window.MBAnalytics || {available:false,recordCustomEvent(){},trackFunnelStep(){}};
+/* The game waits for this (max 8 s) before loading the save, so RUN cloud save can hydrate first. */
+window.MBReady = new Promise(function (r) { window.__mbReady = r; });
 </script>
-<script type="module">try{if(location.protocol!=='file:')await import('./rundot-ads.js')}catch(_){/* SDK bundle missing (local file / Pages) - keep no-op MBAds */}</script>
+<script>window.MBTARGET='itch';window.__mbReady&&window.__mbReady();</script>
 <script src="game.js"></script>
 </body></html>

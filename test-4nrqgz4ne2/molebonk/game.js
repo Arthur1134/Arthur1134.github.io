@@ -3,10 +3,10 @@
 const cv=document.getElementById('c'),cx=cv.getContext('2d');
 let H=384,CSS=1,CW=216,VW=216;
 // portrait only: logical width 216, height 384..470 (taller phones get extra height); desktop shows the same column with side panels
-function resize(){const vw=innerWidth,vh=innerHeight,asp=vh/vw;
+function resize(){const sa=window.MBSafe||{top:0,right:0,bottom:0,left:0};const vw=Math.max(100,innerWidth-sa.left-sa.right),vh=Math.max(100,innerHeight-sa.top-sa.bottom),asp=vh/vw;
  H=clamp(Math.round(W*asp),384,470);VW=W;
  const cw=Math.min(vw,vh*W/H),ch=cw*H/W;CSS=cw/W;CW=cw;
- cv.width=W;cv.height=H;cv.style.width=cw+'px';cv.style.height=ch+'px';cv.style.left=((vw-cw)/2)+'px';cv.style.top=((vh-ch)/2)+'px';
+ cv.width=W;cv.height=H;cv.style.width=cw+'px';cv.style.height=ch+'px';cv.style.left=(sa.left+(vw-cw)/2)+'px';cv.style.top=(sa.top+(vh-ch)/2)+'px';
  const side=(vw-cw)/2;const wide=side>130;document.body.classList.toggle('wide',wide);document.body.style.setProperty('--sw',Math.max(0,side-16)+'px');
  cx.imageSmoothingEnabled=false;UI.ox=0}
 
@@ -166,7 +166,11 @@ const W=216;
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const lerp=(a,b,t)=>a+(b-a)*t;
 function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
-const todayKey=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+/* Daily Dig day = UTC date, so every player shares the same garden and the RUN daily leaderboard (UTC reset) */
+const todayKey=()=>new Date().toISOString().slice(0,10);
+const VERSION='1.1.2';
+/* Build target: index.html sets window.MBTARGET='itch' for the itch.io web build (no RUN SDK, ads become free bonuses). */
+const ITCH=window.MBTARGET==='itch';
 const hashStr=s=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0};
 
 /* 3x3 holes (layout units, 384-tall play area) */
@@ -223,18 +227,85 @@ function starGoals(sp){const g=goalOf(sp);if(sp.type==='score'||sp.type==='nomis
 
 /* ---------- save ---------- */
 const SAVE_KEY='moleBonkGarden.v1';
-const store=(()=>{let mem={};try{const t='__mbg';localStorage.setItem(t,'1');localStorage.removeItem(t);return{get:k=>localStorage.getItem(k),set:(k,v)=>localStorage.setItem(k,v),del:k=>localStorage.removeItem(k)}}catch(e){return{get:k=>mem[k]||null,set:(k,v)=>{mem[k]=v},del:k=>{delete mem[k]}}}})();
+/* Storage: inside RUN the save lives in RUN cloud storage (appStorage via window.MBStorage); everywhere else it
+   stays in localStorage. 1.1.2: the cloud key had a "." in it, which appStorage rejects (INVALID_ARGUMENT), so
+   1.1.0/1.1.1 never read or wrote the cloud. MBStorage now maps the key; the read waits for SDK init, retries with
+   backoff, and while the cloud is unreachable the game plays on a pending copy (kept in the SDK deviceCache) that is
+   merged and pushed when the cloud answers. Writes to the cloud stay blocked until a read has really succeeded. */
+const LOCAL=(()=>{try{const ls=window.localStorage,t='__mbg';ls.setItem(t,'1');ls.removeItem(t);return ls}catch(e){return null}})();
+let CLOUD=null,STORE_MODE='local';const MEM={};
+const SYNC={fails:0,running:false,warned:false,warnPending:false,t0:0,err:''};
+const sleep=ms=>new Promise(z=>setTimeout(z,ms));
+const store={get:k=>CLOUD?(Object.prototype.hasOwnProperty.call(CLOUD,k)?CLOUD[k]:null):LOCAL?LOCAL.getItem(k):(k in MEM?MEM[k]:null),
+ set:(k,v)=>{v=String(v);if(CLOUD){CLOUD[k]=v;const S=window.MBStorage;S.set(k,v);if((STORE_MODE==='cloud-syncing'||STORE_MODE==='cloud-offline')&&S.cacheSet)S.cacheSet(k,v);return}if(LOCAL){try{LOCAL.setItem(k,v);return}catch(e){}}MEM[k]=v},
+ del:k=>{if(CLOUD){delete CLOUD[k];const S=window.MBStorage;S.remove(k);if((STORE_MODE==='cloud-syncing'||STORE_MODE==='cloud-offline')&&S.cacheRemove)S.cacheRemove(k);return}if(LOCAL){try{LOCAL.removeItem(k)}catch(e){}}delete MEM[k]}};
+async function readCloud(){const S=window.MBStorage;try{return await S.hydrate([SAVE_KEY])}catch(e){return{ok:false,values:{},err:String(e&&(e.code||e.message)||e)}}}
+async function pendingCopy(){const S=window.MBStorage;try{return S&&S.cacheGet?await Promise.race([S.cacheGet(SAVE_KEY),sleep(1500).then(()=>null)]):null}catch(e){return null}}
+function noteSyncFail(r){SYNC.fails++;const le=window.MBStorage&&window.MBStorage.lastError;SYNC.err=(r&&r.err)||(le&&le.code)||'';try{track('cloud_read_fail',{n:SYNC.fails,code:SYNC.err,msg:le&&le.message||'',via:le&&le.via||''})}catch(e){}}
+/* A read succeeded (r.values[SAVE_KEY] is the cloud save, or absent for a brand-new player). Merge any pending copy
+   (an offline session, or progress made while the read was still failing), then allow cloud writes. */
+async function adoptCloud(r,boot){const S=window.MBStorage;const cv=r.values[SAVE_KEY]!=null?r.values[SAVE_KEY]:null;let L=null,migrated=false;
+ if(boot){L=await pendingCopy();if(L==null&&LOCAL){try{const old=LOCAL.getItem(SAVE_KEY);if(old){L=old;migrated=true}}catch(e){}}}
+ else L=Object.prototype.hasOwnProperty.call(CLOUD||{},SAVE_KEY)?CLOUD[SAVE_KEY]:null;
+ let out=cv;
+ if(L!=null&&cv==null)out=L;
+ else if(L!=null&&cv!=null&&L!==cv){const a=parseSave(cv),b=parseSave(L);if(a&&b)out=JSON.stringify(mergeSaves(a,b));else if(!a&&b){out=cv/* cloud copy unreadable: leave it alone */}}
+ CLOUD=Object.assign({},r.values);if(out!=null)CLOUD[SAVE_KEY]=out;
+ if(out!=null&&out!==cv&&!(cv!=null&&!parseSave(cv)))S.set(SAVE_KEY,out);
+ const wasOffline=SYNC.warned;STORE_MODE=migrated&&cv==null?'cloud-migrated':'cloud';
+ if(S.enableWrites)S.enableWrites();
+ if(S.cacheRemove)S.cacheRemove(SAVE_KEY);
+ if(!boot){loadSave();if(wasOffline)toast('CLOUD SAVE CONNECTED',2.5)}
+ SYNC.fails=0;SYNC.warned=false;SYNC.warnPending=false;SYNC.err='';return STORE_MODE}
+/* Keep trying while the player already plays on the pending copy: 3 s, 6 s, 12 s, 20 s, then every 30 s. */
+async function backgroundSync(p0){if(SYNC.running)return;SYNC.running=true;let pr=p0;const D=[3000,6000,12000,20000,30000];let n=0;
+ for(;;){let r;if(pr){r=await pr;pr=null}else{await sleep(D[Math.min(n,D.length-1)]);n++;r=await readCloud()}
+  if(r&&r.ok){/* never swap the save under a running round: wait for the player to leave play, then re-read so it is fresh */
+   let w=0;while(G.screen==='play'||G.screen==='pause'||G.ad){await sleep(500);w++}
+   if(w){r=await readCloud();if(!r.ok){noteSyncFail(r);continue}}
+   SYNC.running=false;await adoptCloud(r,false);return}
+  noteSyncFail(r);
+  if(SYNC.fails>=4&&!SYNC.warned){SYNC.warned=true;SYNC.warnPending=true;STORE_MODE='cloud-offline'}}}
+/* The RUN bridge (rundot-ads.js) can finish loading after the 8 s boot wait: keep looking for a while. */
+async function watchLateBridge(){if(ITCH)return;let hosted=false;try{hosted=window.parent!==window||/[?&]_pid=/.test(location.search)||typeof window.ReactNativeWebView!=='undefined'}catch(e){}
+ if(!hosted)return;for(let i=0;i<90;i++){await sleep(1000);const S=window.MBStorage;if(S&&S.active){const L=store.get(SAVE_KEY);CLOUD={};if(L!=null)CLOUD[SAVE_KEY]=L;STORE_MODE='cloud-syncing';backgroundSync(null);return}}}
+async function initStore(){const S=window.MBStorage;if(!S||!S.active){STORE_MODE=LOCAL?'local':'memory';watchLateBridge();return STORE_MODE}
+ try{if(S.ready)await Promise.race([S.ready(),sleep(4500)])}catch(e){}
+ const t0=Date.now();let p=readCloud(),r=await Promise.race([p,sleep(5000).then(()=>null)]);
+ if(r&&!r.ok){noteSyncFail(r);const left=5000-(Date.now()-t0);if(left>1200){await sleep(700);p=readCloud();r=await Promise.race([p,sleep(Math.max(600,left-700)).then(()=>null)]);if(r&&!r.ok)noteSyncFail(r)}}
+ if(r&&r.ok)return adoptCloud(r,true);
+ /* not answered yet (slow, failing, or SDK still starting): start on the pending copy, keep trying, recover on success */
+ STORE_MODE='cloud-syncing';CLOUD={};const L=await pendingCopy();if(L!=null)CLOUD[SAVE_KEY]=L;
+ backgroundSync(r&&r.ok===false?null:p);return STORE_MODE}
 const DEFKEYS={h1:'KeyQ',h2:'KeyW',h3:'KeyE',h4:'KeyA',h5:'KeyS',h6:'KeyD',h7:'KeyZ',h8:'KeyX',h9:'KeyC',up:'ArrowUp',down:'ArrowDown',left:'ArrowLeft',right:'ArrowRight',bonk:'Space',boost:'KeyB',pause:'Escape'};
 const KACT=['h1','h2','h3','h4','h5','h6','h7','h8','h9','up','down','left','right','bonk','boost','pause'];
 function defSave(){return{v:1,carrots:30,total:0,bonks:0,
  settings:{music:true,sfx:true,vib:true},keys:Object.assign({},DEFKEYS),stars:new Array(30).fill(0),best:new Array(30).fill(0),
  gear:{swing:0,sticky:0,lucky:0,time:0},boost:{slow:1,frenzy:1},own:{wood:1},hammer:'wood',
- seen:{},tutorial:false,daily:{d:'',done:false,stars:0},endless:{top:[]},runsSinceAd:0,fails:{}}}
+ seen:{},tutorial:false,daily:{d:'',done:false,stars:0},endless:{top:[]},runsSinceAd:0,fails:{},
+ remind:{on:false,asked:false},seenVer:'',lb:{endless:{best:0,sent:0,dur:60},daily:{d:'',best:0,sent:0}}}}
 let SAVE=defSave();
-function loadSave(){try{const r=store.get(SAVE_KEY);if(r){const o=JSON.parse(r);const d=defSave();
-  SAVE=Object.assign(d,o);for(const k of['settings','keys','gear','boost','own','seen','daily','endless','fails'])SAVE[k]=Object.assign(d[k],o[k]||{});
-  for(const k of['stars','best']){if(!Array.isArray(SAVE[k])||SAVE[k].length!==30)SAVE[k]=new Array(30).fill(0)}
-  if(!Array.isArray(SAVE.endless.top))SAVE.endless.top=[];if(!HAMMERS.find(h=>h.id===SAVE.hammer))SAVE.hammer='wood'}}catch(e){SAVE=defSave()}}
+function parseSave(r){try{if(!r)return null;const o=JSON.parse(r);if(!o||typeof o!=='object')return null;const d=defSave();
+  const S=Object.assign(d,o);for(const k of['settings','keys','gear','boost','own','seen','daily','endless','fails','remind','lb'])S[k]=Object.assign(d[k],o[k]||{});
+  for(const k of['endless','daily'])S.lb[k]=Object.assign(defSave().lb[k],S.lb[k]||{});
+  for(const k of['stars','best']){if(!Array.isArray(S[k])||S[k].length!==30)S[k]=new Array(30).fill(0)}
+  if(!Array.isArray(S.endless.top))S.endless.top=[];if(!HAMMERS.find(h=>h.id===S.hammer))S.hammer='wood';
+  /* 1.1.0: carry the local Mole Mayhem best into the leaderboard queue */
+  const tb=S.endless.top[0]?S.endless.top[0].s:0;if(tb>S.lb.endless.best)S.lb.endless.best=tb;return S}catch(e){return null}}
+function loadSave(){let s=null;try{s=parseSave(store.get(SAVE_KEY))}catch(e){}SAVE=s||defSave()}
+/* Merge two saves (cloud + a pending offline copy): keep the one with more play as the base, then take the best of
+   everything that can only grow (stars, best scores, unlocked hammers, upgrades, boosters, seen tips, top 5). */
+function mergeSaves(a,b){const act=x=>(x.bonks||0)+(x.total||0),base=act(a)>=act(b)?a:b,o=base===a?b:a,m=JSON.parse(JSON.stringify(base));
+ for(const k of['stars','best'])m[k]=m[k].map((v,i)=>Math.max(v||0,o[k][i]||0));
+ for(const k in o.own)if(!m.own[k])m.own[k]=o.own[k];
+ for(const k in o.gear)m.gear[k]=Math.max(m.gear[k]||0,o.gear[k]||0);
+ for(const k in o.boost)m.boost[k]=Math.max(m.boost[k]||0,o.boost[k]||0);
+ for(const k in o.seen)if(!m.seen[k])m.seen[k]=o.seen[k];
+ m.tutorial=!!(m.tutorial||o.tutorial);m.total=Math.max(m.total||0,o.total||0);m.bonks=Math.max(m.bonks||0,o.bonks||0);
+ const seen={},top=[];for(const e of m.endless.top.concat(o.endless.top)){const key=e.s+'|'+(e.d||'');if(seen[key])continue;seen[key]=1;top.push(e)}
+ top.sort((x,y)=>y.s-x.s);m.endless.top=top.slice(0,5);
+ for(const k of['endless','daily']){m.lb[k].best=Math.max(m.lb[k].best||0,o.lb[k].best||0);m.lb[k].sent=Math.max(m.lb[k].sent||0,o.lb[k].sent||0)}
+ return m}
 function writeSave(){try{store.set(SAVE_KEY,JSON.stringify(SAVE))}catch(e){}}
 function gardenUnlocked(g){return g===0||SAVE.stars[g*10-1]>0}
 function levelUnlocked(id){return id===0||SAVE.stars[id-1]>0}
@@ -455,7 +526,7 @@ const Audio_={ctx:null,master:null,mus:null,sfx:null,bufs:{},tracks:{},cur:null,
    try{const src=this.ctx.createBufferSource();src.buffer=this.tracks[name];src.loop=true;const g=this.ctx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(1,t+.9);src.connect(g);g.connect(this.mus);src.start(t);this.curSrc=src;this.curGain=g}catch(e){}},
  play(name,vol,rate){if(!this.ctx||!this.ready||!SAVE.settings.sfx)return;const b=this.bufs[name];if(!b)return;try{const s=this.ctx.createBufferSource();s.buffer=b;if(rate)s.playbackRate.value=rate;const g=this.ctx.createGain();g.gain.value=vol==null?1:vol;s.connect(g);g.connect(this.sfx);s.start()}catch(e){}},
  suspend(){if(this.ctx&&this.ctx.state==='running'){try{this.ctx.suspend()}catch(e){}}}};
-const vibrate=ms=>{try{if(SAVE.settings.vib&&navigator.vibrate)navigator.vibrate(ms)}catch(e){}};
+const vibrate=ms=>{try{if(!SAVE.settings.vib)return;const Hp=window.MBHaptics;if(Hp&&Hp.available){Hp.play(ms>=60?'heavy':ms>=30?'medium':'light');return}if(navigator.vibrate)navigator.vibrate(ms)}catch(e){}};
 
 
 /* Mole Bonk Garden - pixel art drawn in code: garden backdrops, holes, critters, hammers, icons */
@@ -521,6 +592,7 @@ function drawTitle(){drawBg(0,G.t,offY());titleLogo(G.t);
  b('play','PLAY',()=>go('map'),{col:'green'});b('endless','MOLE MAYHEM',()=>openEndless(),{col:'orange'});
  b('daily','DAILY DIG',()=>openDaily(),{col:'blue',sub:null});b('shop','SHED SHOP',()=>go('shop'),{col:'yellow'});
  btn('how',38,y,68,22,'HOW TO',()=>{G.page=0;go('how')},{col:'purple',sc:1});btn('settings',110,y,68,22,'SETTINGS',()=>go('settings'),{col:'grey',sc:1});
+ y+=27;btn('ranks',38,y,140,22,'LEADERBOARDS',()=>openRanks('endless'),{col:'orange',sc:1});
  carrotsHud();T('MADE BY RETROGAMINGDAD',W/2,372,1,'#fff6d0','c')}
 function drawMap(){const g=G.gsel;drawBg(g,G.t,offY());dim(.35);ttl(GARDENS[g].name,10);
  for(let i=0;i<3;i++){const un=gardenUnlocked(i);btn('g'+i,8+i*68,36,64,20,un?'GARDEN '+(i+1):'LOCKED',()=>{G.gsel=i;Audio_.play('click')},{col:i===g?'green':'dark',sc:1,dis:!un})}
@@ -537,11 +609,12 @@ function drawPre(){const sp=G.spec;drawBg(sp.garden,G.t,offY());dim(.45);
  else if(sp.type==='count'||sp.type==='boss'){T('FINISH FAST FOR MORE STARS',W/2,100,1,'#ffd23c','c')}
  if(sp.mode==='endless')T('BEST '+(SAVE.endless.top[0]?SAVE.endless.top[0].s:0),W/2,100,1,'#ffd23c','c');
  if(sp.mode==='daily')T(SAVE.daily.d===todayKey()&&SAVE.daily.done?'DONE TODAY - PLAY FOR FUN':'FIRST WIN TODAY: +60 CARROTS',W/2,122,1,'#a8f5a0','c');
+ if(G.challenge&&G.challenge.mode===sp.mode)T('FRIEND SCORED '+G.challenge.score+' - BEAT IT!',W/2,132,1,'#ffcf3a','c');
  if(sp.mode==='level'&&(SAVE.fails[sp.id]||0)>0){const m=Math.min(3,SAVE.fails[sp.id]);T('KEEP AT IT! +'+m*3+' S'+(sp.type==='nomiss'?', +'+m+' ESCAPES':'')+' BONUS',W/2,122,1,'#a8f5a0','c')}
  T('BRING A BOOSTER',W/2,152,1,'#fff','c');
  ['none','slow','frenzy'].forEach((k,i)=>{const n=k==='none'?0:SAVE.boost[k];btn('b_'+k,10+i*66,164,62,30,k==='none'?'NONE':BOOSTERS[k].name,()=>{if(k!=='none'&&!n){Audio_.play('nope');toast('BUY BOOSTERS IN THE SHED SHOP');return}G.boostSel=k;Audio_.play('click')},{col:G.boostSel===k?'green':'dark',sc:1,sub:k==='none'?'':'X'+n})});
- btn('golden',22,204,172,30,G.golden?'GOLDEN HAMMER READY!':'GOLDEN HAMMER',()=>{if(G.golden)return;watchRewarded('golden_hammer',()=>{G.golden=true;Audio_.play('gold')})},{col:G.golden?'yellow':'orange',sc:1,sub:G.golden?'2X DAMAGE +50% POINTS':'AD: 2X DAMAGE +50% PTS'});
- btn('start',38,250,140,32,'START',()=>startRun(),{col:'green',sc:3});
+ if(!ITCH)btn('golden',22,204,172,30,G.golden?'GOLDEN HAMMER READY!':'GOLDEN HAMMER',()=>{if(G.golden)return;watchRewarded('golden_hammer',()=>{G.golden=true;Audio_.play('gold')})},{col:G.golden?'yellow':'orange',sc:1,sub:G.golden?'2X DAMAGE +50% POINTS':ITCH?'FREE: 2X DAMAGE +50% PTS':'AD: 2X DAMAGE +50% PTS'});
+ btn('start',38,ITCH?224:250,140,ITCH?34:32,'START',()=>startRun(),{col:'green',sc:3});
  backBtn(()=>go(sp.mode==='level'?'map':'title'))}
 function wrap(s,n){const out=[];let cur='';for(const w of s.split(' ')){if((cur+' '+w).trim().length>n){out.push(cur.trim());cur=w}else cur+=' '+w}if(cur.trim())out.push(cur.trim());return out}
 function drawResult(){const r=G.res,sp=G.spec;drawBg(sp.garden,G.t,offY());dim(.5);
@@ -553,12 +626,23 @@ function drawResult(){const r=G.res,sp=G.spec;drawBg(sp.garden,G.t,offY());dim(.
  iconCarrot(76,160,2);T('+'+r.carrots,92,155,2,'#ffd0a0');
  if(r.why==='time'&&!won&&sp.mode!=='endless')T('TIME UP! '+goalShort(sp),W/2,180,1,'#ffb0a0','c');
  if(r.why==='missed')T('TOO MANY MOLES ESCAPED',W/2,180,1,'#ffb0a0','c');
+ if(sp.mode!=='level'){let s='',c='#a8f5a0';if(G.challenge&&G.challenge.mode===sp.mode){s=r.score>G.challenge.score?'YOU BEAT YOUR FRIEND ('+G.challenge.score+')!':'FRIEND SCORED '+G.challenge.score;c=r.score>G.challenge.score?'#ffcf3a':'#ffb0a0'}
+  else if(G.lbRank&&G.lbRank.mode===sp.mode)s='WORLD RANK '+G.lbRank.rank+(sp.mode==='daily'?' TODAY':'');if(s)fitText(s,W/2,190,176,{pad:0,sc:1,col:c})}
  let y=212;
- if(r.canCont)btn('cont',22,y,172,28,'+10 SECONDS',()=>watchRewarded('continue',()=>resumeAfterContinue()),{col:'orange',sc:2,sub:'WATCH AN AD ('+(2-G.world.conts)+' LEFT)'}),y+=34;
- if(!r.doubled&&r.carrots>0)btn('double',22,y,172,26,'DOUBLE CARROTS',()=>watchRewarded('double_carrots',()=>{SAVE.carrots+=r.carrots;r.carrots*=2;r.doubled=true;writeSave();Audio_.play('coin')}),{col:'yellow',sc:1,sub:'WATCH AN AD'}),y+=32;
+ if(ITCH){/* itch.io: no ad buttons (+10 SECONDS / DOUBLE CARROTS); the remaining buttons are evenly spaced and centred in the space under the panel */
+  const L=[];if(sp.mode==='level'&&won&&sp.id<29)L.push(['next',30,'NEXT LEVEL',()=>leaveResult(()=>openLevel(sp.id+1)),'green']);
+  L.push(['retry',30,'TRY AGAIN',()=>leaveResult(()=>{sp.mode==='level'?openLevel(sp.id):sp.mode==='daily'?openDaily():openEndless()}),'blue']);
+  if(sp.mode==='level')L.push(['menu',28,'MAP',()=>leaveResult(()=>go('map')),'grey']);
+  else{L.push(['menu',28,'MENU',()=>leaveResult(()=>go('title')),'grey']);L.push(['share',28,'BEAT MY SCORE',()=>shareScore(sp.mode,r.score),'purple'])}
+  const gap=10,top=212,bot=376,tot=L.reduce((a,b)=>a+b[1],0)+gap*(L.length-1);let yy=Math.round(top+Math.max(0,(bot-top-tot)/2));
+  for(const[id,h,lab,cb,col]of L){btn(id,22,yy,172,h,lab,cb,{col,sc:2});yy+=h+gap}
+  return}
+ if(r.canCont)btn('cont',22,y,172,28,'+10 SECONDS',()=>watchRewarded('continue',()=>resumeAfterContinue()),{col:'orange',sc:2,sub:(ITCH?'FREE BONUS (':'WATCH AN AD (')+(2-G.world.conts)+' LEFT)'}),y+=34;
+ if(!r.doubled&&r.carrots>0)btn('double',22,y,172,28,'DOUBLE CARROTS',()=>watchRewarded('double_carrots',()=>{SAVE.carrots+=r.carrots;r.carrots*=2;r.doubled=true;writeSave();Audio_.play('coin')}),{col:'yellow',sc:2,sub:ITCH?'FREE BONUS':'WATCH AN AD',pad:2}),y+=34;
  if(sp.mode==='level'&&won&&sp.id<29)btn('next',38,y,140,26,'NEXT LEVEL',()=>leaveResult(()=>openLevel(sp.id+1)),{col:'green'}),y+=31;
  btn('retry',38,y,140,26,'TRY AGAIN',()=>leaveResult(()=>{sp.mode==='level'?openLevel(sp.id):sp.mode==='daily'?openDaily():openEndless()}),{col:'blue'});y+=31;
- btn('menu',38,y,140,24,sp.mode==='level'?'MAP':'MENU',()=>leaveResult(()=>go(sp.mode==='level'?'map':'title')),{col:'grey'})}
+ if(sp.mode==='level')btn('menu',38,y,140,24,'MAP',()=>leaveResult(()=>go('map')),{col:'grey'});
+ else{btn('menu',22,y,172,24,'MENU',()=>leaveResult(()=>go('title')),{col:'grey'});y+=29;btn('share',22,y,172,24,'BEAT MY SCORE',()=>shareScore(sp.mode,r.score),{col:'purple'})}}
 function goalShort(sp){return sp.type==='count'?'BONK '+goalOf(sp):sp.type==='boss'?'BONK THE KING':'NEEDED '+goalOf(sp)}
 function drawShop(){drawBg(0,G.t,offY());dim(.4);ttl('SHED SHOP',12);carrotsHud(W/2-34,334);
  ['upg','ham','boo'].forEach((k,i)=>btn('t_'+k,8+i*68,40,64,20,['UPGRADES','HAMMERS','BOOSTERS'][i],()=>{G.tab=k;Audio_.play('click')},{col:G.tab===k?'green':'dark',sc:1}));
@@ -576,8 +660,10 @@ function drawSettings(){drawBg(1,G.t,offY());dim(.45);ttl('SETTINGS',14);const s
  tg('music','MUSIC','music');tg('sfx','SOUND FX','sfx');tg('vib','VIBRATION','vib');
  btn('keys',28,y,160,26,'CONTROLS',()=>{G.kpage=0;go('keys')},{col:'blue'});y+=32;
  btn('tut',28,y,160,26,'REPLAY TUTORIAL',()=>{SAVE.tutorial=false;SAVE.seen={};writeSave();Audio_.play('click');toast('TUTORIAL ON FOR LEVEL 1')},{col:'purple'});y+=32;
+ if(window.MBNotify&&window.MBNotify.available){btn('remind',28,y,160,26,'DAILY REMINDER'+(SAVE.remind.on?' ON':' OFF'),()=>setRemind(!SAVE.remind.on),{col:SAVE.remind.on?'green':'grey',sc:1});y+=32}
+ btn('news',28,y,160,26,"WHAT'S NEW",()=>openNews(),{col:'orange'});y+=32;
  btn('erase',28,y,160,26,'ERASE SAVE',()=>{G.conf={q:'ERASE ALL PROGRESS?',yes:()=>{store.del(SAVE_KEY);SAVE=defSave();writeSave();Audio_.apply();toast('SAVE ERASED');go('title')},no:()=>go('settings')};go('confirm')},{col:'red'});y+=36;
- T('V1.0.0  MADE BY RETROGAMINGDAD',W/2,y,1,'#fff6d0','c');backBtn(()=>go(G.from==='pause'?'pause':'title'))}
+ T('V'+VERSION+'  MADE BY RETROGAMINGDAD',W/2,y,1,'#fff6d0','c');if(STORE_MODE!=='local'&&STORE_MODE!=='memory'){const off=STORE_MODE==='cloud-offline',syn=STORE_MODE==='cloud-syncing';T(off?'CLOUD OFFLINE - SAVED ON DEVICE':syn?'CLOUD SAVE: CONNECTING...':'CLOUD SAVE ON',W/2,y+11,1,off?'#ffb0a0':syn?'#ffcf3a':'#a8f5a0','c');if((off||syn)&&SYNC.err)T('CODE '+SYNC.err,W/2,y+21,1,'#cfe0ff','c')}backBtn(()=>go(G.from==='pause'?'pause':'title'))}
 function drawKeys(){drawBg(1,G.t,offY());dim(.55);ttl('CONTROLS',8);
  T('TAP AN ACTION, THEN PRESS A KEY',W/2,36,1,'#cfe0ff','c');
  KACT.forEach((a,i)=>{const x=6+(i%2)*104,y=48+Math.floor(i/2)*30;const w8=G.keyWait===a;
@@ -593,8 +679,8 @@ function drawHow(){drawBg(0,G.t,offY());dim(.5);ttl('HOW TO PLAY',10);panel(10,4
  else{drawHammer(150,300,Math.sin(G.t*5)*.6,SAVE.hammer,1.3);drawCritter({type:'mole',ph:'up',hit:0,hp:1},70,320,1,G.t,0)}
  btn('pg',140,342,64,22,G.page?'BACK':'NEXT',()=>{G.page=1-G.page;Audio_.play('click')},{col:'blue',sc:1});
  btn('back',12,342,64,22,'DONE',()=>{Audio_.play('back');go(G.from==='pause'?'pause':'title')},{col:'grey',sc:1})}
-function drawConfirm(){dim(.7);panel(18,130,180,110,'#2a3560');T(G.conf.q,W/2,150,1,'#fff','c');T('THIS CANNOT BE UNDONE',W/2,164,1,'#ffb0a0','c');
- btn('no',28,196,74,28,'NO',()=>{Audio_.play('back');G.conf.no()},{col:'grey'});btn('yes',114,196,74,28,'YES',()=>{Audio_.play('click');G.conf.yes()},{col:'red'})}
+function drawConfirm(){dim(.7);panel(18,130,180,110,'#2a3560');T(G.conf.q,W/2,150,1,'#fff','c');if(G.conf.q2)T(G.conf.q2,W/2,161,1,'#fff','c');T(G.conf.sub!=null?G.conf.sub:'THIS CANNOT BE UNDONE',W/2,G.conf.q2?176:164,1,G.conf.sub!=null?'#a8f5a0':'#ffb0a0','c');
+ btn('no',28,196,74,28,G.conf.noL||'NO',()=>{Audio_.play('back');G.conf.no()},{col:'grey'});btn('yes',114,196,74,28,G.conf.yesL||'YES',()=>{Audio_.play('click');G.conf.yes()},{col:G.conf.yesCol||'red'})}
 function drawPause(){dim(.6);ttl('PAUSED',90);let y=140;
  btn('resume',38,y,140,28,'RESUME',()=>{Audio_.play('click');G.screen='play';G.lastT=performance.now()},{col:'green'});y+=34;
  btn('phow',38,y,140,26,'HOW TO PLAY',()=>{G.page=0;G.from='pause';G.screen='how'},{col:'purple'});y+=32;
@@ -603,21 +689,82 @@ function drawPause(){dim(.6);ttl('PAUSED',90);let y=140;
 function drawAd(){dim(.85);panel(28,140,160,100,'#18204a');T('ADVERTISEMENT',W/2,152,1,'#ffcf3a','c');T('(PLACEHOLDER OUTSIDE RUN)',W/2,166,1,'#cfe0ff','c');
  const left=Math.max(0,Math.ceil(G.ad.dur-G.ad.t));T(G.ad.kind==='interstitial'?'BACK IN '+left:'REWARD IN '+left,W/2,194,2,'#fff','c');bar(48,220,120,6,G.ad.t/G.ad.dur,'#ffcf3a')}
 
+/* ---------- 1.1.0: leaderboards + what's new ---------- */
+function lbName(s){return String(s||'PLAYER').toUpperCase().replace(/[^A-Z0-9 !'().,\-?]/g,'').trim().slice(0,15)||'PLAYER'}
+function drawRanks(){const m=G.lbMode;drawBg(m==='daily'?1:0,G.t,offY());dim(.5);ttl('LEADERBOARDS',8);
+ btn('rk_endless',10,38,96,22,'MOLE MAYHEM',()=>openRanks('endless'),{col:m==='endless'?'green':'dark',sc:1});
+ btn('rk_daily',110,38,96,22,'DAILY DIG',()=>openRanks('daily'),{col:m==='daily'?'green':'dark',sc:1});
+ panel(10,66,196,236,'#2a3560');const st=G.lbData[m]||{st:'loading'};
+ T(m==='daily'?'TODAY (UTC) - BEST SCORES':'ALL TIME - BEST SCORES',W/2,72,1,'#cfe0ff','c');
+ if(st.st==='loading')T('LOADING...',W/2,150,1,'#fff','c');
+ else if(st.st==='ok'){const d=st.data;if(!d.top.length)T('NO SCORES YET - BE THE FIRST!',W/2,150,1,'#fff','c');
+  d.top.forEach((e,i)=>{const y=88+i*17,c=e.me?'#ffcf3a':'#fff';T(String(e.rank||i+1)+'.',30,y,1,c,'r');T(lbName(e.name),36,y,1,c);T(String(e.score),198,y,1,c,'r')});
+  T(d.me&&d.me.rank?'YOU: '+d.me.rank+'. OF '+d.total+'  ('+d.me.score+')':'PLAY TO GET ON THE BOARD!',W/2,262,1,'#a8f5a0','c')}
+ else{T('YOUR BEST ON THIS DEVICE',W/2,88,1,'#ffcf3a','c');
+  if(m==='endless'){const top=SAVE.endless.top;if(!top.length)T('NO MOLE MAYHEM RUNS YET',W/2,120,1,'#fff','c');top.forEach((e,i)=>{T((i+1)+'.',40,104+i*16,1,'#fff','r');T(String(e.s),120,104+i*16,1,'#fff','r');T(e.d||'',134,104+i*16,1,'#cfe0ff')})}
+  else T(SAVE.lb.daily.d===todayKey()?'TODAY: '+SAVE.lb.daily.best:'NO DAILY DIG TODAY YET',W/2,120,1,'#fff','c');
+  T(st.st==='off'?(ITCH?'SCORES ARE SAVED IN THIS BROWSER':'WORLD RANKS ARE ON RUN.WORLD'):'COULD NOT LOAD RANKS',W/2,250,1,'#a8f5a0','c');if(st.st==='fail')T('TAP THE TAB TO TRY AGAIN',W/2,262,1,'#cfe0ff','c')}
+ const best=m==='daily'?(SAVE.lb.daily.d===todayKey()?SAVE.lb.daily.best:0):SAVE.lb.endless.best;
+ if(best>0)btn('lshare',22,312,172,26,'BEAT MY SCORE',()=>shareScore(m,best),{col:'purple',sc:2});
+ backBtn(()=>go('title'))}
+const NEWS=ITCH?[["WHAT'S NEW IN "+VERSION,'#ffcf3a'],['',''],['LEADERBOARDS SCREEN WITH YOUR','#a8f5a0'],['BEST SCORES ON THIS DEVICE.','#fff'],['',''],['SHARE YOUR SCORE WITH THE','#a8f5a0'],['SHARE BUTTON (COPIES TEXT).','#fff'],['',''],['THE DAILY DIG NOW CHANGES','#cfe0ff'],['AT MIDNIGHT UTC FOR EVERYONE.','#cfe0ff']]:[["WHAT'S NEW IN "+VERSION,'#ffcf3a'],['',''],['CLOUD SAVE ON RUN.WORLD:','#a8f5a0'],['YOUR GARDEN FOLLOWS YOU.','#fff'],['',''],['LEADERBOARDS FOR MOLE','#a8f5a0'],['MAYHEM AND THE DAILY DIG.','#fff'],['',''],['SHARE A BEAT MY SCORE LINK','#a8f5a0'],['WITH FRIENDS.','#fff'],['',''],['DAILY REMINDER WHEN A NEW','#a8f5a0'],['DAILY DIG IS READY (OPT-IN).','#fff'],['',''],['THE DAILY DIG NOW CHANGES','#cfe0ff'],['AT MIDNIGHT UTC FOR EVERYONE.','#cfe0ff']];
+function drawNews(){drawBg(2,G.t,offY());dim(.55);ttl("WHAT'S NEW",10);panel(10,40,196,296,'#2a3560');
+ NEWS.forEach((l,i)=>T(l[0],W/2,52+i*16,1,l[1]||'#fff','c'));backBtn(()=>go(G.newsFrom||'settings'),'OK')}
+
 /* Mole Bonk Garden - game state, rounds, ads, input (touch / mouse / keyboard / gamepad), loop */
 const G={screen:'title',t:0,world:null,spec:null,res:null,ad:null,cursor:4,focus:null,nav:false,swing:[],banner:null,toastT:0,toastS:'',keyWait:null,conf:null,page:0,tab:'upg',gsel:0,lastAd:-1e9,boostSel:'none',golden:false,from:null,count:0,tipQ:[],hurry:false};
-function go(s){G.screen=s;G.from=null;G.focus=null;if(s!=='play')Audio_.music(s==='map'?GARDENS[G.gsel].music:'garden')}
-function toast(s){G.toastS=s;G.toastT=1.8}
+function go(s){G.from=G.from==='pause'&&['settings','keys','news','how'].includes(s)?'pause':null;G.screen=s;G.focus=null;if(s!=='play')Audio_.music(s==='map'?GARDENS[G.gsel].music:'garden')}
+function toast(s,d){G.toastS=s;G.toastT=d||1.8}
 /* ---------- ads (RUN.world via MBAds bridge; placeholder elsewhere) ---------- */
 const ADS=()=>window.MBAds||{isRunHost(){return false}};
 function track(n,p){try{window.MBAnalytics&&window.MBAnalytics.recordCustomEvent(n,p||{})}catch(e){}}
-async function watchRewarded(kind,cb){track('rewarded_request',{kind});const A=ADS();
+async function watchRewarded(kind,cb){track('rewarded_request',{kind});if(ITCH)return;/* itch.io: no ad buttons, no free bonuses */const A=ADS();
  if(A.isRunHost&&A.isRunHost()){Audio_.suspend();let ok=false;try{ok=!!(await A.showRewarded({adDisplayId:kind,adDisplayName:{continue:'Plus 10 Seconds',double_carrots:'Double Carrots',golden_hammer:'Golden Hammer'}[kind]||'Reward'}))}catch(e){ok=false}Audio_.resume();G.lastAd=G.t;SAVE.runsSinceAd=0;
   if(ok){cb();track('rewarded_done',{kind})}else toast('AD NOT AVAILABLE RIGHT NOW');return}
  G.ad={kind,t:0,dur:2,cb}}
-function maybeInterstitial(next){if(SAVE.runsSinceAd>=3&&G.t-G.lastAd>=75){SAVE.runsSinceAd=0;G.lastAd=G.t;writeSave();track('interstitial',{at:'between_levels'});const A=ADS();
+function maybeInterstitial(next){if(ITCH){next();return}if(SAVE.runsSinceAd>=3&&G.t-G.lastAd>=75){SAVE.runsSinceAd=0;G.lastAd=G.t;writeSave();track('interstitial',{at:'between_levels'});const A=ADS();
   if(A.isRunHost&&A.isRunHost()){Audio_.suspend();Promise.resolve(A.showInterstitial({adDisplayId:'between_levels',adDisplayName:'Between Levels'})).catch(()=>{}).then(()=>{Audio_.resume();next()});return}
   G.ad={kind:'interstitial',t:0,dur:1.5,cb:next};return}next()}
-function leaveResult(next){maybeInterstitial(next)}
+function leaveResult(next){const sp=G.spec;
+ /* 1.1.0: after a Daily Dig, offer the come-back reminder once (RUN only; player tap = permission prompt allowed) */
+ if(sp&&sp.mode==='daily'&&!SAVE.remind.asked&&!SAVE.remind.on&&window.MBNotify&&window.MBNotify.available){SAVE.remind.asked=true;writeSave();
+  G.conf={q:'REMIND YOU WHEN',q2:"TOMORROW'S DAILY DIG IS READY?",sub:'YOU CAN CHANGE THIS IN SETTINGS',yesL:'YES',noL:'NO',yesCol:'green',yes:()=>{setRemind(true);maybeInterstitial(next)},no:()=>maybeInterstitial(next)};go('confirm');return}
+ maybeInterstitial(next)}
+/* ---------- 1.1.0: RUN leaderboards, sharing, reminders, what's new ---------- */
+let lbLast=-1e9,lbBusy=false;
+function lbQueue(){const L=window.MBLeaderboard;if(!L||!L.available||lbBusy||performance.now()-lbLast<16000)return;
+ const e=SAVE.lb.endless,d=SAVE.lb.daily;let job=null;
+ if(e.best>e.sent)job={mode:'endless',score:e.best,dur:e.dur||60,ref:e};else if(d.d===todayKey()&&d.best>d.sent)job={mode:'daily',score:d.best,dur:40,ref:d};
+ if(!job)return;lbBusy=true;lbLast=performance.now();
+ L.submit(job.mode,job.score,job.dur,{v:VERSION}).then(r=>{lbBusy=false;if(!r||r.reason==='error'||r.reason==='offline')return;
+  job.ref.sent=Math.max(job.ref.sent,job.score);writeSave();if(r.accepted&&r.rank){G.lbRank={mode:job.mode,rank:r.rank}}if(G.lbData)delete G.lbData[job.mode]},()=>{lbBusy=false})}
+function lbRecord(sp,w){if(sp.mode==='endless'){const e=SAVE.lb.endless;if(w.score>e.best){e.best=w.score;e.dur=Math.max(1,Math.round(w.t||60))}}
+ if(sp.mode==='daily'){const k=sp.daily||todayKey();if(k!==todayKey())return;const d=SAVE.lb.daily;if(d.d!==k){d.d=k;d.best=0;d.sent=0}if(w.score>d.best)d.best=w.score}
+ G.lbRank=null;lbLast=Math.min(lbLast,performance.now()-16000);lbQueue()}
+function openRanks(m){G.lbMode=m;G.lbData=G.lbData||{};go('ranks');const L=window.MBLeaderboard;
+ if(!L||!L.available){G.lbData[m]={st:'off'};return}
+ const cur=G.lbData[m];if(cur&&(cur.st==='loading'||(cur.st==='ok'&&performance.now()-cur.at<30000)))return;
+ G.lbData[m]={st:'loading'};L.board(m,m==='daily'?'daily':'alltime').then(d=>{G.lbData[m]=d?{st:'ok',data:d,at:performance.now()}:{st:'fail'}},()=>{G.lbData[m]={st:'fail'}})}
+async function shareScore(mode,score){track('share_score',{mode,score});const S=window.MBSocial;
+ if(S&&S.available){toast('MAKING YOUR LINK...');const r=await S.shareScore(mode,score,todayKey());toast(r&&r.ok?'LINK READY - SEND TO A FRIEND':'SHARE FAILED - TRY AGAIN');return}
+ const txt='I scored '+score+' in Mole Bonk Garden ('+(mode==='daily'?'Daily Dig '+todayKey():'Mole Mayhem')+')! Can you beat it?';
+ try{if(navigator.clipboard&&navigator.clipboard.writeText){await navigator.clipboard.writeText(txt);toast('SCORE COPIED TO CLIPBOARD');return}}catch(e){}
+ toast(ITCH?'COULD NOT COPY - SCREENSHOT IT!':'SHARE LINKS WORK ON RUN.WORLD')}
+function nextDailyDelay(){const now=new Date();const t=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate()+1,0,5));
+ const h=t.getHours();if(h<9)t.setHours(9,0,0,0);else if(h>=21){t.setDate(t.getDate()+1);t.setHours(9,0,0,0)}return(t-now)/1000}
+function scheduleRemind(){const N=window.MBNotify;if(!N||!N.available||!SAVE.remind.on)return;Promise.resolve(N.scheduleDaily(nextDailyDelay())).catch(()=>{})}
+async function setRemind(on){const N=window.MBNotify;if(!N||!N.available)return;SAVE.remind.asked=true;
+ if(on){let ok=false;try{ok=await N.askPermission()}catch(e){}SAVE.remind.on=!!ok;writeSave();if(ok){scheduleRemind();toast('DAILY REMINDER ON')}else toast('NOTIFICATIONS ARE OFF FOR RUN');track('reminder',{on:!!ok});return}
+ SAVE.remind.on=false;writeSave();Promise.resolve(N.cancel()).catch(()=>{});toast('DAILY REMINDER OFF');track('reminder',{on:false})}
+function openNews(from){const N=window.MBNews;G.newsFrom=from||(G.screen==='title'?'title':'settings');track('whats_new',{});
+ if(N&&N.available){Promise.resolve(N.open()).then(ok=>{if(!ok)go('news')},()=>go('news'));return}
+ go('news')}
+function handleLaunch(p){if(!p)return false;const ct=p.challengeType;
+ if((ct==='endless'||ct==='daily')&&p.scoreToBeat){const sc=parseInt(p.scoreToBeat,10);if(sc>0){G.challenge={mode:ct,score:sc};track('challenge_open',{mode:ct,score:sc});ct==='daily'?openDaily():openEndless();return true}}
+ if(p.mbg_open==='daily'){track('reminder_open',{});openDaily();return true}return false}
+window.MBLifecycle={pause(){if(G.screen==='play'&&G.world&&!G.world.over)G.screen='pause';try{Audio_.suspend()}catch(e){}},
+ back(){if(G.screen==='title')return false;if(G.screen==='play'){if(G.world&&!G.world.over){G.screen='pause';Audio_.play('pause')}return true}if(G.ad)return true;menuKey('back');return true},
+ notify(params){if(G.screen==='play'||G.ad)return;handleLaunch(params||{})}};
 /* ---------- rounds ---------- */
 function openLevel(id){G.spec=levelSpec(id);G.gsel=G.spec.garden;G.golden=false;G.boostSel='none';go('pre')}
 function openEndless(){G.spec=endlessSpec();G.golden=false;G.boostSel='none';go('pre')}
@@ -658,6 +805,7 @@ function finishRun(){const w=G.world,sp=w.sp;const stars=starsFor(w);let carrots
   if(w.won){SAVE.fails[sp.id]=0;if(sp.id===0)SAVE.tutorial=true}else SAVE.fails[sp.id]=(SAVE.fails[sp.id]||0)+1}
  if(sp.mode==='endless'){const top=SAVE.endless.top;rec=!top.length||w.score>top[0].s;top.push({s:w.score,d:todayKey().slice(5)});top.sort((a,b)=>b.s-a.s);top.length=Math.min(5,top.length)}
  if(sp.mode==='daily'&&w.won){const k=todayKey();if(!(SAVE.daily.d===k&&SAVE.daily.done)){carrots+=60;SAVE.daily={d:k,done:true,stars}}else SAVE.daily.stars=Math.max(SAVE.daily.stars,stars)}
+ if(sp.mode==='endless'||sp.mode==='daily')lbRecord(sp,w);if(sp.mode==='daily')scheduleRemind();
  SAVE.carrots+=carrots;SAVE.total+=carrots;SAVE.bonks+=w.hits;SAVE.runsSinceAd++;writeSave();
  const canCont=!w.won&&w.conts<2&&sp.mode!=='endless'||sp.mode==='endless'&&w.conts<1;
  G.res={won:w.won,why:w.why,score:w.score,stars,carrots,hits:w.hits,miss:w.miss,combo:w.bestCombo,rec,canCont,doubled:false,t0:G.t};
@@ -706,7 +854,7 @@ function drawPlay(){const w=G.world,sp=w.sp;const g=sp.mode==='endless'?Math.flo
 /* ---------- input ---------- */
 function toLogical(e){const r=cv.getBoundingClientRect();return[(e.clientX-r.left)/CSS,(e.clientY-r.top)/CSS-offY()]}
 function holeAt(x,y){let best=-1,bd=1e9;for(let i=0;i<9;i++){const h=HOLES[i];const dx=x-h.x,dy=y-(h.y-14);const d=dx*dx+dy*dy*.8;if(d<bd){bd=d;best=i}}return bd<34*34?best:-1}
-function pdown(e){e.preventDefault();Audio_.init();Audio_.resume();G.nav=false;const[x,y]=toLogical(e);
+function pdown(e){e.preventDefault();try{window.focus();cv.focus({preventScroll:true})}catch(_){}/* preventDefault stops the browser focusing the page, so keys would not work inside an itch.io iframe until focused here */Audio_.init();Audio_.resume();G.nav=false;const[x,y]=toLogical(e);
  if(G.ad)return;
  if(G.screen==='play'&&G.world&&!G.world.over){const hb=hitAt(x,y);if(hb&&(hb.id==='pause'||hb.id==='boost')){UI.press={id:hb.id,in:true,h:hb};return}const h=holeAt(x,y);if(h>=0){doBonk(h);return}return}
  const hb=hitAt(x,y);if(hb)UI.press={id:hb.id,in:true,h:hb}}
@@ -737,7 +885,7 @@ function menuKey(k){if(!k)return;const hs=UI.hits.filter(h=>h.cb||h.dis);if(!hs.
 addEventListener('keydown',e=>{if(e.repeat&&G.screen==='play')return;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Tab'].includes(e.code)||G.keyWait)e.preventDefault();onKey(e.code)});
 /* gamepad: A bonk/ok, B back, X boost, Start pause, d-pad / left stick move */
 const PADPREV={};let padRep=0;
-function pollPad(dt){let pads=[];try{pads=navigator.getGamepads?navigator.getGamepads():[]}catch(e){}const p=pads&&Array.from(pads).find(x=>x&&x.connected);if(!p)return;
+function pollPad(dt){let p=null;try{p=window.MBPad&&window.MBPad.get()}catch(e){}if(!p){let pads=[];try{pads=navigator.getGamepads?navigator.getGamepads():[]}catch(e){}p=pads&&Array.from(pads).find(x=>x&&x.connected)}if(!p)return;
  const b=i=>!!(p.buttons[i]&&p.buttons[i].pressed);const ax=p.axes||[];
  const st={a:b(0),b:b(1),x:b(2),start:b(9),up:b(12)||ax[1]<-.55,down:b(13)||ax[1]>.55,left:b(14)||ax[0]<-.55,right:b(15)||ax[0]>.55};
  const edge=k=>st[k]&&!PADPREV[k];const any=Object.values(st).some(Boolean);if(any){G.nav=true;Audio_.init();Audio_.resume()}
@@ -750,19 +898,38 @@ function pollPad(dt){let pads=[];try{pads=navigator.getGamepads?navigator.getGam
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(G.screen==='play'&&G.world&&!G.world.over)G.screen='pause';Audio_.suspend()}else Audio_.resume()});
 /* ---------- loop ---------- */
 function update(dt){G.t+=dt;stepParticles(dt);pollPad(dt);if(G.toastT>0)G.toastT-=dt;
+ if(SYNC.warnPending&&G.screen!=='play'&&!G.ad){SYNC.warnPending=false;toast('CLOUD SAVE OFFLINE - RETRYING',4)}
  if(G.ad){G.ad.t+=dt;if(G.ad.t>=G.ad.dur){const a=G.ad;G.ad=null;G.lastAd=G.t;SAVE.runsSinceAd=0;writeSave();a.cb&&a.cb()}return}
- if(G.screen==='play')playUpdate(dt)}
+ if(G.screen==='play')playUpdate(dt);else if(Math.floor(G.t)!==Math.floor(G.t-dt)&&Math.floor(G.t)%20===0)lbQueue()}
+/* Toast: one thin strip at the very top (in the free margin above the layout on tall phones, otherwise the top 13 px),
+   so it never covers a button. */
+function drawToast(oy){if(G.toastT<=0)return;const t=String(G.toastS).toUpperCase(),w=Math.min(W-4,tw(t,1)+14),x=Math.round((W-w)/2),y=oy>=16?3-oy:2;
+ cx.globalAlpha=Math.min(1,G.toastT*4);R(x-1,y-1,w+2,13,OUT);R(x,y,w,11,'#18204a');R(x,y,w,1,'#3a4a8a');T(t,W/2,y+2,1,'#fff','c');cx.globalAlpha=1}
+/* Small cloud icon (top left) while the cloud save is not confirmed: amber = connecting, red = offline (progress is kept on this device). */
+function drawCloudIcon(oy){if(G.screen==='play'||G.screen==='pause'||G.ad)return;const m=STORE_MODE;if(m!=='cloud-offline'&&!(m==='cloud-syncing'&&G.t>4))return;
+ const c=m==='cloud-offline'?'#ee5a4a':'#ffcf3a',x=4,y=oy>=16?4-oy:4;
+ const sh=(dx,dy,col)=>{R(x+dx+3,y+dy+3,10,5,col);R(x+dx+1,y+dy+4,14,3,col);R(x+dx+4,y+dy+1,4,3,col);R(x+dx+7,y+dy,4,4,col);R(x+dx+10,y+dy+2,3,2,col)};
+ for(const[dx,dy]of[[-1,0],[1,0],[0,-1],[0,1]])sh(dx,dy,OUT);sh(0,0,c);R(x+4,y+4,3,1,'#fff7');if(m==='cloud-offline'){for(let i=0;i<7;i++){R(x+4+i,y+7-i,1,1,'#fff');R(x+5+i,y+7-i,1,1,'#fff')}}}
 function draw(){if(G.screen==='art')return;const oy=offY();cx.setTransform(1,0,0,1,0,0);R(0,0,W,H,'#2b1b2f');cx.setTransform(1,0,0,1,0,oy);UI.hits=[];UI.off=oy;
  switch(G.screen){case'title':drawTitle();break;case'map':drawMap();break;case'pre':drawPre();break;case'play':drawPlay();break;case'result':drawResult();break;case'shop':drawShop();break;
-  case'settings':drawSettings();break;case'keys':drawKeys();break;case'how':drawHow();break;case'confirm':drawConfirm();break;case'pause':drawPlay();UI.hits=[];drawPause();break}
+  case'settings':drawSettings();break;case'keys':drawKeys();break;case'how':drawHow();break;case'confirm':drawConfirm();break;case'pause':drawPlay();UI.hits=[];drawPause();break;case'ranks':drawRanks();break;case'news':drawNews();break}
  if(G.screen!=='play'&&G.screen!=='title')drawParticles(0);
  if(G.nav&&G.focus){const f=UI.hits.find(h=>h.id===G.focus);if(f){const a=Math.floor(G.t*4)%2?'#ffffff':'#ffcf3a';R(f.x-3,f.y-3,f.w+6,2,a);R(f.x-3,f.y+f.h+1,f.w+6,2,a);R(f.x-3,f.y-3,2,f.h+6,a);R(f.x+f.w+1,f.y-3,2,f.h+6,a)}else G.focus=null}
- if(G.toastT>0){panel(20,300,176,20,'#18204a');T(G.toastS,W/2,306,1,'#fff','c')}
+ drawToast(oy);drawCloudIcon(oy);
  if(flash>0){cx.globalAlpha=flash*.4;R(0,-oy,W,H,flashCol);cx.globalAlpha=1}
  if(G.ad){UI.hits=[];drawAd()}}
 let last=performance.now();
 function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;try{update(dt);draw()}catch(e){console.error(e)}requestAnimationFrame(frame)}
-function boot(){loadSave();resize();addEventListener('resize',resize);Audio_.music('garden');requestAnimationFrame(frame)}
+function drawBoot(){try{resize();cx.setTransform(1,0,0,1,0,0);R(0,0,W,H,'#2b1b2f');T('MOLE BONK GARDEN',W/2,H/2-14,1,'#ffcf3a','c');T('LOADING YOUR GARDEN...',W/2,H/2,1,'#fff','c');T('MADE BY RETROGAMINGDAD',W/2,H-16,1,'#fff6d0','c')}catch(e){}}
+async function boot(){drawBoot();addEventListener('resize',resize);
+ try{await Promise.race([window.MBReady||Promise.resolve(),new Promise(r=>setTimeout(r,8000))])}catch(e){}
+ try{await initStore()}catch(e){STORE_MODE=LOCAL?'local':'memory'}
+ loadSave();resize();Audio_.music('garden');last=performance.now();requestAnimationFrame(frame);
+ if(STORE_MODE==='cloud-migrated'){writeSave();toast('SAVE MOVED TO RUN CLOUD')}
+ const fresh=!SAVE.total&&!SAVE.bonks;const showNews=!fresh&&SAVE.seenVer!==VERSION;if(SAVE.seenVer!==VERSION){SAVE.seenVer=VERSION;writeSave()}
+ track('session_start',{v:VERSION,store:STORE_MODE});scheduleRemind();lbQueue();
+ let launched=false;try{const S=window.MBSocial;const it=S?await S.launchIntent():null;if(it&&(it.kind==='share'||it.kind==='notification'||it.kind==='deeplink'))launched=handleLaunch(it.params)}catch(e){}
+ if(!launched&&showNews&&G.screen==='title')openNews('title')}
 boot();
 
 })();

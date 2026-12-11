@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#2e5234">
+<meta name="description" content="Spot the Squatch - a hidden-object search game: find Bigfoot and the lost items hiding in big, busy painted scenes. By Retro Gaming Dad.">
+<title>Spot the Squatch</title>
+<link rel="icon" href="icons/icon-32.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><link rel="manifest" href="manifest.json">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#1d3a24;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+#c{position:fixed;left:0;top:0;display:block;touch-action:none;outline:none}
+</style></head><body>
+<canvas id="c" tabindex="0" aria-label="Spot the Squatch game"></canvas>
+<script>
+/* RUN.world bridge defaults (no-op until the RUN SDK bundle loads inside the RUN host). Made by Retrogamingdad. */
+window.BBAds = window.BBAds || {available:false,isRunHost(){return false},async isRewardedReady(){return false},async showRewarded(){return false},async showInterstitial(){return false}};
+window.BBAnalytics = window.BBAnalytics || {available:false,recordCustomEvent(){},trackFunnelStep(){}};
+window.BBReady = new Promise(function (r) { window.__bbReady = r; });
+</script>
+<script>window.BBTARGET='itch';window.__bbReady&&window.__bbReady();</script>
+<script src="game.js"></script>
+</body></html>

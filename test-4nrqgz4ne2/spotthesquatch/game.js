@@ -1,4 +1,4 @@
-/* Spot the Squatch v0.1.0 - Made by Retrogamingdad (Arthur McConnell). */
+/* Spot the Squatch v0.1.1 - Made by Retrogamingdad (Arthur McConnell). */
 (() => {
   // src/scenes.js
   var ITEMS = {
@@ -25,7 +25,6 @@
     bucket: "Red bucket",
     sunglasses: "Sunglasses",
     strawhat: "Straw hat",
-    icecream: "Ice cream",
     rangerhat: "Ranger hat",
     camera: "Camera",
     walkie: "Walkie-talkie",
@@ -37,7 +36,46 @@
     guitar: "Guitar",
     mushroom: "Mushroom"
   };
-  var ITEM_SIZE = { rod: 1.9, paddle: 1.6, net: 1.3, hatchet: 1.3, marshmallow: 1.6, flashlight: 1.1, harmonica: 0.95, sunglasses: 0.95, frisbee: 0.95, kite: 1.25, guitar: 1.2, lifering: 1.1, basket: 1.1, birdhouse: 1.05 };
+  var ITEM_SIZE = { rod: 2.3, paddle: 1.8, net: 1.35, hatchet: 1.3, marshmallow: 2, flashlight: 1.1, harmonica: 0.95, sunglasses: 0.95, frisbee: 0.95, kite: 1.35, guitar: 1.3, lifering: 1.1, basket: 1.1, birdhouse: 1.05, mushroom: 1.15, canteen: 1.1, sock: 1.1 };
+  var ITEM_SURF = {
+    mug: ["table", "deck", "log", "stump", "rock", "blanket", "post"],
+    smore: ["table", "log", "stump", "rock", "deck", "blanket"],
+    sock: ["ground", "line", "log", "bush", "rock"],
+    marshmallow: ["ground", "log", "rock", "blanket"],
+    flashlight: ["table", "log", "stump", "rock", "ground", "deck"],
+    hatchet: ["stump", "log"],
+    canteen: ["table", "log", "stump", "rock", "ground", "deck", "hang", "post"],
+    duck: ["rock", "ground", "deck", "blanket", "table", "log"],
+    guitar: ["ground", "log", "blanket", "deck"],
+    map: ["table", "blanket", "deck", "log", "ground", "stump"],
+    binoculars: ["table", "deck", "log", "stump", "rock", "hang", "ground", "post"],
+    compass: ["table", "deck", "log", "stump", "rock", "blanket", "ground", "post"],
+    boot: ["ground", "log", "deck", "rock", "blanket"],
+    basket: ["ground", "blanket", "table", "deck", "log"],
+    watermelon: ["ground", "blanket", "table", "deck"],
+    frisbee: ["ground", "blanket", "deck"],
+    sandwich: ["table", "blanket", "deck", "log", "stump", "rock"],
+    bobber: ["deck", "rock", "ground", "table", "log", "post"],
+    lifering: ["hang", "deck", "ground"],
+    paddle: ["ground", "deck", "log"],
+    rod: ["ground", "deck", "log", "blanket"],
+    bucket: ["ground", "deck", "rock"],
+    sunglasses: ["table", "blanket", "deck", "log", "rock", "stump", "post"],
+    strawhat: ["ground", "blanket", "deck", "table", "stump", "log", "hang", "rock", "post"],
+    rangerhat: ["table", "stump", "deck", "hang", "log", "ground", "rock", "post"],
+    camera: ["table", "deck", "log", "stump", "rock", "hang", "blanket", "post"],
+    walkie: ["table", "deck", "log", "stump", "rock", "hang", "ground", "post"],
+    birdhouse: ["table", "deck", "stump", "hang", "log", "post"],
+    net: ["ground", "log", "deck"],
+    harmonica: ["table", "deck", "log", "stump", "rock", "blanket", "post"],
+    kite: ["hang", "bush", "ground"],
+    firstaid: ["ground", "table", "deck", "log", "stump", "rock", "blanket"],
+    mushroom: ["ground", "bush", "stump"],
+    teddy: ["ground", "blanket", "table", "deck", "log", "stump", "bush"],
+    goldcone: ["ground", "log", "stump", "rock", "bush", "deck"]
+  };
+  var ITEM_REST = { rod: 0.4, paddle: 0.5, net: -0.45, marshmallow: 0.4, guitar: 0.7, hatchet: 0.5, flashlight: 0.1, kite: 0.35, lifering: 0, bobber: 0.2, binoculars: 0.06, boot: 0.1, sock: 0.12, map: 0.05 };
+  var SURF_SHADOW = { ground: 1, rock: 0.8, log: 0.75, stump: 0.75, table: 0.7, blanket: 0.6, deck: 0.85, post: 0.7, bush: 0.35, hang: 0, line: 0 };
   var POSES = { shush: 1, ranger: 1, map: 1, binoculars: 1, sneak: 0.82, mug: 0.8, fishing: 0.86, lounge: 0.6 };
   var PROPS = ["bush", "fern", "boulder", "grass", "stump", "log", "rocks", "shrub"];
   var TRIP1 = { name: "Out in the Woods", scenes: [
@@ -60,34 +98,45 @@
         [598, 152, ["map", "binoculars", "mug"], "shrub"],
         [858, 694, ["binoculars", "sneak", "shush"], "bush"]
       ],
-      spots: [
-        [300, 343],
-        [372, 349],
-        [712, 409],
-        [815, 413],
-        [130, 386],
-        [468, 300],
-        [560, 386],
-        [700, 240],
-        [880, 206],
-        [770, 138],
-        [735, 195],
-        [225, 180],
-        [150, 262],
-        [92, 426],
-        [190, 482],
-        [105, 508],
-        [330, 470],
-        [430, 530],
-        [880, 500, "rocks"],
-        [1010, 456],
-        [600, 560],
-        [400, 246],
-        [232, 346],
-        [520, 668, "grass"],
-        [1080, 622, "fern"],
-        [655, 302],
-        [1100, 232]
+      anchors: [
+        [300, 345, "ground", "grass"],
+        [545, 250, "ground"],
+        [800, 166, "ground"],
+        [870, 178, "ground"],
+        [930, 262, "ground", "grass"],
+        [1e3, 300, "ground", "grass"],
+        [430, 522, "ground"],
+        [650, 562, "ground"],
+        [894, 591, "ground", "grass"],
+        [480, 640, "ground", "grass"],
+        [560, 668, "ground"],
+        [1090, 278, "ground"],
+        [715, 185, "rock"],
+        [262, 534, "rock"],
+        [345, 522, "rock"],
+        [450, 665, "rock"],
+        [1090, 600, "rock"],
+        [1160, 400, "rock"],
+        [932, 405, "rock"],
+        [150, 540, "log"],
+        [185, 538, "log"],
+        [120, 545, "log"],
+        [400, 450, "table"],
+        [450, 447, "table"],
+        [140, 648, "table"],
+        [230, 610, "table"],
+        [1005, 515, "table"],
+        [965, 505, "table"],
+        [1010, 243, "deck"],
+        [1060, 245, "deck"],
+        [820, 312, "deck"],
+        [870, 306, "deck"],
+        [230, 280, "line"],
+        [130, 262, "line"],
+        [300, 262, "line"],
+        [1190, 640, "bush", "bush"],
+        [1110, 690, "bush", "fern"],
+        [60, 640, "bush", "fern"]
       ]
     },
     {
@@ -98,7 +147,7 @@
       par: 150,
       tint: ["#ffe2a0", 0.08],
       horizon: 120,
-      pool: ["basket", "watermelon", "sandwich", "frisbee", "rod", "bobber", "icecream", "strawhat", "duck", "sunglasses"],
+      pool: ["basket", "watermelon", "sandwich", "frisbee", "rod", "bobber", "mug", "strawhat", "duck", "sunglasses"],
       decoys: ["teddy"],
       bf: [
         [640, 182, ["shush", "map", "binoculars"], "bush"],
@@ -109,29 +158,42 @@
         [1086, 704, ["sneak", "binoculars"], "shrub"],
         [420, 172, ["fishing"], "rocks"]
       ],
-      spots: [
-        [150, 342],
-        [255, 456],
-        [300, 432],
-        [70, 502],
-        [250, 622, "grass"],
-        [470, 622, "rocks"],
-        [560, 470],
-        [700, 522],
-        [520, 252],
-        [600, 322],
-        [760, 302],
-        [880, 282],
-        [1e3, 216],
-        [1040, 378],
-        [1150, 382],
-        [1222, 452],
-        [990, 522],
-        [1170, 562],
-        [870, 612],
-        [400, 332],
-        [160, 252],
-        [1240, 252]
+      anchors: [
+        [92, 528, "blanket"],
+        [170, 540, "blanket"],
+        [250, 527, "blanket"],
+        [340, 505, "blanket"],
+        [415, 532, "ground", "grass"],
+        [230, 570, "ground", "grass"],
+        [420, 590, "ground", "fern"],
+        [1110, 493, "ground", "grass"],
+        [1180, 478, "ground"],
+        [975, 540, "ground", "grass"],
+        [610, 238, "ground"],
+        [600, 215, "ground"],
+        [560, 185, "ground"],
+        [880, 322, "ground"],
+        [905, 300, "ground"],
+        [1180, 262, "ground"],
+        [310, 598, "log"],
+        [370, 566, "log"],
+        [538, 556, "rock"],
+        [575, 606, "rock"],
+        [246, 270, "rock"],
+        [305, 275, "rock"],
+        [420, 248, "rock"],
+        [894, 432, "rock"],
+        [852, 405, "rock"],
+        [940, 466, "rock"],
+        [978, 278, "rock"],
+        [800, 256, "rock"],
+        [840, 634, "table"],
+        [910, 227, "deck"],
+        [1e3, 231, "deck"],
+        [1075, 229, "deck"],
+        [470, 120, "hang"],
+        [750, 330, "bush", "bush"],
+        [100, 640, "bush", "fern"]
       ]
     },
     {
@@ -154,30 +216,38 @@
         [1082, 694, ["sneak", "binoculars"], "fern"],
         [170, 642, ["fishing"], "rocks"]
       ],
-      spots: [
-        [70, 346],
-        [215, 312],
-        [340, 332],
-        [420, 302],
-        [600, 332],
-        [560, 422],
-        [470, 472],
-        [560, 502],
-        [680, 562],
-        [810, 442],
-        [880, 402],
-        [930, 372],
-        [1e3, 302],
-        [1222, 422, "fern"],
-        [790, 186],
-        [600, 232],
-        [300, 252],
-        [430, 252],
-        [330, 612],
-        [850, 642, "grass"],
-        [970, 542],
-        [240, 482],
-        [1180, 602, "fern"]
+      anchors: [
+        [350, 305, "deck"],
+        [590, 272, "deck"],
+        [620, 268, "deck"],
+        [130, 285, "log"],
+        [154, 286, "log"],
+        [185, 268, "ground"],
+        [225, 335, "ground"],
+        [300, 414, "ground", "grass"],
+        [523, 475, "ground"],
+        [725, 215, "ground"],
+        [895, 258, "ground"],
+        [690, 520, "ground"],
+        [870, 520, "ground"],
+        [894, 606, "ground"],
+        [110, 452, "rock"],
+        [1245, 335, "rock"],
+        [270, 608, "rock"],
+        [203, 567, "rock"],
+        [70, 575, "rock"],
+        [770, 660, "rock"],
+        [1090, 460, "rock"],
+        [305, 553, "stump"],
+        [975, 325, "table"],
+        [70, 408, "table"],
+        [100, 404, "table"],
+        [925, 448, "table"],
+        [1025, 441, "table"],
+        [940, 558, "table"],
+        [750, 445, "bush", "bush"],
+        [1130, 350, "bush", "fern"],
+        [1180, 700, "bush", "fern"]
       ]
     },
     {
@@ -188,7 +258,7 @@
       par: 160,
       tint: ["#ffb870", 0.12],
       horizon: 140,
-      pool: ["lifering", "paddle", "bobber", "rod", "bucket", "sunglasses", "strawhat", "duck", "icecream", "frisbee"],
+      pool: ["lifering", "paddle", "bobber", "rod", "bucket", "sunglasses", "strawhat", "duck", "canteen", "frisbee"],
       decoys: [],
       bf: [
         [370, 198, ["shush", "sneak"], "bush"],
@@ -199,30 +269,45 @@
         [692, 152, ["fishing", "map"], "rocks"],
         [248, 254, ["mug", "shush"], null]
       ],
-      spots: [
-        [300, 412],
-        [380, 452],
-        [480, 402],
-        [560, 432],
-        [660, 432],
-        [760, 412],
-        [850, 422],
-        [1e3, 402],
-        [1100, 382],
-        [1150, 452],
-        [150, 472],
-        [110, 562, "rocks"],
-        [250, 622, "rocks"],
-        [520, 652],
-        [700, 562],
-        [450, 302],
-        [350, 292],
-        [650, 262],
-        [880, 262],
-        [1170, 262],
-        [960, 202],
-        [520, 196],
-        [1230, 452]
+      anchors: [
+        [270, 330, "deck"],
+        [330, 332, "deck"],
+        [470, 322, "deck"],
+        [540, 320, "deck"],
+        [600, 315, "deck"],
+        [240, 447, "deck"],
+        [254, 475, "deck"],
+        [323, 460, "deck"],
+        [590, 470, "deck"],
+        [545, 420, "deck"],
+        [800, 325, "deck"],
+        [900, 320, "deck"],
+        [725, 520, "deck"],
+        [825, 478, "deck"],
+        [910, 450, "deck"],
+        [985, 437, "deck"],
+        [1090, 425, "deck"],
+        [875, 607, "deck"],
+        [500, 236, "rock"],
+        [700, 222, "rock"],
+        [850, 168, "rock"],
+        [225, 652, "rock"],
+        [60, 620, "rock"],
+        [1209, 400, "rock"],
+        [1115, 259, "blanket"],
+        [1115, 283, "blanket"],
+        [90, 450, "blanket"],
+        [150, 455, "blanket"],
+        [975, 214, "ground"],
+        [1070, 296, "ground"],
+        [990, 285, "ground"],
+        [30, 650, "ground"],
+        [520, 270, "table"],
+        [292, 488, "post"],
+        [385, 535, "post"],
+        [748, 414, "post"],
+        [836, 437, "post"],
+        [323, 200, "hang"]
       ]
     },
     {
@@ -245,31 +330,37 @@
         [822, 604, ["mug", "lounge"], "grass"],
         [762, 124, ["fishing", "map"], "rocks"]
       ],
-      spots: [
-        [150, 382],
-        [270, 372],
-        [330, 442],
-        [420, 422],
-        [500, 482],
-        [610, 432],
-        [700, 402],
-        [770, 462],
-        [860, 422],
-        [930, 362],
-        [1e3, 462],
-        [1080, 542],
-        [990, 542],
-        [1180, 442],
-        [1150, 352],
-        [560, 332],
-        [430, 252],
-        [640, 282],
-        [250, 562],
-        [380, 652],
-        [560, 642],
-        [700, 642],
-        [930, 652, "grass"],
-        [860, 322]
+      anchors: [
+        [323, 616, "ground"],
+        [350, 552, "ground"],
+        [255, 668, "ground"],
+        [415, 650, "ground"],
+        [390, 470, "ground"],
+        [150, 302, "ground"],
+        [255, 335, "ground"],
+        [555, 168, "ground"],
+        [870, 205, "ground"],
+        [909, 215, "ground"],
+        [1010, 262, "ground"],
+        [800, 555, "ground"],
+        [786, 614, "ground"],
+        [871, 514, "ground"],
+        [871, 591, "ground"],
+        [1055, 660, "ground"],
+        [1101, 475, "ground"],
+        [1165, 495, "ground"],
+        [980, 190, "rock"],
+        [945, 222, "rock"],
+        [985, 226, "rock"],
+        [1090, 262, "rock"],
+        [770, 230, "deck"],
+        [963, 545, "table"],
+        [1125, 580, "table"],
+        [872, 450, "table"],
+        [894, 456, "table"],
+        [820, 680, "bush", "fern"],
+        [1178, 683, "bush", "fern"],
+        [791, 278, "hang"]
       ]
     },
     {
@@ -292,32 +383,43 @@
         [1042, 642, ["ranger"], "shrub"],
         [462, 412, ["ranger"], "rocks"]
       ],
-      spots: [
-        [150, 226],
-        [200, 236],
-        [160, 352],
-        [210, 462],
-        [260, 462],
-        [320, 472],
-        [390, 522],
-        [300, 582],
-        [180, 562],
-        [480, 482],
-        [560, 542],
-        [520, 622],
-        [620, 462],
-        [700, 412],
-        [760, 522],
-        [880, 472],
-        [740, 392],
-        [1e3, 422],
-        [1100, 452],
-        [1150, 522],
-        [920, 602],
-        [1180, 622, "grass"],
-        [430, 302],
-        [540, 302],
-        [770, 622]
+      anchors: [
+        [130, 302, "deck"],
+        [300, 307, "deck"],
+        [680, 150, "deck"],
+        [720, 152, "deck"],
+        [900, 475, "deck"],
+        [948, 479, "deck"],
+        [60, 335, "rock"],
+        [690, 335, "rock"],
+        [254, 385, "rock"],
+        [455, 495, "rock"],
+        [370, 610, "rock"],
+        [820, 600, "rock"],
+        [770, 516, "rock"],
+        [848, 630, "rock"],
+        [1060, 575, "rock"],
+        [300, 518, "table"],
+        [340, 512, "table"],
+        [205, 565, "table"],
+        [995, 468, "table"],
+        [235, 592, "ground", "grass"],
+        [323, 614, "ground"],
+        [565, 615, "ground"],
+        [585, 560, "ground"],
+        [492, 452, "ground"],
+        [740, 615, "ground"],
+        [794, 560, "ground"],
+        [686, 652, "ground"],
+        [890, 625, "ground"],
+        [817, 668, "ground"],
+        [160, 700, "bush", "fern"],
+        [1100, 690, "bush", "fern"],
+        [420, 452, "ground"],
+        [393, 640, "ground"],
+        [500, 600, "ground"],
+        [710, 690, "ground"],
+        [907, 688, "ground"]
       ]
     }
   ] };
@@ -350,7 +452,7 @@
   var ih = (i) => i.h || i.height;
   var depth = (sc, y) => clamp((y - sc.horizon) / (720 - sc.horizon), 0, 1);
   function sizeItem(sc, key, y, mul, img) {
-    const S2 = lerp(26, 40, depth(sc, y)) * (ITEM_SIZE[key] || 1) * (mul || 1) * K;
+    const S2 = lerp(24, 37, depth(sc, y)) * (ITEM_SIZE[key] || 1) * (mul || 1) * K;
     const r = iw(img) / ih(img);
     let w = S2 * Math.sqrt(r), h = S2 / Math.sqrt(r);
     const md = Math.min(w, h);
@@ -365,9 +467,61 @@
     return { w: h * iw(img) / ih(img), h };
   }
   function occluder(prop, o, R, img, frac) {
-    const ph = o.h * frac, s = ph / ih(img), pw = iw(img) * s;
-    const side = o.w > o.h * 1.1 ? R() < 0.5 ? -1 : 1 : (R() - 0.5) * 0.6;
-    return { key: prop, x: o.x + side * o.w * 0.28, y: o.y + o.h * 0.05, w: pw, h: ph, flip: R() < 0.5 };
+    const b = bbox(o), ph = b.h * frac, sc = ph / ih(img), pw = iw(img) * sc;
+    const side = b.w > b.h * 1.1 ? R() < 0.5 ? -1 : 1 : (R() - 0.5) * 0.6;
+    return { key: prop, x: o.x + side * b.w * 0.28, y: (o.ay != null ? o.ay : o.y) + b.h * 0.05, w: pw, h: ph, flip: R() < 0.5 };
+  }
+  var MASKS = {};
+  function maskOf(key, img) {
+    if (MASKS[key]) return MASKS[key];
+    const gw = 24, gh = Math.max(8, Math.round(24 * ih(img) / iw(img)));
+    const c = document.createElement("canvas");
+    c.width = gw;
+    c.height = gh;
+    const g2 = c.getContext("2d", { willReadFrequently: true });
+    g2.drawImage(img, 0, 0, gw, gh);
+    const d = g2.getImageData(0, 0, gw, gh).data, cells = [];
+    for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) if (d[(y * gw + x) * 4 + 3] > 90) cells.push([x / gw, y / gh, (x + 1) / gw, (y + 1) / gh]);
+    return MASKS[key] = cells;
+  }
+  function seat(o, img, rot0, hang) {
+    const cells = maskOf(o.key, img), r = o.flip ? -rot0 : rot0, c = Math.cos(r), s = Math.sin(r);
+    let maxY = -1e9, minY = 1e9;
+    const pts = [];
+    for (const [x0, y0, x1, y1] of cells) for (const [fx, fy] of [[x0, y1], [x1, y1], [x0, y0], [x1, y0]]) {
+      let lx = (fx - 0.5) * o.w;
+      if (o.flip) lx = -lx;
+      const ly = (fy - 1) * o.h;
+      const X = lx * c - ly * s, Y = lx * s + ly * c;
+      pts.push([X, Y]);
+      if (Y > maxY) maxY = Y;
+      if (Y < minY) minY = Y;
+    }
+    o.rot = r;
+    o.y = hang ? o.ay - minY : o.ay - maxY;
+    const ext = maxY - minY, lowCut = maxY - Math.max(3, ext * 0.14);
+    let sx = 0, n = 0, lo = 1e9, hi = -1e9;
+    for (const [X, Y] of pts) if (Y >= lowCut) {
+      sx += X;
+      n++;
+      if (X < lo) lo = X;
+      if (X > hi) hi = X;
+    }
+    const cx = n ? sx / n : 0, half = n ? (hi - lo) / 2 : o.w * 0.3;
+    o.sh = { dx: cx, rx: Math.max(o.w * 0.2, half * 1.1 + o.w * 0.08), ext };
+  }
+  function makeItem(sc, w, sp, R, IMG2) {
+    const img = IMG2[w.key], hang = sp[2] === "hang" || sp[2] === "line";
+    const mul = (sp[4] || 1) * (w.kind === "cone" ? 1.1 : 1) * (hang ? 0.92 : 1);
+    const s = sizeItem(sc, w.key, sp[1], mul, img);
+    const o = { id: w.kind === "item" ? w.key : w.kind + ":" + w.key, kind: w.kind, key: w.key, name: w.kind === "cone" ? "Golden pinecone" : w.kind === "decoy" ? "Teddy bear" : ITEMS[w.key], x: sp[0] * K, ay: sp[1] * K, y: sp[1] * K, w: s.w, h: s.h, flip: R() < 0.5, spot: sp, surf: sp[2] };
+    let rest = hang ? (R() - 0.5) * 0.1 : (ITEM_REST[w.key] || 0) * (sp[2] === "table" || sp[2] === "deck" || sp[2] === "post" ? 0.8 : 1) + (R() - 0.5) * 0.16;
+    if (w.key === "hatchet" && sp[2] === "stump") rest = 0.05;
+    seat(o, img, rest, hang);
+    o.shadow = SURF_SHADOW[sp[2]] != null ? SURF_SHADOW[sp[2]] : 0.8;
+    const occKey = sp[3] || (sp[2] === "ground" && R() < 0.4 ? R() < 0.7 ? "grass" : "fern" : null);
+    if (occKey && !hang) o.occ = occluder(occKey, o, R, IMG2[occKey], occKey === "grass" ? 0.4 : sp[2] === "bush" ? 0.5 : 0.42);
+    return o;
   }
   function layout(sc, seed, IMG2, nList) {
     const R = rng(seed);
@@ -380,25 +534,30 @@
     const bimg = IMG2["bf-" + pose];
     const bs = sizeBf(sc, pose, b[1], b[4], bimg);
     const bf = { id: "bigfoot", kind: "bf", key: "bf-" + pose, pose, name: "Bigfoot", x: b[0] * K, y: b[1] * K, w: bs.w, h: bs.h, flip: R() < 0.5, spot: b };
+    bf.ay = bf.y;
+    bf.sh = { dx: 0, rx: bf.w * 0.34 };
+    bf.shadow = 0.85;
+    bf.surf = "ground";
     if (b[3]) bf.occ = occluder(b[3], bf, R, IMG2[b[3]], 0.5);
     objs.push(bf);
     const want = [...list.map((k) => ({ key: k, kind: "item" })), ...clutter.map((k) => ({ key: k, kind: "clutter" })), ...(sc.decoys || []).map((k) => ({ key: k, kind: "decoy" })), { key: "goldcone", kind: "cone" }];
-    const spots = shuffle(sc.spots, R);
+    const anchors = shuffle(sc.anchors, R);
+    const surfOk = (key, a) => (ITEM_SURF[key] || ["ground"]).includes(a[2]);
+    want.forEach((w) => {
+      w.n = anchors.filter((a) => surfOk(w.key, a)).length + R() * 0.5;
+    });
+    want.sort((a, b2) => a.n - b2.n);
     const used = [[b[0], b[1], 70]];
     for (const w of want) {
       let placed = false;
-      for (let i = 0; i < spots.length && !placed; i++) {
-        const sp = spots[i];
-        if (!sp) continue;
+      for (let i = 0; i < anchors.length && !placed; i++) {
+        const sp = anchors[i];
+        if (!sp || !surfOk(w.key, sp)) continue;
         if (used.some(([x, y, d]) => Math.hypot(x - sp[0], y - sp[1]) < Math.max(d, FAIR.minSpacing / K * 1))) continue;
-        const img = IMG2[w.key];
-        const mul = (sp[3] || 1) * (w.kind === "cone" ? 0.85 : 1);
-        const s = sizeItem(sc, w.key, sp[1], mul, img);
-        const o = { id: w.kind === "item" ? w.key : w.kind + ":" + w.key, kind: w.kind, key: w.key, name: w.kind === "cone" ? "Golden pinecone" : w.kind === "decoy" ? "Teddy bear" : ITEMS[w.key], x: sp[0] * K, y: sp[1] * K, w: s.w, h: s.h, flip: R() < 0.5, spot: sp };
-        if (sp[2]) o.occ = occluder(sp[2], o, R, IMG2[sp[2]], 0.42);
+        const o = makeItem(sc, w, sp, R, IMG2);
         objs.push(o);
         used.push([sp[0], sp[1], 34]);
-        spots[i] = null;
+        anchors[i] = null;
         placed = true;
       }
       if (!placed && w.kind === "item") return null;
@@ -406,13 +565,32 @@
     return { objs, list, bf, seed };
   }
   function bbox(o) {
-    return { x: o.x - o.w / 2, y: o.y - o.h, w: o.w, h: o.h };
+    const r = o.rot || 0;
+    if (!r) return { x: o.x - o.w / 2, y: o.y - o.h, w: o.w, h: o.h };
+    const c = Math.cos(r), s = Math.sin(r);
+    let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+    for (const [px, py] of [[-o.w / 2, 0], [o.w / 2, 0], [o.w / 2, -o.h], [-o.w / 2, -o.h]]) {
+      const X = o.x + px * c - py * s, Y = o.y + px * s + py * c;
+      x0 = Math.min(x0, X);
+      x1 = Math.max(x1, X);
+      y0 = Math.min(y0, Y);
+      y1 = Math.max(y1, Y);
+    }
+    return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+  }
+  function toSprite(o, qx, qy) {
+    const r = -(o.rot || 0), c = Math.cos(r), s = Math.sin(r), dx = qx - o.x, dy = qy - o.y;
+    let X = dx * c - dy * s + o.w / 2;
+    const Y = dx * s + dy * c + o.h;
+    if (o.flip) X = o.w - X;
+    return { x: X, y: Y };
   }
   function entries(objs) {
     const e = [];
     for (const o of objs) {
-      e.push({ z: o.y, o, prop: false });
-      if (o.occ) e.push({ z: o.y + 0.5, o: o.occ, prop: true, owner: o });
+      const z = o.ay != null ? o.ay : o.y;
+      e.push({ z, o, prop: false });
+      if (o.occ) e.push({ z: z + 0.5, o: o.occ, prop: true, owner: o });
     }
     e.sort((a, b) => a.z - b.z);
     return e;
@@ -428,15 +606,12 @@
     const g2 = vc.getContext("2d", { willReadFrequently: true });
     g2.clearRect(0, 0, cw, ch);
     const draw = (q, comp2) => {
-      const b = bbox(q);
       g2.globalCompositeOperation = comp2;
       g2.save();
-      g2.translate((b.x - bb.x) * res, (b.y - bb.y) * res);
-      if (q.flip) {
-        g2.translate(b.w * res, 0);
-        g2.scale(-1, 1);
-      }
-      g2.drawImage(IMG2[q.key], 0, 0, b.w * res, b.h * res);
+      g2.translate((q.x - bb.x) * res, (q.y - bb.y) * res);
+      if (q.rot) g2.rotate(q.rot);
+      if (q.flip) g2.scale(-1, 1);
+      g2.drawImage(IMG2[q.key], -q.w / 2 * res, -q.h * res, q.w * res, q.h * res);
       g2.restore();
     };
     draw(o, "source-over");
@@ -500,7 +675,7 @@
     return { ok: out.every((r) => r.ok), targets: out };
   }
   function fairLayout(sc, seed, IMG2) {
-    for (let i = 0; i < 40; i++) {
+    for (let i = 0; i < 160; i++) {
       const s = seed + i * 7919 >>> 0, L = layout(sc, s, IMG2);
       if (!L) continue;
       const c = checkLayout(L, IMG2);
@@ -1163,7 +1338,7 @@
   }
 
   // src/main.js
-  var VERSION = "0.1.0";
+  var VERSION = "0.1.1";
   var ITCH = window.BBTARGET === "itch";
   var QS = new URLSearchParams(location.search);
   var cv = document.getElementById("c");
@@ -1488,14 +1663,46 @@
     await maybeInterstitial();
     next();
   }
-  function prepSprite(o, tint) {
+  function hex(c) {
+    const n = parseInt(c.slice(1), 16);
+    return [n >> 16 & 255, n >> 8 & 255, n & 255];
+  }
+  function gradeSprite(c, sc, o, gs, hang) {
+    const w = c.width, h = c.height, x = c.getContext("2d", { willReadFrequently: true }), im = x.getImageData(0, 0, w, h), d = im.data;
+    const tc = hex(sc.tint[0]), ta = Math.min(0.3, sc.tint[1] * 1.7) * gs, dep = clamp2(((o.ay != null ? o.ay : o.y) / 2 - sc.horizon) / (720 - sc.horizon), 0, 1);
+    const hz = (1 - dep) * 0.12 * gs, haze = [150, 168, 150], sat = 1 - 0.2 * gs, con = 1 - 0.12 * gs, br = 1 - 0.07 * gs;
+    for (let py = 0; py < h; py++) {
+      const fy = py / h, ao = hang ? 1 : 1 - 0.17 * gs * clamp2((fy - 0.5) / 0.5, 0, 1);
+      for (let px = 0; px < w; px++) {
+        const i = (py * w + px) * 4;
+        if (!d[i + 3]) continue;
+        let r = d[i], gg = d[i + 1], b = d[i + 2];
+        const l = 0.3 * r + 0.59 * gg + 0.11 * b;
+        r = l + (r - l) * sat;
+        gg = l + (gg - l) * sat;
+        b = l + (b - l) * sat;
+        r = ((r - 120) * con + 120) * br * ao;
+        gg = ((gg - 120) * con + 120) * br * ao;
+        b = ((b - 120) * con + 120) * br * ao;
+        r = r * (1 - ta) + tc[0] * 0.8 * ta;
+        gg = gg * (1 - ta) + tc[1] * 0.8 * ta;
+        b = b * (1 - ta) + tc[2] * 0.8 * ta;
+        r = r * (1 - hz) + haze[0] * hz;
+        gg = gg * (1 - hz) + haze[1] * hz;
+        b = b * (1 - hz) + haze[2] * hz;
+        d[i] = r < 0 ? 0 : r > 255 ? 255 : r;
+        d[i + 1] = gg < 0 ? 0 : gg > 255 ? 255 : gg;
+        d[i + 2] = b < 0 ? 0 : b > 255 ? 255 : b;
+      }
+    }
+    x.putImageData(im, 0, 0);
+  }
+  function prepSprite(o, tint, sc) {
     const im = IMG[o.key], w = im.width, h = im.height, pad = Math.ceil(Math.max(w, h) * 0.05) + 2;
-    const c = mk(w, h), x = c.getContext("2d");
+    const c = mk(w, h), x = c.getContext("2d", { willReadFrequently: true });
     x.drawImage(im, 0, 0);
-    x.globalCompositeOperation = "source-atop";
-    x.globalAlpha = tint[1];
-    x.fillStyle = tint[0];
-    x.fillRect(0, 0, w, h);
+    const gs = o.kind === "bf" ? 0.55 : o.prop ? 0.7 : 1;
+    gradeSprite(c, sc, o, gs, o.surf === "hang" || o.surf === "line");
     o.cv = c;
     if (o.kind === "item" || o.kind === "bf") {
       const oc = mk(w + pad * 2, h + pad * 2), y = oc.getContext("2d");
@@ -1520,8 +1727,12 @@
     seed = seed != null ? seed : QS.get("seed") ? Number(QS.get("seed")) : Math.floor(Math.random() * 1e9);
     const L = fairLayout(sc, seed, IMG);
     for (const o of L.objs) {
-      prepSprite(o, sc.tint);
-      if (o.occ) prepSprite(o.occ, sc.tint);
+      prepSprite(o, sc.tint, sc);
+      if (o.occ) {
+        o.occ.prop = true;
+        o.occ.ay = o.occ.y;
+        prepSprite(o.occ, sc.tint, sc);
+      }
     }
     Object.assign(G, {
       sc,
@@ -1603,14 +1814,12 @@
   function hitObj(o, qx, qy, rUnits) {
     const b = bbox(o);
     if (qx < b.x - rUnits || qx > b.x + b.w + rUnits || qy < b.y - rUnits || qy > b.y + b.h + rUnits) return false;
-    const al = alphaOf(o.key), kx = al.w / b.w, ky = al.h / b.h;
+    const al = alphaOf(o.key), kx = al.w / o.w, ky = al.h / o.h;
     const pts = [[0, 0]];
     for (let i = 0; i < 8; i++) pts.push([Math.cos(i * Math.PI / 4) * rUnits, Math.sin(i * Math.PI / 4) * rUnits]);
     for (const [dx, dy] of pts) {
-      let lx = (qx + dx - b.x) * kx, ly = (qy + dy - b.y) * ky;
-      if (o.flip) lx = al.w - lx;
-      lx = Math.floor(lx);
-      ly = Math.floor(ly);
+      const p = toSprite(o, qx + dx, qy + dy);
+      const lx = Math.floor(p.x * kx), ly = Math.floor(p.y * ky);
       if (lx >= 0 && ly >= 0 && lx < al.w && ly < al.h && al.a[ly * al.w + lx] > 60) return true;
     }
     return false;
@@ -2480,16 +2689,33 @@
     t = Math.max(0, Math.floor(t));
     return Math.floor(t / 60) + ":" + String(t % 60).padStart(2, "0");
   }
-  function drawObj(o, found) {
-    const b = bbox(o);
-    if (!o.prop) {
+  function drawShadow(o) {
+    const sh = o.sh;
+    if (!sh || !o.shadow) return;
+    const cx = o.x + sh.dx, cy = o.ay, rx = sh.rx, ry = Math.max(4, rx * 0.2), k = o.shadow;
+    g.save();
+    g.globalCompositeOperation = "multiply";
+    g.translate(cx, cy);
+    const blob = (ox, oy, rxx, ryy, a) => {
       g.save();
-      g.fillStyle = "rgba(20,14,6,.26)";
+      g.translate(ox, oy);
+      g.scale(1, ryy / rxx);
+      const gr = g.createRadialGradient(0, 0, rxx * 0.1, 0, 0, rxx);
+      gr.addColorStop(0, `rgba(40,30,18,${a})`);
+      gr.addColorStop(0.6, `rgba(52,42,26,${a * 0.5})`);
+      gr.addColorStop(1, "rgba(60,50,30,0)");
+      g.fillStyle = gr;
       g.beginPath();
-      g.ellipse(o.x, o.y - b.h * 0.02, b.w * 0.42, Math.max(3, b.h * 0.07), 0, 0, 7);
+      g.arc(0, 0, rxx, 0, 7);
       g.fill();
       g.restore();
-    }
+    };
+    blob(rx * 0.25, ry * 0.25, rx * 1.55, ry * 1.5, 0.5 * k);
+    blob(0, 0, rx * 1.05, ry * 0.8, 0.8 * k);
+    g.restore();
+  }
+  function drawObj(o, found) {
+    if (!o.prop) drawShadow(o);
     let sc = 1;
     if (found) {
       const k = (G.t - found) / 0.35;
@@ -2497,22 +2723,33 @@
     }
     g.save();
     g.translate(o.x, o.y);
+    if (o.rot) g.rotate(o.rot);
     g.scale(sc * (o.flip ? -1 : 1), sc);
-    g.drawImage(o.cv || IMG[o.key], -b.w / 2, -b.h, b.w, b.h);
+    if (o.surf === "hang") {
+      g.strokeStyle = "rgba(40,30,20,.75)";
+      g.lineWidth = Math.max(1.5, o.w * 0.035);
+      g.lineCap = "round";
+      g.beginPath();
+      g.moveTo(0, -o.h - o.w * 0.1);
+      g.lineTo(0, -o.h * 0.9);
+      g.stroke();
+    }
+    g.drawImage(o.cv || IMG[o.key], -o.w / 2, -o.h, o.w, o.h);
     g.restore();
   }
   function drawOutline(o, color, alpha) {
     if (!o.outline) return;
-    const b = bbox(o), im = IMG[o.key], k = b.w / im.width, p = o.pad * k;
+    const im = IMG[o.key], k = o.w / im.width, p = o.pad * k;
     g.save();
     g.globalAlpha = alpha;
     g.translate(o.x, o.y);
+    if (o.rot) g.rotate(o.rot);
     if (o.flip) g.scale(-1, 1);
     if (color) {
       g.shadowColor = color;
       g.shadowBlur = 12;
     }
-    g.drawImage(o.outline, -b.w / 2 - p, -b.h - p, b.w + p * 2, b.h + p * 2);
+    g.drawImage(o.outline, -o.w / 2 - p, -o.h - p, o.w + p * 2, o.h + p * 2);
     g.restore();
   }
   function drawScene() {
@@ -2527,6 +2764,22 @@
     if (bg) g.drawImage(bg, 0, 0, SW, SH);
     for (const e of G.ents) {
       drawObj(e.prop ? Object.assign(e.o, { prop: true }) : e.o, e.prop ? 0 : G.found[e.o.id]);
+    }
+    if (G.demoLabels) {
+      g.save();
+      g.font = "700 22px sans-serif";
+      for (const o of G.L.objs) {
+        g.fillStyle = "#ff2d2d";
+        g.beginPath();
+        g.arc(o.x, o.ay, 4, 0, 7);
+        g.fill();
+        g.lineWidth = 4;
+        g.strokeStyle = "#000";
+        g.strokeText(o.lab, o.x + 6, o.ay + 22);
+        g.fillStyle = "#fff";
+        g.fillText(o.lab, o.x + 6, o.ay + 22);
+      }
+      g.restore();
     }
     for (const o of G.targets) {
       if (isFound(o)) drawOutline(o, "#ffd23a", 0.75);
@@ -3299,6 +3552,10 @@
         drawList();
         drawHUD();
         break;
+      case "demo":
+        PL = playLayout();
+        drawScene();
+        break;
       case "pause":
         drawPause();
         break;
@@ -3365,7 +3622,42 @@
     const sid = Number(QS.get("scene"));
     if (sid >= 1 && sid <= SCENES.length && QS.get("play") === "1") startScene(sid, QS.get("seed") ? Number(QS.get("seed")) : null, QS.get("mode") || "relaxed");
   }
+  async function demoScene(id, seed) {
+    const sc = SCENES.find((s) => s.id === id);
+    await loadBg(sc.key);
+    const R = rng(seed || 7), keys = Object.keys(ITEM_SURF), objs = [];
+    let n = 0;
+    for (const sp of sc.anchors) {
+      const ok2 = keys.filter((k) => ITEM_SURF[k].includes(sp[2]) && IMG[k]);
+      const key = ok2[(n++ * 7 + Math.floor(R() * 5)) % ok2.length];
+      const o = makeItem(sc, { key, kind: "clutter" }, sp, R, IMG);
+      o.lab = n - 1 + "";
+      objs.push(o);
+    }
+    G.demoLabels = !!window.__DEMO_LABELS;
+    for (const o of objs) {
+      prepSprite(o, sc.tint, sc);
+      if (o.occ) {
+        o.occ.prop = true;
+        o.occ.ay = o.occ.y;
+        prepSprite(o.occ, sc.tint, sc);
+      }
+    }
+    Object.assign(G, { sc, L: { objs, list: [], bf: objs[0] }, ents: entries(objs), found: {}, targets: [], screen: "demo", mode: "relaxed", cam: { x: SW / 2, y: SH / 2, s: 0.5 }, hintFx: null, radar: null, parts: [], fly: [], rings: [], xs: [], banner: null });
+    PL = playLayout();
+    G.cam.s = minS();
+    clampCam();
+    return objs.map((o) => o.key + "@" + o.spot[2]);
+  }
   window.__SQ = {
+    demo: demoScene,
+    setCam: (x, y, s) => {
+      G.cam.x = x;
+      G.cam.y = y;
+      G.cam.s = s;
+      clampCam();
+      return { ...G.cam, min: minS(), max: maxS(), R: { ...PL.R } };
+    },
     G,
     SCENES,
     version: VERSION,

@@ -1,4 +1,4 @@
-/* Spot the Squatch v0.1.1 - Made by Retrogamingdad (Arthur McConnell). */
+/* Spot the Squatch v0.1.2 - Made by Retrogamingdad (Arthur McConnell). */
 (() => {
   // src/scenes.js
   var ITEMS = {
@@ -34,9 +34,51 @@
     kite: "Kite",
     firstaid: "First aid kit",
     guitar: "Guitar",
-    mushroom: "Mushroom"
+    mushroom: "Mushroom",
+    lantern: "Camp lantern",
+    thermos: "Thermos",
+    beanie: "Knit beanie",
+    mitten: "Red mitten",
+    whistle: "Whistle",
+    keys: "Keys",
+    clipboard: "Clipboard",
+    skates: "Ice skates",
+    pie: "Apple pie",
+    gloves: "Work gloves",
+    lunchbox: "Lunchbox",
+    bandana: "Red bandana"
   };
-  var ITEM_SIZE = { rod: 2.3, paddle: 1.8, net: 1.35, hatchet: 1.3, marshmallow: 2, flashlight: 1.1, harmonica: 0.95, sunglasses: 0.95, frisbee: 0.95, kite: 1.35, guitar: 1.3, lifering: 1.1, basket: 1.1, birdhouse: 1.05, mushroom: 1.15, canteen: 1.1, sock: 1.1 };
+  var ITEM_SIZE = {
+    rod: 2.3,
+    paddle: 1.8,
+    net: 1.35,
+    hatchet: 1.3,
+    marshmallow: 2,
+    flashlight: 1.1,
+    harmonica: 0.95,
+    sunglasses: 0.95,
+    frisbee: 0.95,
+    kite: 1.35,
+    guitar: 1.3,
+    lifering: 1.1,
+    basket: 1.1,
+    birdhouse: 1.05,
+    mushroom: 1.15,
+    canteen: 1.1,
+    sock: 1.1,
+    lantern: 1.1,
+    thermos: 1.05,
+    beanie: 1.05,
+    mitten: 1.1,
+    whistle: 1.25,
+    keys: 1.2,
+    clipboard: 1.1,
+    skates: 1.15,
+    pie: 1.05,
+    gloves: 1.1,
+    lunchbox: 1,
+    bandana: 1.15
+  };
   var ITEM_SURF = {
     mug: ["table", "deck", "log", "stump", "rock", "blanket", "post"],
     smore: ["table", "log", "stump", "rock", "deck", "blanket"],
@@ -72,12 +114,25 @@
     firstaid: ["ground", "table", "deck", "log", "stump", "rock", "blanket"],
     mushroom: ["ground", "bush", "stump"],
     teddy: ["ground", "blanket", "table", "deck", "log", "stump", "bush"],
-    goldcone: ["ground", "log", "stump", "rock", "bush", "deck"]
+    goldcone: ["ground", "log", "stump", "rock", "bush", "deck"],
+    /* v0.1.2 items */
+    lantern: ["table", "deck", "log", "stump", "rock", "ground", "hang", "post"],
+    thermos: ["table", "deck", "log", "stump", "rock", "ground", "blanket", "post"],
+    beanie: ["ground", "deck", "table", "log", "stump", "rock", "hang", "post", "blanket"],
+    mitten: ["ground", "deck", "table", "log", "stump", "rock", "hang", "post", "blanket", "bush"],
+    whistle: ["table", "deck", "log", "stump", "rock", "hang", "post", "ground", "blanket"],
+    keys: ["table", "deck", "log", "stump", "rock", "hang", "post", "ground", "blanket"],
+    clipboard: ["table", "deck", "log", "ground", "blanket", "hang"],
+    skates: ["ground", "deck", "log", "rock", "hang", "stump"],
+    pie: ["table", "deck", "log", "stump", "rock", "blanket"],
+    gloves: ["ground", "table", "deck", "log", "stump", "rock", "hang", "post", "blanket"],
+    lunchbox: ["table", "deck", "log", "stump", "rock", "ground", "blanket"],
+    bandana: ["ground", "table", "deck", "log", "stump", "rock", "hang", "post", "bush", "blanket"]
   };
-  var ITEM_REST = { rod: 0.4, paddle: 0.5, net: -0.45, marshmallow: 0.4, guitar: 0.7, hatchet: 0.5, flashlight: 0.1, kite: 0.35, lifering: 0, bobber: 0.2, binoculars: 0.06, boot: 0.1, sock: 0.12, map: 0.05 };
+  var ITEM_REST = { rod: 0.4, paddle: 0.5, net: -0.45, marshmallow: 0.4, guitar: 0.7, hatchet: 0.5, flashlight: 0.1, kite: 0.35, lifering: 0, bobber: 0.2, binoculars: 0.06, boot: 0.1, sock: 0.12, map: 0.05, whistle: 0.2, keys: 0.1, clipboard: 0.08, skates: 0.1, gloves: 0.15, bandana: 0.1, mitten: 0.2 };
   var SURF_SHADOW = { ground: 1, rock: 0.8, log: 0.75, stump: 0.75, table: 0.7, blanket: 0.6, deck: 0.85, post: 0.7, bush: 0.35, hang: 0, line: 0 };
   var POSES = { shush: 1, ranger: 1, map: 1, binoculars: 1, sneak: 0.82, mug: 0.8, fishing: 0.86, lounge: 0.6 };
-  var PROPS = ["bush", "fern", "boulder", "grass", "stump", "log", "rocks", "shrub"];
+  var PROPS = ["bush", "fern", "boulder", "grass", "stump", "log", "rocks", "shrub", "crates", "barrel", "armchair", "reeds", "snowbush", "snowrocks", "snowdrift", "woodpile"];
   var TRIP1 = { name: "Out in the Woods", scenes: [
     {
       id: 1,
@@ -423,6 +478,413 @@
       ]
     }
   ] };
+  var TRIP2 = { name: "Deep in the Wild", scenes: [
+    {
+      id: 7,
+      key: "gorge",
+      name: "Thundering Falls Gorge",
+      blurb: "Mist, rainbows and a very damp mystery.",
+      par: 160,
+      tint: ["#fff0d0", 0.06],
+      horizon: 170,
+      pool: ["thermos", "whistle", "boot", "compass", "canteen", "bandana", "mushroom", "sunglasses", "binoculars", "strawhat"],
+      decoys: ["teddy"],
+      bf: [
+        [60, 610, ["shush", "binoculars"], "fern"],
+        [1235, 640, ["sneak", "shush"], "shrub"],
+        [330, 416, ["binoculars", "map"], "boulder"],
+        [1130, 520, ["sneak", "shush"], "bush"],
+        [190, 366, ["map", "binoculars"], "fern"],
+        [655, 332, ["shush", "sneak"], "rocks"],
+        [1150, 702, ["lounge", "shush"], "rocks"],
+        [450, 332, ["sneak", "shush"], "shrub"]
+      ],
+      anchors: [
+        [140, 319, "table"],
+        [185, 320, "table"],
+        [300, 323, "post"],
+        [381, 322, "post"],
+        [452, 477, "post"],
+        [580, 459, "post"],
+        [667, 453, "post"],
+        [712, 452, "post"],
+        [450, 548, "deck"],
+        [560, 534, "deck"],
+        [650, 515, "deck"],
+        [700, 507, "deck"],
+        [735, 498, "deck"],
+        [300, 580, "ground"],
+        [330, 612, "ground"],
+        [400, 640, "ground"],
+        [460, 600, "ground"],
+        [430, 580, "ground"],
+        [360, 690, "ground"],
+        [250, 690, "ground", "fern"],
+        [600, 690, "ground"],
+        [345, 414, "rock"],
+        [50, 583, "rock"],
+        [110, 586, "rock"],
+        [225, 607, "rock"],
+        [280, 650, "rock"],
+        [900, 452, "rock"],
+        [890, 525, "rock"],
+        [780, 495, "rock"],
+        [820, 503, "rock"],
+        [1070, 570, "rock"],
+        [1050, 462, "rock"],
+        [1120, 392, "rock"],
+        [1215, 420, "rock"],
+        [1040, 622, "rock"],
+        [965, 660, "rock"],
+        [560, 598, "log"],
+        [620, 612, "log"],
+        [700, 633, "log"],
+        [765, 652, "log"],
+        [865, 630, "stump"],
+        [60, 640, "bush", "fern"],
+        [150, 690, "bush", "fern"],
+        [1180, 520, "bush", "bush"],
+        [1230, 640, "bush", "fern"],
+        [262, 252, "hang"],
+        [80, 377, "hang"]
+      ]
+    },
+    {
+      id: 8,
+      key: "swamp",
+      name: "Foggy Bayou Boardwalk",
+      blurb: "Lanterns, lily pads and something big in the fog.",
+      par: 165,
+      tint: ["#d4e4c4", 0.13],
+      horizon: 200,
+      cover: ["reeds"],
+      haze: [170, 185, 165],
+      pool: ["lantern", "binoculars", "boot", "bucket", "paddle", "rod", "bobber", "duck", "camera", "sunglasses"],
+      decoys: ["teddy"],
+      bf: [
+        [1215, 560, ["shush", "sneak"], "reeds"],
+        [1120, 690, ["shush", "binoculars"], "reeds"],
+        [160, 374, ["sneak", "shush"], "fern"],
+        [612, 308, ["map", "mug"], "crates"],
+        [1090, 338, ["sneak", "shush"], "reeds"],
+        [470, 640, ["lounge", "sneak"], "reeds"],
+        [1e3, 442, ["fishing", "mug"], null]
+      ],
+      anchors: [
+        [60, 555, "deck"],
+        [130, 520, "deck"],
+        [200, 490, "deck"],
+        [330, 445, "deck"],
+        [400, 430, "deck"],
+        [460, 410, "deck"],
+        [520, 395, "deck"],
+        [580, 378, "deck"],
+        [680, 378, "deck"],
+        [800, 372, "deck"],
+        [850, 372, "deck"],
+        [920, 370, "deck"],
+        [980, 368, "deck"],
+        [360, 312, "deck"],
+        [470, 308, "deck"],
+        [560, 305, "deck"],
+        [880, 440, "deck"],
+        [950, 432, "deck"],
+        [480, 268, "table"],
+        [540, 268, "table"],
+        [410, 262, "table"],
+        [264, 527, "post"],
+        [411, 446, "post"],
+        [475, 414, "post"],
+        [548, 379, "post"],
+        [331, 387, "post"],
+        [215, 402, "post"],
+        [813, 320, "post"],
+        [865, 309, "post"],
+        [901, 316, "post"],
+        [1013, 342, "post"],
+        [400, 650, "log"],
+        [470, 638, "log"],
+        [540, 625, "log"],
+        [680, 590, "log"],
+        [250, 327, "stump"],
+        [60, 390, "ground"],
+        [130, 385, "ground"],
+        [190, 372, "ground"],
+        [1180, 342, "ground"],
+        [60, 640, "bush", "reeds"],
+        [1170, 520, "bush", "reeds"],
+        [1220, 600, "bush", "reeds"],
+        [1150, 660, "bush", "reeds"],
+        [430, 194, "hang"],
+        [590, 192, "hang"]
+      ]
+    },
+    {
+      id: 9,
+      key: "logging",
+      name: "Old Timber Camp",
+      blurb: "Sawdust, steam engines and a very tall lumberjack.",
+      par: 165,
+      tint: ["#ffd08a", 0.1],
+      horizon: 200,
+      pool: ["gloves", "lunchbox", "thermos", "bandana", "hatchet", "lantern", "harmonica", "mug", "sandwich", "keys"],
+      decoys: ["teddy"],
+      bf: [
+        [600, 700, ["sneak", "shush"], "barrel"],
+        [1240, 520, ["sneak", "shush"], "woodpile"],
+        [160, 366, ["sneak", "shush"], "crates"],
+        [720, 340, ["binoculars", "shush"], "crates"],
+        [660, 300, ["map", "shush"], "shrub"],
+        [1010, 350, ["shush", "sneak"], "barrel"],
+        [880, 690, ["lounge", "shush"], "stump"],
+        [300, 690, ["sneak", "binoculars"], "bush"]
+      ],
+      anchors: [
+        [330, 610, "ground"],
+        [450, 650, "ground"],
+        [560, 615, "ground"],
+        [500, 520, "ground"],
+        [180, 700, "ground"],
+        [420, 680, "ground"],
+        [870, 495, "ground"],
+        [740, 660, "ground"],
+        [690, 540, "ground"],
+        [150, 350, "ground"],
+        [250, 352, "ground"],
+        [600, 315, "ground"],
+        [580, 280, "ground"],
+        [625, 250, "ground"],
+        [350, 498, "stump"],
+        [400, 495, "stump"],
+        [183, 528, "stump"],
+        [520, 628, "stump"],
+        [675, 585, "stump"],
+        [1210, 607, "stump"],
+        [540, 492, "table"],
+        [585, 494, "table"],
+        [770, 570, "table"],
+        [900, 580, "table"],
+        [950, 565, "table"],
+        [1095, 582, "table"],
+        [864, 306, "table"],
+        [60, 555, "log"],
+        [110, 575, "log"],
+        [160, 592, "log"],
+        [1180, 540, "log"],
+        [1230, 555, "log"],
+        [830, 333, "deck"],
+        [920, 337, "deck"],
+        [970, 334, "deck"],
+        [300, 272, "deck"],
+        [350, 270, "deck"],
+        [880, 235, "hang"],
+        [950, 232, "hang"],
+        [1250, 650, "bush", "fern"],
+        [30, 670, "bush", "fern"],
+        [75, 700, "bush", "fern"],
+        [1010, 655, "rock"],
+        [1165, 648, "rock"]
+      ]
+    },
+    {
+      id: 10,
+      key: "office",
+      name: "Ranger Station Office",
+      blurb: "Maps on the wall and big paw prints on the rug.",
+      par: 170,
+      tint: ["#ffc880", 0.1],
+      horizon: 60,
+      cover: [],
+      pool: ["clipboard", "keys", "whistle", "rangerhat", "compass", "binoculars", "walkie", "flashlight", "firstaid", "camera"],
+      decoys: ["teddy"],
+      bf: [
+        [700, 332, ["ranger", "shush"], "crates"],
+        [330, 690, ["sneak", "shush"], "armchair"],
+        [1250, 380, ["shush", "sneak"], "barrel"],
+        [880, 350, ["sneak", "binoculars"], "barrel"],
+        [160, 440, ["shush", "map"], "crates"],
+        [800, 700, ["ranger", "lounge"], "armchair"],
+        [590, 312, ["ranger", "map"], "armchair"]
+      ],
+      anchors: [
+        [45, 340, "table"],
+        [190, 330, "table"],
+        [235, 320, "table"],
+        [215, 226, "table"],
+        [300, 223, "table"],
+        [830, 212, "table"],
+        [950, 222, "table"],
+        [280, 268, "table"],
+        [290, 305, "table"],
+        [500, 62, "table"],
+        [470, 140, "table"],
+        [461, 201, "table"],
+        [400, 72, "table"],
+        [585, 60, "hang"],
+        [790, 262, "blanket"],
+        [825, 258, "blanket"],
+        [862, 278, "table"],
+        [930, 298, "table"],
+        [1020, 298, "table"],
+        [1130, 330, "table"],
+        [180, 430, "deck"],
+        [120, 470, "deck"],
+        [250, 500, "deck"],
+        [230, 575, "deck"],
+        [295, 615, "table"],
+        [440, 520, "deck"],
+        [470, 610, "deck"],
+        [560, 660, "deck"],
+        [780, 520, "deck"],
+        [830, 560, "deck"],
+        [840, 640, "deck"],
+        [445, 478, "table"],
+        [500, 500, "table"],
+        [580, 415, "table"],
+        [1040, 500, "blanket"],
+        [1110, 545, "blanket"],
+        [1180, 585, "blanket"],
+        [1010, 570, "blanket"],
+        [1100, 630, "blanket"],
+        [90, 520, "blanket"],
+        [140, 580, "blanket"],
+        [200, 625, "blanket"],
+        [1e3, 416, "post"],
+        [871, 528, "post"],
+        [85, 447, "post"]
+      ]
+    },
+    {
+      id: 11,
+      key: "night",
+      name: "Midnight Campfire",
+      blurb: "Marshmallows, moonlight and glowing eyes in the trees.",
+      par: 170,
+      tint: ["#7f95d8", 0.2],
+      dim: 0.8,
+      horizon: 250,
+      haze: [40, 60, 110],
+      pool: ["flashlight", "thermos", "smore", "sock", "map", "canteen", "harmonica", "beanie", "mug", "compass"],
+      decoys: ["teddy"],
+      bf: [
+        [90, 620, ["sneak", "shush"], "fern"],
+        [1220, 600, ["shush", "sneak"], "bush"],
+        [1020, 425, ["sneak", "shush"], "shrub"],
+        [800, 700, ["lounge", "sneak"], "rocks"],
+        [900, 322, ["binoculars", "shush"], "rocks"],
+        [560, 300, ["sneak", "shush"], "bush"],
+        [1190, 380, ["shush", "map"], "fern"]
+      ],
+      anchors: [
+        [220, 486, "table"],
+        [440, 625, "ground"],
+        [260, 650, "ground"],
+        [390, 650, "ground"],
+        [780, 620, "ground"],
+        [860, 650, "ground"],
+        [960, 660, "ground"],
+        [790, 398, "ground"],
+        [900, 398, "ground"],
+        [150, 495, "ground"],
+        [492, 560, "rock"],
+        [585, 548, "rock"],
+        [900, 690, "rock"],
+        [1050, 652, "rock"],
+        [810, 335, "rock"],
+        [750, 340, "rock"],
+        [270, 462, "log"],
+        [490, 435, "log"],
+        [150, 552, "log"],
+        [200, 566, "log"],
+        [255, 582, "log"],
+        [870, 490, "table"],
+        [900, 520, "table"],
+        [1e3, 530, "table"],
+        [1060, 520, "table"],
+        [820, 552, "table"],
+        [1070, 570, "table"],
+        [1110, 580, "table"],
+        [835, 418, "stump"],
+        [146, 285, "line"],
+        [200, 294, "line"],
+        [258, 303, "line"],
+        [230, 235, "hang"],
+        [295, 218, "hang"],
+        [1e3, 232, "hang"],
+        [1070, 232, "hang"],
+        [1120, 213, "hang"],
+        [1200, 600, "bush", "fern"],
+        [1150, 690, "bush", "fern"],
+        [40, 620, "bush", "fern"],
+        [30, 700, "bush", "fern"]
+      ]
+    },
+    {
+      id: 12,
+      key: "snow",
+      name: "Snowed-In Cabin",
+      blurb: "Trip finale: cocoa, snow and a very fuzzy neighbor.",
+      par: 175,
+      tint: ["#dce8ff", 0.08],
+      horizon: 330,
+      cover: ["snowdrift"],
+      haze: [215, 228, 245],
+      finale: "mug",
+      pool: ["mitten", "beanie", "skates", "thermos", "pie", "keys", "lantern", "gloves", "boot", "sunglasses"],
+      decoys: ["teddy"],
+      bf: [
+        [1170, 600, ["mug"], "snowbush"],
+        [330, 700, ["mug"], "snowdrift"],
+        [215, 470, ["mug"], "snowdrift"],
+        [1010, 640, ["mug"], "woodpile"],
+        [480, 452, ["mug"], "snowrocks"],
+        [60, 560, ["mug"], "snowbush"],
+        [780, 600, ["mug"], "snowdrift"]
+      ],
+      anchors: [
+        [690, 475, "deck"],
+        [740, 490, "deck"],
+        [780, 470, "deck"],
+        [620, 520, "deck"],
+        [640, 545, "deck"],
+        [855, 456, "table"],
+        [667, 427, "table"],
+        [905, 490, "post"],
+        [1055, 456, "post"],
+        [794, 475, "post"],
+        [1225, 400, "post"],
+        [980, 322, "hang"],
+        [1080, 314, "hang"],
+        [1100, 400, "hang"],
+        [400, 640, "ground"],
+        [300, 575, "ground"],
+        [200, 690, "ground"],
+        [469, 610, "ground"],
+        [561, 691, "ground"],
+        [500, 540, "ground"],
+        [690, 640, "ground"],
+        [430, 480, "ground"],
+        [140, 520, "ground"],
+        [177, 456, "ground"],
+        [215, 398, "ground"],
+        [330, 410, "ground"],
+        [940, 680, "ground"],
+        [1120, 652, "ground"],
+        [1175, 615, "stump"],
+        [155, 570, "stump"],
+        [250, 430, "log"],
+        [975, 574, "log"],
+        [940, 583, "log"],
+        [495, 455, "bush", "snowbush"],
+        [275, 665, "bush", "snowbush"],
+        [1010, 690, "bush", "snowbush"],
+        [30, 640, "bush", "snowbush"],
+        [1215, 560, "bush", "snowbush"]
+      ]
+    }
+  ] };
+  var TRIPS = [TRIP1, TRIP2];
+  var ALL_SCENES = TRIP1.scenes.concat(TRIP2.scenes);
 
   // src/place.js
   var SW = 2560;
@@ -519,8 +981,8 @@
     if (w.key === "hatchet" && sp[2] === "stump") rest = 0.05;
     seat(o, img, rest, hang);
     o.shadow = SURF_SHADOW[sp[2]] != null ? SURF_SHADOW[sp[2]] : 0.8;
-    const occKey = sp[3] || (sp[2] === "ground" && R() < 0.4 ? R() < 0.7 ? "grass" : "fern" : null);
-    if (occKey && !hang) o.occ = occluder(occKey, o, R, IMG2[occKey], occKey === "grass" ? 0.4 : sp[2] === "bush" ? 0.5 : 0.42);
+    const cov = sc.cover || ["grass", "fern"], occKey = sp[3] || (sp[2] === "ground" && cov.length && R() < 0.4 ? cov.length === 1 || R() < 0.7 ? cov[0] : cov[1] : null);
+    if (occKey && !hang) o.occ = occluder(occKey, o, R, IMG2[occKey], occKey === "grass" || occKey === "snowdrift" ? 0.4 : sp[2] === "bush" ? 0.5 : 0.42);
     return o;
   }
   function layout(sc, seed, IMG2, nList) {
@@ -1030,7 +1492,13 @@
     ranger: { wind: 0.18, crowd: 0.3, birds: 1.3, woodpecker: true },
     dock: { wind: 0.14, lap: true, water: 0.05, crowd: 0.6, birds: 0.7 },
     trailhead: { wind: 0.16, crowd: 0.7, birds: 1, doors: true },
-    lookout: { wind: 0.38, crowd: 0.25, birds: 0.5, eagle: true }
+    lookout: { wind: 0.38, crowd: 0.25, birds: 0.5, eagle: true },
+    gorge: { wind: 0.14, water: 0.34, crowd: 0.2, birds: 0.9, eagle: true },
+    swamp: { wind: 0.06, lap: true, water: 0.06, birds: 0.6, ducks: true },
+    logging: { wind: 0.14, crowd: 0.35, birds: 0.9, woodpecker: true },
+    office: { wind: 0.03, fire: true, crowd: 0.3, doors: true },
+    night: { wind: 0.07, fire: true, water: 0.06, crowd: 0.25 },
+    snow: { wind: 0.34, fire: true, crowd: 0.12, birds: 0.25 }
   };
   function stopAmbience() {
     for (const n of ambNodes) {
@@ -1338,7 +1806,7 @@
   }
 
   // src/main.js
-  var VERSION = "0.1.1";
+  var VERSION = "0.1.2";
   var ITCH = window.BBTARGET === "itch";
   var QS = new URLSearchParams(location.search);
   var cv = document.getElementById("c");
@@ -1348,7 +1816,8 @@
   var DPR = 1;
   var SAFE = { top: 0, right: 0, bottom: 0, left: 0 };
   var FONT = '"Trebuchet MS","Segoe UI",system-ui,Arial,sans-serif';
-  var SCENES = TRIP1.scenes;
+  var SCENES = ALL_SCENES;
+  var tripOf = (id) => Math.max(0, TRIPS.findIndex((t) => t.scenes.some((q) => q.id === id)));
   var runHost = () => {
     try {
       return !!(window.BBAds && window.BBAds.isRunHost && window.BBAds.isRunHost());
@@ -1670,7 +2139,7 @@
   function gradeSprite(c, sc, o, gs, hang) {
     const w = c.width, h = c.height, x = c.getContext("2d", { willReadFrequently: true }), im = x.getImageData(0, 0, w, h), d = im.data;
     const tc = hex(sc.tint[0]), ta = Math.min(0.3, sc.tint[1] * 1.7) * gs, dep = clamp2(((o.ay != null ? o.ay : o.y) / 2 - sc.horizon) / (720 - sc.horizon), 0, 1);
-    const hz = (1 - dep) * 0.12 * gs, haze = [150, 168, 150], sat = 1 - 0.2 * gs, con = 1 - 0.12 * gs, br = 1 - 0.07 * gs;
+    const hz = (1 - dep) * 0.12 * gs * (sc.haze ? 1.5 : 1), haze = sc.haze || [150, 168, 150], sat = 1 - 0.2 * gs, con = 1 - 0.12 * gs, br = (1 - 0.07 * gs) * (sc.dim ? 1 - (1 - sc.dim) * gs : 1);
     for (let py = 0; py < h; py++) {
       const fy = py / h, ao = hang ? 1 : 1 - 0.17 * gs * clamp2((fy - 0.5) / 0.5, 0, 1);
       for (let px = 0; px < w; px++) {
@@ -3136,22 +3605,33 @@
     const u = U();
     menuBg(0.62);
     backBtn();
-    text("TRIP 1: " + TRIP1.name.toUpperCase(), W / 2, 40 * u + SAFE.top, 24 * u, "#ffe08a", "center", { max: W - 260 * u });
-    text("\u2605 " + totalStars() + " / " + SCENES.length * 3, W - 20 * u - SAFE.right, 40 * u + SAFE.top, 18 * u, "#ffd23a", "right");
-    const land = W > H * 1.1, cols = land ? 3 : 2, rows = Math.ceil(SCENES.length / cols);
-    const top = 82 * u + SAFE.top, bottom = H - 44 * u - SAFE.bottom, gap = 12 * u;
+    if (G.tripIdx == null) {
+      const f = SCENES.find((q) => unlocked(q.id) && !SAVE.done[q.id]) || SCENES[SCENES.length - 1];
+      G.tripIdx = tripOf(f.id);
+    }
+    const T = TRIPS[G.tripIdx], list = T.scenes;
+    text("TRIP " + (G.tripIdx + 1) + ": " + T.name.toUpperCase(), W / 2, 36 * u + SAFE.top, 22 * u, "#ffe08a", "center", { max: W - 260 * u });
+    text("\u2605 " + totalStars() + " / " + SCENES.length * 3, W - 20 * u - SAFE.right, 36 * u + SAFE.top, 18 * u, "#ffd23a", "right");
+    const tw = Math.min(130 * u, (W - 40 * u) / 2 - 6 * u), th0 = 30 * u, ty = 58 * u + SAFE.top;
+    TRIPS.forEach((t, ti) => button("trip" + (ti + 1), W / 2 + (ti - TRIPS.length / 2) * (tw + 8 * u) + 4 * u, ty, tw, th0, "TRIP " + (ti + 1), () => {
+      G.tripIdx = ti;
+    }, { style: ti === G.tripIdx ? "green" : "dark", size: 15 * u }));
+    const land = W > H * 1.1, cols = land ? 3 : 2, rows = Math.ceil(list.length / cols);
+    const top = 98 * u + SAFE.top, bottom = H - 44 * u - SAFE.bottom, gap = 12 * u;
     let cw = (W - 30 * u - gap * (cols - 1)) / cols, ch = (bottom - top - gap * (rows - 1)) / rows;
     cw = Math.min(cw, ch * 1.45);
     ch = Math.min(ch, cw / 1.3);
     const x0 = (W - (cw * cols + gap * (cols - 1))) / 2;
-    SCENES.forEach((s, i) => {
+    list.forEach((s, i) => {
       const x = x0 + i % cols * (cw + gap), y = top + Math.floor(i / cols) * (ch + gap), un = unlocked(s.id);
+      const prev = SCENES.find((q) => q.id === s.id - 1);
       const b = button("scene" + s.id, x, y, cw, ch, "", () => {
         if (un) {
           G.briefId = s.id;
+          G.tripIdx = tripOf(s.id);
           G.mode = "relaxed";
           setScreen("brief");
-        } else G.msg = { text: "Finish " + SCENES[i - 1].name + " to unlock!", until: G.t + 2 };
+        } else G.msg = { text: "Finish " + (prev ? prev.name : "the last scene") + " to unlock!", until: G.t + 2 };
       }, { style: "dark", icon: () => {
       } });
       const th = IMG["thumb-" + s.key], ih2 = ch * 0.68, pad = 6 * u;
@@ -3164,7 +3644,7 @@
         g.fillRect(x, y, cw, ch);
       }
       g.restore();
-      text(i + 1 + ". " + s.name, x + cw / 2, y + pad + ih2 + (ch - ih2 - pad) * 0.32, Math.min(15 * u, ch * 0.09), un ? "#fff" : "#aaa", "center", { max: cw - 12 });
+      text(s.id + ". " + s.name, x + cw / 2, y + pad + ih2 + (ch - ih2 - pad) * 0.32, Math.min(15 * u, ch * 0.09), un ? "#fff" : "#aaa", "center", { max: cw - 12 });
       if (un) stars(x + cw / 2, y + pad + ih2 + (ch - ih2 - pad) * 0.68, SAVE.stars[s.id] || 0, Math.min(9 * u, ch * 0.055));
       else {
         g.fillStyle = "#ddd";
@@ -3180,7 +3660,7 @@
       if (SAVE.cones[s.id]) spriteIcon("goldcone", x + cw - 18 * u, y + 18 * u, 22 * u);
       if (s.finale) text("FINALE", x + 34 * u, y + 18 * u, 11 * u, "#ffd23a");
     });
-    text("Trips 2-4 (Town & Fair, Snow Country, Big City) are coming soon!", W / 2, H - 22 * u - SAFE.bottom, 13 * u, "#cde", "center", { w: 700, lw: 3, max: W - 20 });
+    text("More trips (Town & Fair, Big City and beyond) are coming soon!", W / 2, H - 22 * u - SAFE.bottom, 13 * u, "#cde", "center", { w: 700, lw: 3, max: W - 20 });
   }
   function drawBrief() {
     const u = U(), s = SCENES.find((q) => q.id === G.briefId);
@@ -3342,6 +3822,7 @@
     button("r_next", px + 40 * u + bw * 2, by, bw, 50 * u, nxt ? "NEXT" : "DONE", () => leaveResult(() => {
       if (nxt) {
         G.briefId = nxt.id;
+        G.tripIdx = tripOf(nxt.id);
         G.mode = "relaxed";
         setScreen("brief");
       } else setScreen("map");

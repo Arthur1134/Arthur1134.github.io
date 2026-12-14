@@ -1,0 +1,21 @@
+{
+  "name": "Skye Hop",
+  "short_name": "Skye Hop",
+  "start_url": "index.html",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#1a5fb4",
+  "theme_color": "#1a5fb4",
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

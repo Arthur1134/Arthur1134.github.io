@@ -21655,8 +21655,84 @@ var HHAds = {
     }
   }
 };
+function life(name) {
+  try {
+    const l = window.HHLifecycle;
+    const r2 = l && typeof l[name] === "function" ? l[name]() : void 0;
+    if (name !== "back") HHStorage.flush();
+    return r2;
+  } catch (_2) {
+    return void 0;
+  }
+}
+try {
+  await sdkReady();
+} catch (_2) {
+}
+try {
+  const lc = isRunHost() ? instance.lifecycles : null;
+  if (lc) {
+    if (typeof lc.onPause === "function") lc.onPause(function() {
+      life("pause");
+    });
+    if (typeof lc.onSleep === "function") lc.onSleep(function() {
+      life("pause");
+    });
+    if (typeof lc.onQuit === "function") lc.onQuit(function() {
+      life("pause");
+    });
+    if (typeof lc.onBackButton === "function") {
+      lc.onBackButton(function() {
+        const handled = life("back");
+        if (!handled) {
+          HHStorage.flush();
+          try {
+            catchVoid(instance.requestPopOrQuit());
+          } catch (_2) {
+          }
+        }
+      });
+    }
+    if (typeof lc.onSafeAreaChanged === "function") lc.onSafeAreaChanged(function() {
+      applySafeArea(0);
+    });
+  }
+} catch (_2) {
+}
+try {
+  document.addEventListener("visibilitychange", function() {
+    if (document.hidden) HHStorage.flush();
+  });
+  window.addEventListener("pagehide", function() {
+    HHStorage.flush();
+  });
+} catch (_2) {
+}
+function applySafeArea(tries) {
+  try {
+    if (!isRunHost()) return;
+    const sys = instance.system;
+    if (!sys || typeof sys.getSafeArea !== "function") return;
+    const sa = sys.getSafeArea();
+    const out = {};
+    ["top", "right", "bottom", "left"].forEach(function(k2) {
+      out[k2] = Math.max(0, Math.min(200, Number(sa && sa[k2]) || 0));
+    });
+    window.HHSafe = out;
+    try {
+      window.dispatchEvent(new Event("resize"));
+    } catch (_2) {
+    }
+  } catch (_2) {
+    if (tries < 10) setTimeout(function() {
+      applySafeArea(tries + 1);
+    }, 300);
+  }
+}
+applySafeArea(0);
 try {
   window.HHAds = HHAds;
+  window.HHStorage = HHStorage;
   window.HHAnalytics = HHAnalytics;
   window.RundotGameAPI = instance;
 } catch (_2) {

@@ -1,6 +1,6 @@
 {
   "game": "Gift Box Tetris-Pack",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "date": "2026-12-15",
-  "notes": "First playable: Lunchbox Tetris-Pack rules with toys and a Christmas gift box."
+  "notes": "Adds Wish List Orders (10 kid letters, bonus stars for wished-for toys) and the Advent Calendar (25 daily doors with verified perfect fits, golden bow reward)."
 }

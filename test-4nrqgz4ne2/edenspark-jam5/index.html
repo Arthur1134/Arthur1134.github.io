@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>EdenSpark Game Jam #5 — Prototype Picker</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9C%A8%3C/text%3E%3C/svg%3E" />
+<style>
+  :root { --gold: #f5cd6a; --cream: #fff8ea; --bg: #0f1218; --card: #171c26; --border: rgba(245, 205, 106, 0.38); }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh;
+    background: radial-gradient(circle at 50% 0%, #242b3c, #0c0f15 70%);
+    color: var(--cream);
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 28px 20px;
+  }
+  header { text-align: center; max-width: 780px; margin-bottom: 24px; }
+  .pill {
+    display: inline-block; padding: 5px 13px; border-radius: 999px;
+    background: linear-gradient(135deg, #ffe28a, #d19122); color: #201405;
+    font-size: 12px; font-weight: 800; letter-spacing: 0.8px; text-transform: uppercase;
+  }
+  h1 { margin: 10px 0 6px; font-family: Georgia, serif; font-size: 34px; }
+  header p { margin: 0; color: #cad4e4; font-size: 15px; line-height: 1.5; }
+  .grid {
+    width: min(1040px, 100%);
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+    gap: 24px;
+  }
+  .card {
+    background: var(--card); border: 1.5px solid var(--border);
+    border-radius: 18px; overflow: hidden;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.55);
+    display: flex; flex-direction: column;
+    transition: transform 0.16s ease, box-shadow 0.16s ease;
+  }
+  .card:hover { transform: translateY(-4px); box-shadow: 0 26px 60px rgba(0,0,0,0.7); }
+  .card img { width: 100%; aspect-ratio: 16/9; object-fit: cover; display: block; }
+  .card-body { padding: 18px 20px 20px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
+  .card h2 { margin: 0; font-family: Georgia, serif; color: var(--gold); font-size: 24px; }
+  .card p { margin: 0; color: #d6dfec; font-size: 14px; line-height: 1.5; flex: 1; }
+  .play-btn {
+    display: inline-block; text-align: center; text-decoration: none;
+    background: linear-gradient(180deg, #ffe28a, #cf8e1d);
+    color: #201405; font-weight: 800; font-size: 15px;
+    padding: 12px 18px; border-radius: 10px;
+    box-shadow: 0 6px 18px rgba(207, 142, 29, 0.3);
+  }
+  footer { margin-top: 22px; font-size: 12.5px; color: #95a4bc; text-align: center; }
+</style>
+</head>
+<body>
+  <header>
+    <span class="pill">EdenSpark Game Jam #5 · Theme: "Miracles"</span>
+    <h1>Playable Test Stage Picker</h1>
+    <p>Try both Stage 1 prototypes back-to-back and pick whichever feels more fun to build in EdenSpark! Made by Retrogamingdad.</p>
+  </header>
+  <main class="grid">
+    <article class="card">
+      <img src="guardian-of-the-clumsy/assets/cover.jpg" alt="Guardian of the Clumsy" />
+      <div class="card-body">
+        <h2>Guardian of the Clumsy</h2>
+        <p><b>Stage 1 — Sunnybrook Lane:</b> Play an unseen golden guardian angel saving oblivious hiker Barnaby from 6 slapstick disasters with last-second Close-Call Miracles and Golden Gusts.</p>
+        <a class="play-btn" href="guardian-of-the-clumsy/index.html">▶ Try Guardian of the Clumsy</a>
+      </div>
+    </article>
+    <article class="card">
+      <img src="one-in-a-million/assets/cover.jpg" alt="One in a Million" />
+      <div class="card-body">
+        <h2>One in a Million</h2>
+        <p><b>Stage 1 — The Astral Parlor:</b> A tactile 3-encounter dice roguelike where you roll 5 sculpted dice, bend probability with Miracle Spells (Nudge, Mirror Twin, Golden 6), and draft Miracle Charms.</p>
+        <a class="play-btn" href="one-in-a-million/index.html">▶ Try One in a Million</a>
+      </div>
+    </article>
+  </main>
+  <footer>Tip: Both prototypes support mouse/touch, rebindable keyboard shortcuts, and gamepads. Once you pick a winner, we will port it directly into EdenSpark (daScript) for Jam #5 (deadline Mon, Jan 4, 2027 at 6:00 AM PT).</footer>
+</body>
+</html>

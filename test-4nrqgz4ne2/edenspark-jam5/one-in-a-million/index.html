@@ -1,0 +1,1082 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>One in a Million — Stage 1 Prototype</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9C%A8%3C/text%3E%3C/svg%3E" />
+<style>
+  :root {
+    --gold: #f5cd6a;
+    --gold-dim: #b58428;
+    --ivory: #fff8e8;
+    --teal-dark: #0a2022;
+    --panel: rgba(11, 24, 27, 0.88);
+    --border: rgba(245, 205, 106, 0.45);
+    --danger: #ff7b6b;
+    --shield: #7cd4ff;
+    --miracle: #ffe37a;
+  }
+  * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    background: #071113;
+    color: var(--ivory);
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    overflow: hidden;
+    display: flex; align-items: center; justify-content: center;
+  }
+  #stage-wrap {
+    position: relative;
+    width: min(100vw, calc(100vh * 16 / 9));
+    height: min(100vh, calc(100vw * 9 / 16));
+    background: url('assets/bg.jpg') center/cover no-repeat #0b2426;
+    box-shadow: 0 24px 70px rgba(0,0,0,0.8);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  #fx-canvas {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    pointer-events: none; z-index: 8;
+  }
+  .board {
+    position: relative; z-index: 2;
+    width: 100%; height: 100%;
+    padding: 18px 28px 16px;
+    display: flex; flex-direction: column; justify-content: space-between;
+  }
+  .top-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  }
+  .pill {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 7px 14px;
+    display: flex; align-items: center; gap: 10px;
+    backdrop-filter: blur(6px);
+    font-size: 13px; font-weight: 700;
+  }
+  .enc-steps { display: flex; gap: 6px; }
+  .enc-dot {
+    padding: 4px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 800;
+    background: rgba(255,255,255,0.08); color: #9db8b5;
+    border: 1px solid rgba(255,255,255,0.12);
+  }
+  .enc-dot.active {
+    background: linear-gradient(135deg, #ffe28a, #d19122);
+    color: #1f1405; border-color: #fff3c4;
+  }
+  .enc-dot.done {
+    background: rgba(105, 219, 155, 0.22);
+    color: #9bf2be; border-color: rgba(105, 219, 155, 0.5);
+  }
+
+  /* Arena Row */
+  .arena {
+    display: grid; grid-template-columns: 1fr 1.2fr; gap: 18px;
+    align-items: stretch; margin: 8px 0 4px;
+  }
+  .card-panel {
+    background: var(--panel);
+    border: 1.5px solid var(--border);
+    border-radius: 16px;
+    padding: 14px 18px;
+    backdrop-filter: blur(8px);
+    box-shadow: 0 12px 28px rgba(0,0,0,0.45);
+  }
+  .entity-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  }
+  .entity-name {
+    font-family: Georgia, serif; font-size: 20px; font-weight: 700; color: var(--gold);
+  }
+  .avatar-badge {
+    width: 56px; height: 56px; border-radius: 14px;
+    background: radial-gradient(circle at 35% 30%, #275356, #0d1f22);
+    border: 2px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 30px; flex-shrink: 0;
+    transition: transform 0.15s ease, filter 0.15s ease;
+  }
+  .avatar-badge.hit {
+    transform: scale(0.9) rotate(-6deg);
+    filter: brightness(1.8) saturate(1.6);
+  }
+  .hp-wrap { margin-top: 8px; }
+  .hp-labels {
+    display: flex; justify-content: space-between; font-size: 12px; font-weight: 700;
+    margin-bottom: 4px; color: #dfecea;
+  }
+  .bar-bg {
+    height: 12px; border-radius: 999px; background: rgba(255,255,255,0.1);
+    overflow: hidden; border: 1px solid rgba(255,255,255,0.16);
+  }
+  .bar-hp { height: 100%; background: linear-gradient(90deg, #e04f4f, #ff8566); transition: width 0.25s ease; }
+  .bar-player { height: 100%; background: linear-gradient(90deg, #2ca56d, #74e3a2); transition: width 0.25s ease; }
+  .intent-pill {
+    margin-top: 10px;
+    display: inline-flex; align-items: center; gap: 7px;
+    background: rgba(255, 123, 107, 0.16);
+    border: 1px solid rgba(255, 123, 107, 0.45);
+    color: #ffd0c9; padding: 5px 11px; border-radius: 999px;
+    font-size: 12.5px; font-weight: 700;
+  }
+  .charm-row {
+    margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px; min-height: 28px;
+  }
+  .charm-chip {
+    background: rgba(245, 205, 106, 0.14);
+    border: 1px solid rgba(245, 205, 106, 0.42);
+    color: var(--gold); padding: 3px 9px; border-radius: 999px;
+    font-size: 11.5px; font-weight: 700;
+  }
+
+  /* Center Dice Tray */
+  .tray {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 10px; padding: 6px 0;
+  }
+  .combo-banner {
+    background: rgba(11, 26, 29, 0.9);
+    border: 1.5px solid var(--gold);
+    border-radius: 999px;
+    padding: 6px 20px;
+    display: flex; align-items: center; gap: 14px;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.45);
+    font-size: 14px; font-weight: 800;
+  }
+  .combo-name { color: var(--gold); font-family: Georgia, serif; font-size: 16px; }
+  .dice-row {
+    display: flex; align-items: center; justify-content: center; gap: 18px;
+    padding: 10px 0;
+  }
+  .die-slot {
+    display: flex; flex-direction: column; align-items: center; gap: 6px;
+  }
+  .die {
+    width: 88px; height: 88px;
+    border-radius: 18px;
+    background: linear-gradient(145deg, #fffdf6, #e8dcc2);
+    border: 3px solid #c9b283;
+    box-shadow: 0 12px 24px rgba(0,0,0,0.55), inset 0 3px 6px rgba(255,255,255,0.9);
+    position: relative;
+    cursor: pointer;
+    transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+    display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr);
+    padding: 12px; gap: 4px; align-items: center; justify-items: center;
+  }
+  .die:hover { transform: translateY(-4px); }
+  .die.locked {
+    border-color: #7cd4ff;
+    box-shadow: 0 0 0 3px rgba(124, 212, 255, 0.35), 0 12px 24px rgba(0,0,0,0.55);
+    transform: translateY(-6px);
+  }
+  .die.golden {
+    background: linear-gradient(145deg, #fff4b8, #e6a825);
+    border-color: #fff6cf;
+    box-shadow: 0 0 22px rgba(255, 216, 102, 0.75), 0 12px 24px rgba(0,0,0,0.55);
+  }
+  .die.hexed {
+    background: linear-gradient(145deg, #d7c7ea, #967cb5);
+    border-color: #c295ff;
+  }
+  .die.rolling {
+    animation: tumble 0.28s ease-in-out;
+  }
+  .die.spell-target {
+    animation: pulseTarget 0.85s infinite ease-in-out;
+  }
+  @keyframes tumble {
+    0% { transform: scale(1) rotate(0deg); }
+    40% { transform: scale(1.12) rotate(-14deg) translateY(-10px); }
+    75% { transform: scale(0.95) rotate(10deg); }
+    100% { transform: scale(1) rotate(0deg); }
+  }
+  @keyframes pulseTarget {
+    0%, 100% { box-shadow: 0 0 0 3px rgba(255, 227, 122, 0.45), 0 10px 22px rgba(0,0,0,0.5); }
+    50% { box-shadow: 0 0 0 6px rgba(255, 227, 122, 0.95), 0 10px 22px rgba(0,0,0,0.5); }
+  }
+  .pip {
+    width: 14px; height: 14px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #3d2c1e, #160e08);
+    box-shadow: inset 0 1px 2px rgba(0,0,0,0.6);
+  }
+  .die.golden .pip {
+    background: radial-gradient(circle at 35% 35%, #754600, #381e00);
+  }
+  .die-tag {
+    font-size: 11px; font-weight: 800; letter-spacing: 0.4px;
+    padding: 2px 8px; border-radius: 999px;
+    background: rgba(11, 24, 27, 0.82);
+    border: 1px solid rgba(255,255,255,0.16);
+    color: #d6e4e2;
+  }
+  .die-tag.locked { color: #7cd4ff; border-color: rgba(124,212,255,0.55); }
+
+  /* Controls & Miracle Spells */
+  .controls-bar {
+    background: var(--panel);
+    border: 1.5px solid var(--border);
+    border-radius: 16px;
+    padding: 12px 16px;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    backdrop-filter: blur(8px);
+  }
+  .spell-group, .action-group { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  button {
+    font-family: inherit; cursor: pointer; border: none; border-radius: 10px;
+    font-weight: 700; transition: transform 0.12s ease, filter 0.12s ease, opacity 0.12s ease;
+  }
+  button:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.08); }
+  button:active:not(:disabled) { transform: translateY(1px); }
+  button:disabled { opacity: 0.42; cursor: not-allowed; }
+  .btn-gold {
+    background: linear-gradient(180deg, #ffe38e, #cf8e1d);
+    color: #201404; padding: 11px 20px; font-size: 14.5px;
+    box-shadow: 0 6px 18px rgba(207, 142, 29, 0.35);
+  }
+  .btn-teal {
+    background: linear-gradient(180deg, #2b6e72, #18464a);
+    border: 1px solid rgba(124, 212, 255, 0.4);
+    color: var(--ivory); padding: 10px 15px; font-size: 13.5px;
+  }
+  .btn-spell {
+    background: rgba(245, 205, 106, 0.13);
+    border: 1px solid rgba(245, 205, 106, 0.45);
+    color: var(--ivory); padding: 8px 12px; font-size: 12.5px;
+    display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
+  }
+  .btn-spell.armed {
+    background: linear-gradient(135deg, #ffe58f, #d4901a);
+    color: #201404; border-color: #fff5cc;
+  }
+  .btn-sub {
+    background: rgba(255,255,255,0.09);
+    border: 1px solid var(--border);
+    color: var(--ivory); padding: 6px 11px; font-size: 12px;
+  }
+  .spell-hint {
+    font-size: 12px; color: var(--gold); font-weight: 700; min-height: 16px;
+  }
+
+  /* Overlays */
+  .overlay {
+    position: absolute; inset: 0; z-index: 20;
+    background: radial-gradient(circle at 50% 35%, rgba(8, 22, 25, 0.65), rgba(5, 13, 15, 0.94));
+    display: flex; align-items: center; justify-content: center; padding: 24px;
+    transition: opacity 0.22s ease;
+  }
+  .overlay.hidden { opacity: 0; pointer-events: none; }
+  .title-card {
+    width: min(92%, 880px);
+    background: var(--panel);
+    border: 2px solid var(--border);
+    border-radius: 18px;
+    overflow: hidden;
+    display: grid; grid-template-columns: 1.15fr 1fr;
+    box-shadow: 0 24px 64px rgba(0,0,0,0.8);
+  }
+  .cover-box { position: relative; min-height: 310px; background: #071012; }
+  .cover-box img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .credit-pill {
+    position: absolute; left: 12px; bottom: 12px;
+    background: rgba(8, 18, 20, 0.86);
+    border: 1px solid var(--border);
+    color: var(--gold); padding: 5px 11px; border-radius: 999px;
+    font-size: 12px; font-weight: 700;
+  }
+  .title-body {
+    padding: 22px 24px; display: flex; flex-direction: column; justify-content: space-between; gap: 12px;
+  }
+  .badge {
+    display: inline-block; align-self: flex-start;
+    font-size: 11px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase;
+    color: #1f1405; background: linear-gradient(135deg, #ffe28a, #d99722);
+    padding: 4px 10px; border-radius: 999px;
+  }
+  h1, h2 { margin: 2px 0 0; font-family: Georgia, serif; color: var(--ivory); }
+  .subtitle { margin: 0; font-size: 13.5px; line-height: 1.45; color: #cfe0dd; }
+  .tips {
+    padding: 10px 12px; border-radius: 10px;
+    background: rgba(245, 205, 106, 0.08);
+    border: 1px solid rgba(245, 205, 106, 0.25);
+    font-size: 12.5px; line-height: 1.5; color: #e8f1ef;
+  }
+  .tips b { color: var(--gold); }
+  .modal-box {
+    width: min(92%, 680px);
+    background: var(--panel);
+    border: 2px solid var(--border);
+    border-radius: 18px;
+    padding: 22px 26px;
+    box-shadow: 0 24px 64px rgba(0,0,0,0.85);
+  }
+  .charm-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 16px 0 6px;
+  }
+  .charm-card {
+    background: rgba(255,255,255,0.06);
+    border: 1.5px solid var(--border);
+    border-radius: 14px; padding: 14px 12px;
+    text-align: center; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+    transition: transform 0.14s ease, background 0.14s ease;
+  }
+  .charm-card:hover {
+    transform: translateY(-4px);
+    background: rgba(245, 205, 106, 0.15);
+  }
+  .bind-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 7px 0; border-bottom: 1px solid rgba(255,255,255,0.08); font-size: 13.5px;
+  }
+  .bind-key {
+    min-width: 78px; padding: 5px 10px; border-radius: 8px;
+    background: rgba(255,255,255,0.1); border: 1px solid var(--border);
+    color: var(--gold); font-weight: 800;
+  }
+  .stat-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 16px 0 18px;
+  }
+  .stat-card {
+    background: rgba(255,255,255,0.07); border: 1px solid rgba(245,205,106,0.28);
+    border-radius: 10px; padding: 10px; text-align: center;
+  }
+  .stat-val { font-size: 22px; font-weight: 800; color: var(--gold); }
+  .stat-lbl { font-size: 11px; color: #c7dcd9; text-transform: uppercase; }
+</style>
+</head>
+<body>
+<div id="stage-wrap">
+  <canvas id="fx-canvas" width="1280" height="720"></canvas>
+
+  <div class="board">
+    <div class="top-bar">
+      <div class="pill">
+        <span style="color:var(--gold);font-family:Georgia,serif;font-size:15px">✦ One in a Million</span>
+        <div class="enc-steps" id="enc-steps"></div>
+      </div>
+      <div class="pill">
+        <span id="log-banner" style="color:#d6e9e6;font-weight:600;max-width:340px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Roll your dice &amp; bend fate!</span>
+      </div>
+      <div class="pill">
+        <button class="btn-sub" id="btn-mute">🔊 SFX</button>
+        <button class="btn-sub" id="btn-keys-hud">⌨ Keys</button>
+        <button class="btn-sub" id="btn-menu-hud">Menu</button>
+      </div>
+    </div>
+
+    <div class="arena">
+      <!-- Player Card -->
+      <div class="card-panel">
+        <div class="entity-head">
+          <div style="display:flex;align-items:center;gap:12px">
+            <div class="avatar-badge" id="player-avatar">🎲</div>
+            <div>
+              <div class="entity-name">Miracle Roller</div>
+              <div style="font-size:12px;color:#b8d4d1">
+                <span style="color:var(--shield)" id="p-shield">🛡️ 0 Shield</span> ·
+                <span style="color:var(--miracle)" id="p-miracle">✦ 4 / 8 Miracle</span>
+              </div>
+            </div>
+          </div>
+          <div style="text-align:right;font-size:12px;color:#cfe2df">
+            <div>Rerolls Left</div>
+            <div style="font-size:20px;font-weight:800;color:var(--gold)" id="p-rerolls">2</div>
+          </div>
+        </div>
+        <div class="hp-wrap">
+          <div class="hp-labels"><span>Vitality</span><span id="p-hp-txt">40 / 40 HP</span></div>
+          <div class="bar-bg"><div class="bar-player" id="p-hp-bar" style="width:100%"></div></div>
+        </div>
+        <div class="charm-row" id="charm-row">
+          <span style="font-size:11.5px;color:#8fb0ad">No Miracle Charms yet — win an encounter to draft one!</span>
+        </div>
+      </div>
+
+      <!-- Enemy Card -->
+      <div class="card-panel">
+        <div class="entity-head">
+          <div style="display:flex;align-items:center;gap:12px">
+            <div class="avatar-badge" id="enemy-avatar">👺</div>
+            <div>
+              <div class="entity-name" id="enemy-name">Mischievous Imp</div>
+              <div style="font-size:12px;color:#b8d4d1" id="enemy-sub">Encounter 1 of 3 · Astral Parlor</div>
+            </div>
+          </div>
+          <div style="font-size:13px;font-weight:800;color:var(--shield)" id="e-shield"></div>
+        </div>
+        <div class="hp-wrap">
+          <div class="hp-labels"><span>Enemy HP</span><span id="e-hp-txt">42 / 42 HP</span></div>
+          <div class="bar-bg"><div class="bar-hp" id="e-hp-bar" style="width:100%"></div></div>
+        </div>
+        <div class="intent-pill" id="enemy-intent">⚔️ Next Turn: Strikes for 8 damage</div>
+      </div>
+    </div>
+
+    <!-- Center Dice Tray -->
+    <div class="tray">
+      <div class="combo-banner">
+        <span class="combo-name" id="combo-name">Pair</span>
+        <span style="color:#ff9b85" id="combo-dmg">⚔️ 9 DMG</span>
+        <span style="color:var(--shield)" id="combo-shd"></span>
+        <span style="color:var(--miracle)" id="combo-mir"></span>
+      </div>
+      <div class="spell-hint" id="spell-hint">Click any die (or press 1–5) to Hold it between rerolls.</div>
+      <div class="dice-row" id="dice-row"></div>
+    </div>
+
+    <!-- Controls & Miracle Spells -->
+    <div class="controls-bar">
+      <div class="spell-group">
+        <button class="btn-spell" id="sp-nudge">
+          <span><b>✦1 Nudge +1</b> <small style="opacity:0.75">[Q]</small></span>
+          <small style="opacity:0.8">Raise 1 die face by +1</small>
+        </button>
+        <button class="btn-spell" id="sp-mirror">
+          <span><b>✦2 Mirror Twin</b> <small style="opacity:0.75">[W]</small></span>
+          <small style="opacity:0.8">Copy highest die to target</small>
+        </button>
+        <button class="btn-spell" id="sp-gold6">
+          <span><b>✦3 Golden 6</b> <small style="opacity:0.75">[E]</small></span>
+          <small style="opacity:0.8">Turn die into +50% crit 6</small>
+        </button>
+      </div>
+      <div class="action-group">
+        <button class="btn-teal" id="btn-reroll">🎲 Reroll Unlocked [R]</button>
+        <button class="btn-gold" id="btn-strike">⚔️ Strike! [Space]</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Title Overlay -->
+  <div id="title-overlay" class="overlay">
+    <div class="title-card">
+      <div class="cover-box">
+        <img src="assets/cover.jpg" alt="One in a Million cover art" />
+        <div class="credit-pill">Made by Retrogamingdad</div>
+      </div>
+      <div class="title-body">
+        <div>
+          <span class="badge">EdenSpark Jam #5 Prototype · Stage 1</span>
+          <h1>One in a Million</h1>
+          <p class="subtitle">Step into the Astral Parlor for a 3-encounter dice roguelike! Roll five sculpted dice, hold lucky faces, spend Miracle Energy to bend probability, and draft Miracle Charms to pull off impossible combos.</p>
+        </div>
+        <div class="tips">
+          • <b>Click dice</b> (or press <b>1–5</b>) to Lock/Hold before rerolling (<b>R</b>).<br/>
+          • Cast <b>Miracle Spells</b> (<b>Q / W / E</b>) to nudge pips, mirror faces, or forge a radiant <b>Golden 6</b>!<br/>
+          • Press <b>Space</b> to Strike and clear all 3 Parlor encounters.
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+          <button class="btn-gold" id="btn-play" style="flex:1">▶ Play Stage 1</button>
+          <button class="btn-sub" id="btn-keys" style="padding:10px 14px">⌨ Keybinds</button>
+          <button class="btn-sub" style="padding:10px 14px" onclick="location.href='../index.html'">← Picker</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Charm Draft Overlay -->
+  <div id="charm-overlay" class="overlay hidden">
+    <div class="modal-box" style="text-align:center">
+      <span class="badge">Encounter Cleared!</span>
+      <h2 style="font-size:26px;margin-top:8px">Choose a Miracle Charm</h2>
+      <p class="subtitle">Your luck deepens — pick one relic to carry into the next parlor duel.</p>
+      <div class="charm-grid" id="charm-choices"></div>
+    </div>
+  </div>
+
+  <!-- Keybinds Overlay -->
+  <div id="keys-overlay" class="overlay hidden">
+    <div class="modal-box" style="max-width:460px">
+      <h2>Keyboard &amp; Controller Controls</h2>
+      <p class="subtitle" style="margin-bottom:10px">Click any key to rebind. Mouse, touch, and gamepad (A = Strike, X = Reroll, LB/RB = Spells) also work.</p>
+      <div id="bind-list"></div>
+      <div style="display:flex;gap:10px;margin-top:14px">
+        <button class="btn-gold" id="btn-keys-close" style="flex:1">Done</button>
+        <button class="btn-sub" id="btn-keys-reset" style="padding:10px 14px">Reset Defaults</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- End Screen Overlay -->
+  <div id="end-overlay" class="overlay hidden">
+    <div class="modal-box" style="max-width:520px;text-align:center">
+      <span class="badge" id="end-badge">Stage 1 Complete!</span>
+      <h2 id="end-title" style="font-size:28px;margin-top:8px">You Defied the Odds!</h2>
+      <p class="subtitle" id="end-desc">The Clockwork Fatekeeper bows to your impossible luck.</p>
+      <div class="stat-grid">
+        <div class="stat-card"><div class="stat-val" id="st-best">-</div><div class="stat-lbl">Best Hand</div></div>
+        <div class="stat-card"><div class="stat-val" id="st-miracles">0</div><div class="stat-lbl">Miracles Cast</div></div>
+        <div class="stat-card"><div class="stat-val" id="st-dmg">0</div><div class="stat-lbl">Total Damage</div></div>
+      </div>
+      <div style="display:flex;gap:10px">
+        <button class="btn-gold" id="btn-replay" style="flex:1">↻ Play Stage 1 Again</button>
+        <button class="btn-sub" style="padding:10px 16px" onclick="location.href='../index.html'">← Prototype Picker</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  // === EdenSpark-portable modular dice roguelike state ===
+  const fxCanvas = document.getElementById('fx-canvas');
+  const fctx = fxCanvas.getContext('2d');
+  const W = 1280, H = 720;
+
+  // --- Procedural Audio ---
+  let audioCtx = null, muted = false;
+  function ensureAudio() {
+    if (muted) return null;
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+    return audioCtx;
+  }
+  function tone(f1, f2, dur, type='triangle', gVal=0.12, delay=0) {
+    const ac = ensureAudio(); if (!ac) return;
+    const t = ac.currentTime + delay;
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = type; o.frequency.setValueAtTime(f1, t);
+    if (f2 !== f1) o.frequency.exponentialRampToValueAtTime(Math.max(40, f2), t + dur);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(gVal, t + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(ac.destination);
+    o.start(t); o.stop(t + dur + 0.02);
+  }
+  const sfx = {
+    roll() {
+      for (let i = 0; i < 4; i++) tone(260 + Math.random()*220, 140, 0.06, 'square', 0.05, i * 0.045);
+    },
+    click() { tone(520, 620, 0.07, 'sine', 0.08); },
+    miracle() {
+      [587.33, 783.99, 987.77, 1318.5].forEach((n, i) => tone(n, n*1.02, 0.24, 'triangle', 0.11, i*0.045));
+    },
+    strike(big) {
+      tone(big ? 160 : 210, 58, 0.24, 'sawtooth', big ? 0.16 : 0.12);
+      if (big) [523, 659, 784, 1046].forEach((n, i) => tone(n, n, 0.25, 'triangle', 0.1, i*0.04));
+    },
+    hurt() { tone(180, 82, 0.22, 'sawtooth', 0.13); },
+    win() { [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((n, i) => tone(n, n, 0.32, 'triangle', 0.13, i*0.08)); }
+  };
+
+  // --- FX Particles & Floaters ---
+  let particles = [], floaters = [];
+  function burst(x, y, color, count=24) {
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2, sp = 90 + Math.random() * 240;
+      particles.push({ x, y, vx: Math.cos(a)*sp, vy: Math.sin(a)*sp - 40, life: 0.7+Math.random()*0.4, max: 1.1, r: 3+Math.random()*4, color });
+    }
+  }
+  function popup(x, y, text, color='#ffe37a') {
+    floaters.push({ x, y, text, color, life: 1.15 });
+  }
+  let lastT = performance.now();
+  function fxLoop(now) {
+    const dt = Math.min(0.05, (now - lastT)/1000); lastT = now;
+    fctx.clearRect(0, 0, W, H);
+    for (const p of particles) {
+      p.x += p.vx*dt; p.y += p.vy*dt; p.vy += 240*dt; p.life -= dt;
+      fctx.save(); fctx.globalAlpha = Math.max(0, p.life/p.max); fctx.fillStyle = p.color;
+      fctx.beginPath(); fctx.arc(p.x, p.y, p.r, 0, Math.PI*2); fctx.fill(); fctx.restore();
+    }
+    particles = particles.filter(p => p.life > 0);
+    for (const f of floaters) {
+      f.y -= 50*dt; f.life -= dt;
+      fctx.save(); fctx.globalAlpha = Math.min(1, f.life*1.5);
+      fctx.font = '900 26px system-ui, sans-serif'; fctx.textAlign = 'center';
+      fctx.lineWidth = 5; fctx.strokeStyle = 'rgba(7, 17, 19, 0.9)';
+      fctx.strokeText(f.text, f.x, f.y);
+      fctx.fillStyle = f.color; fctx.fillText(f.text, f.x, f.y); fctx.restore();
+    }
+    floaters = floaters.filter(f => f.life > 0);
+    pollGamepad();
+    requestAnimationFrame(fxLoop);
+  }
+  requestAnimationFrame(fxLoop);
+
+  // --- Data Tables ---
+  const ENCOUNTERS = [
+    {
+      name: 'Mischievous Imp', avatar: '👺', maxHp: 42,
+      moves: [
+        { type: 'atk', dmg: 8, text: '⚔️ Strikes for 8 damage' },
+        { type: 'atk_shd', dmg: 6, shd: 6, text: '🛡️ Gains 6 Shield & Strikes for 6' },
+      ]
+    },
+    {
+      name: 'Iron Automaton', avatar: '🤖', maxHp: 64,
+      moves: [
+        { type: 'atk_shd', dmg: 9, shd: 8, text: '🛡️ Fortifies +8 & Strikes for 9' },
+        { type: 'atk', dmg: 13, text: '⚔️ Heavy Piston Slam for 13 damage' },
+      ]
+    },
+    {
+      name: 'Clockwork Fatekeeper', avatar: '🕰️', maxHp: 88, boss: true,
+      moves: [
+        { type: 'hex', dmg: 10, text: '✨ Hexes a Die (-1) & Strikes for 10' },
+        { type: 'atk_shd', dmg: 12, shd: 10, text: '🛡️ Gains 10 Shield & Strikes for 12' },
+        { type: 'atk', dmg: 15, text: '⚔️ Pendulum Cleave for 15 damage!' },
+      ]
+    }
+  ];
+
+  const CHARMS = [
+    { id: 'clover', icon: '🍀', name: 'Four-Leaf Clover', desc: '+1 Free Reroll every turn.' },
+    { id: 'sunset', icon: '☀️', name: 'Loaded Sunset', desc: 'Every 6 in your hand adds +5 bonus damage.' },
+    { id: 'penny',  icon: '🪙', name: 'Lucky Penny', desc: 'Every Strike also grants +6 Shield.' },
+    { id: 'prism',  icon: '🔮', name: 'Echo Prism', desc: 'Gain +2 Miracle Energy at the start of each turn.' },
+    { id: 'seren',  icon: '🌟', name: 'Serendipity', desc: 'Straights & Full Houses heal +8 HP.' },
+    { id: 'gilded', icon: '💎', name: 'Gilded Pip', desc: 'All Strikes deal +25% bonus damage.' },
+  ];
+
+  // Pip positions in 3x3 grid (indices 0..8)
+  const PIPS = {
+    1: [4],
+    2: [2, 6],
+    3: [2, 4, 6],
+    4: [0, 2, 6, 8],
+    5: [0, 2, 4, 6, 8],
+    6: [0, 2, 3, 5, 6, 8],
+  };
+
+  // --- Rebindable Controls ---
+  const DEFAULT_BINDS = {
+    d1: 'Digit1', d2: 'Digit2', d3: 'Digit3', d4: 'Digit4', d5: 'Digit5',
+    reroll: 'KeyR', strike: 'Space', nudge: 'KeyQ', mirror: 'KeyW', gold6: 'KeyE'
+  };
+  let binds = Object.assign({}, DEFAULT_BINDS);
+  try {
+    const s = JSON.parse(localStorage.getItem('oiam_binds_v1') || 'null');
+    if (s) binds = Object.assign({}, DEFAULT_BINDS, s);
+  } catch {}
+  let listeningBind = null;
+  function prettyKey(c) {
+    if (c === 'Space') return 'Space';
+    if (c.startsWith('Digit')) return c.slice(5);
+    if (c.startsWith('Key')) return c.slice(3);
+    return c;
+  }
+  function renderBinds() {
+    const list = document.getElementById('bind-list');
+    const items = [
+      ['d1','Hold/Target Die 1'], ['d2','Hold/Target Die 2'], ['d3','Hold/Target Die 3'],
+      ['d4','Hold/Target Die 4'], ['d5','Hold/Target Die 5'],
+      ['reroll','Reroll Unlocked Dice'], ['strike','Strike with Hand'],
+      ['nudge','Spell: Nudge +1'], ['mirror','Spell: Mirror Twin'], ['gold6','Spell: Golden 6'],
+    ];
+    list.innerHTML = '';
+    for (const [k, lbl] of items) {
+      const r = document.createElement('div'); r.className = 'bind-row';
+      r.innerHTML = '<span>' + lbl + '</span>';
+      const b = document.createElement('button'); b.className = 'bind-key';
+      b.textContent = listeningBind === k ? 'Press key...' : prettyKey(binds[k]);
+      b.onclick = () => { listeningBind = k; renderBinds(); };
+      r.appendChild(b); list.appendChild(r);
+    }
+  }
+
+  // --- Run State ---
+  let mode = 'title'; // title | playing | draft | end
+  let encIdx = 0;
+  let player = { hp: 40, maxHp: 40, shield: 0, miracle: 4, maxMiracle: 8, rerolls: 2, charms: [] };
+  let enemy = { hp: 42, maxHp: 42, shield: 0, moveIdx: 0 };
+  let dice = [];
+  let armedSpell = null; // null | 'nudge' | 'mirror' | 'gold6'
+  let busy = false;
+  let stats = { bestHand: 'High Dice', bestRank: 0, miraclesCast: 0, totalDmg: 0 };
+
+  function hasCharm(id) { return player.charms.some(c => c.id === id); }
+
+  function evaluateHand() {
+    const vals = dice.map(d => d.val);
+    const counts = {};
+    vals.forEach(v => counts[v] = (counts[v] || 0) + 1);
+    const freqs = Object.values(counts).sort((a, b) => b - a);
+    const uniq = [...new Set(vals)].sort((a, b) => a - b);
+    const sStr = uniq.join('');
+    const isLarge = sStr === '12345' || sStr === '23456';
+    const isSmall = ['1234','2345','3456'].some(p => sStr.includes(p));
+
+    let name = 'High Dice', dmg = Math.max(...vals) + 4, shield = 2, mir = 1, rank = 1, isStraightOrFull = false;
+    if (freqs[0] === 5) { name = 'ONE IN A MILLION!'; dmg = 65; shield = 15; mir = 3; rank = 9; }
+    else if (isLarge) { name = 'Large Straight'; dmg = 38; shield = 8; mir = 2; rank = 8; isStraightOrFull = true; }
+    else if (freqs[0] === 4) { name = 'Four of a Kind'; dmg = 34; shield = 5; mir = 2; rank = 7; }
+    else if (freqs[0] === 3 && freqs[1] === 2) { name = 'Full House'; dmg = 28; shield = 6; mir = 2; rank = 6; isStraightOrFull = true; }
+    else if (isSmall) { name = 'Small Straight'; dmg = 22; shield = 5; mir = 1; rank = 5; isStraightOrFull = true; }
+    else if (freqs[0] === 3) { name = 'Three of a Kind'; dmg = 18; shield = 3; mir = 1; rank = 4; }
+    else if (freqs[0] === 2 && freqs[1] === 2) { name = 'Two Pair'; dmg = 14; shield = 4; mir = 1; rank = 3; }
+    else if (freqs[0] === 2) { name = 'Pair'; dmg = 10; shield = 2; mir = 1; rank = 2; }
+
+    // Golden 6 bonus
+    const goldCount = dice.filter(d => d.golden).length;
+    if (goldCount > 0) dmg = Math.round(dmg * (1 + 0.5 * goldCount));
+    // Charm bonuses
+    if (hasCharm('sunset')) dmg += vals.filter(v => v === 6).length * 5;
+    if (hasCharm('penny')) shield += 6;
+    if (hasCharm('gilded')) dmg = Math.round(dmg * 1.25);
+
+    return { name, dmg, shield, mir, rank, isStraightOrFull };
+  }
+
+  function rollDice(all = false) {
+    if (busy) return;
+    if (!all) {
+      if (player.rerolls <= 0) return;
+      player.rerolls--;
+    }
+    sfx.roll();
+    dice.forEach((d, i) => {
+      if (all || !d.locked) {
+        d.val = 1 + Math.floor(Math.random() * 6);
+        d.golden = false;
+        d.hexed = false;
+        d.rolling = true;
+      }
+    });
+    armedSpell = null;
+    renderAll();
+    setTimeout(() => { dice.forEach(d => d.rolling = false); renderDice(); }, 280);
+  }
+
+  function startEncounter(idx) {
+    encIdx = idx;
+    const spec = ENCOUNTERS[idx];
+    enemy = { hp: spec.maxHp, maxHp: spec.maxHp, shield: 0, moveIdx: 0 };
+    player.shield = 0;
+    player.rerolls = 2 + (hasCharm('clover') ? 1 : 0);
+    player.miracle = Math.min(player.maxMiracle, Math.max(player.miracle, 4) + (hasCharm('prism') ? 2 : 0));
+    dice = Array.from({ length: 5 }, () => ({ val: 1 + Math.floor(Math.random()*6), locked: false, golden: false, hexed: false, rolling: true }));
+    armedSpell = null;
+    busy = false;
+    setLog('Encounter ' + (idx + 1) + ': ' + spec.name + ' steps up to the table!');
+    renderAll();
+    setTimeout(() => { dice.forEach(d => d.rolling = false); renderDice(); }, 280);
+  }
+
+  function startRun() {
+    ensureAudio();
+    mode = 'playing';
+    player = { hp: 40, maxHp: 40, shield: 0, miracle: 4, maxMiracle: 8, rerolls: 2, charms: [] };
+    stats = { bestHand: 'High Dice', bestRank: 0, miraclesCast: 0, totalDmg: 0 };
+    document.getElementById('title-overlay').classList.add('hidden');
+    document.getElementById('charm-overlay').classList.add('hidden');
+    document.getElementById('end-overlay').classList.add('hidden');
+    startEncounter(0);
+  }
+
+  function setLog(msg) {
+    document.getElementById('log-banner').textContent = msg;
+  }
+
+  function armSpell(sp) {
+    if (busy || mode !== 'playing') return;
+    const cost = sp === 'nudge' ? 1 : sp === 'mirror' ? 2 : 3;
+    if (player.miracle < cost) return;
+    armedSpell = armedSpell === sp ? null : sp;
+    sfx.click();
+    renderAll();
+  }
+
+  function onDieClick(i) {
+    if (busy || mode !== 'playing') return;
+    const d = dice[i];
+    if (armedSpell) {
+      const cost = armedSpell === 'nudge' ? 1 : armedSpell === 'mirror' ? 2 : 3;
+      if (player.miracle < cost) { armedSpell = null; renderAll(); return; }
+      player.miracle -= cost;
+      stats.miraclesCast++;
+      if (armedSpell === 'nudge') {
+        d.val = d.val >= 6 ? 1 : d.val + 1;
+        setLog('✦ Miracle Nudge! Die ' + (i+1) + ' shifted to ' + d.val + '!');
+      } else if (armedSpell === 'mirror') {
+        const bestVal = Math.max(...dice.map(x => x.val));
+        d.val = bestVal;
+        setLog('✦ Mirror Twin! Die ' + (i+1) + ' became a ' + bestVal + '!');
+      } else if (armedSpell === 'gold6') {
+        d.val = 6; d.golden = true; d.locked = true;
+        setLog('✦ Golden 6 Forged! +50% Miracle Crit!');
+      }
+      sfx.miracle();
+      burst(320 + i * 155, 450, '#ffe37a', 24);
+      popup(320 + i * 155, 405, '✦ MIRACLE!', '#ffe37a');
+      armedSpell = null;
+      renderAll();
+      return;
+    }
+    d.locked = !d.locked;
+    sfx.click();
+    renderAll();
+  }
+
+  function performStrike() {
+    if (busy || mode !== 'playing') return;
+    busy = true;
+    armedSpell = null;
+    const hand = evaluateHand();
+    if (hand.rank > stats.bestRank) { stats.bestRank = hand.rank; stats.bestHand = hand.name; }
+
+    // Apply player Shield & Miracle Energy & Heal
+    player.shield += hand.shield;
+    player.miracle = Math.min(player.maxMiracle, player.miracle + hand.mir);
+    if (hasCharm('seren') && hand.isStraightOrFull) {
+      player.hp = Math.min(player.maxHp, player.hp + 8);
+      popup(300, 210, '+8 HP!', '#74e3a2');
+    }
+
+    // Apply damage to enemy (through shield first)
+    let rem = hand.dmg;
+    const absorbed = Math.min(enemy.shield, rem);
+    enemy.shield -= absorbed;
+    rem -= absorbed;
+    enemy.hp = Math.max(0, enemy.hp - rem);
+    stats.totalDmg += hand.dmg;
+
+    sfx.strike(hand.rank >= 5);
+    burst(920, 210, hand.rank >= 5 ? '#ffe37a' : '#ff9b85', hand.rank >= 5 ? 36 : 20);
+    popup(920, 185, '-' + hand.dmg + ' (' + hand.name + ')', hand.rank >= 5 ? '#ffe37a' : '#ff9b85');
+    const eAv = document.getElementById('enemy-avatar');
+    eAv.classList.add('hit');
+    setTimeout(() => eAv.classList.remove('hit'), 190);
+    setLog(hand.name + '! Dealt ' + hand.dmg + ' DMG and gained ' + hand.shield + ' Shield.');
+    renderAll();
+
+    if (enemy.hp <= 0) {
+      setTimeout(() => {
+        if (encIdx + 1 >= ENCOUNTERS.length) {
+          finishRun(true);
+        } else {
+          openCharmDraft();
+        }
+      }, 650);
+      return;
+    }
+
+    // Enemy Turn
+    setTimeout(() => {
+      const spec = ENCOUNTERS[encIdx];
+      const move = spec.moves[enemy.moveIdx % spec.moves.length];
+      enemy.moveIdx++;
+      if (move.shd) enemy.shield += move.shd;
+
+      let incoming = move.dmg;
+      const blk = Math.min(player.shield, incoming);
+      player.shield -= blk;
+      incoming -= blk;
+      player.hp = Math.max(0, player.hp - incoming);
+
+      sfx.hurt();
+      const pAv = document.getElementById('player-avatar');
+      pAv.classList.add('hit');
+      setTimeout(() => pAv.classList.remove('hit'), 190);
+      popup(300, 195, incoming > 0 ? '-' + incoming + ' HP' : 'BLOCKED!', incoming > 0 ? '#ff7b6b' : '#7cd4ff');
+
+      if (player.hp <= 0) {
+        renderAll();
+        setTimeout(() => finishRun(false), 500);
+        return;
+      }
+
+      // Next player turn
+      player.rerolls = 2 + (hasCharm('clover') ? 1 : 0);
+      if (hasCharm('prism')) player.miracle = Math.min(player.maxMiracle, player.miracle + 2);
+      dice.forEach(d => { d.locked = false; d.golden = false; d.hexed = false; });
+      busy = false;
+      rollDice(true);
+      if (move.type === 'hex') {
+        dice[0].val = Math.max(1, dice[0].val - 1);
+        dice[0].hexed = true;
+        setLog(spec.name + ' hexed Die 1! Use Miracle powers to fight back.');
+        renderAll();
+      }
+    }, 680);
+  }
+
+  function openCharmDraft() {
+    mode = 'draft';
+    sfx.win();
+    const pool = CHARMS.filter(c => !hasCharm(c.id)).sort(() => Math.random() - 0.5).slice(0, 3);
+    const box = document.getElementById('charm-choices');
+    box.innerHTML = '';
+    for (const c of pool) {
+      const el = document.createElement('div');
+      el.className = 'charm-card';
+      el.innerHTML = '<div style="font-size:36px">' + c.icon + '</div><div style="font-weight:800;color:var(--gold);font-size:15px">' + c.name + '</div><div style="font-size:12.5px;color:#cfe2df;line-height:1.4">' + c.desc + '</div>';
+      el.onclick = () => {
+        player.charms.push(c);
+        player.hp = Math.min(player.maxHp, player.hp + 10);
+        sfx.miracle();
+        document.getElementById('charm-overlay').classList.add('hidden');
+        mode = 'playing';
+        startEncounter(encIdx + 1);
+      };
+      box.appendChild(el);
+    }
+    document.getElementById('charm-overlay').classList.remove('hidden');
+  }
+
+  function finishRun(won) {
+    mode = 'end';
+    if (won) { sfx.win(); burst(W*0.5, H*0.35, '#ffe37a', 55); }
+    document.getElementById('end-badge').textContent = won ? 'Stage 1 Cleared!' : 'Out of Luck!';
+    document.getElementById('end-title').textContent = won ? 'You Defied the Odds!' : 'Fate Caught Up This Time';
+    document.getElementById('end-desc').textContent = won
+      ? 'You conquered all 3 encounters of the Astral Parlor!'
+      : 'Shuffle your charms and bend probability again!';
+    document.getElementById('st-best').textContent = stats.bestHand;
+    document.getElementById('st-miracles').textContent = stats.miraclesCast;
+    document.getElementById('st-dmg').textContent = stats.totalDmg;
+    document.getElementById('end-overlay').classList.remove('hidden');
+  }
+
+  function renderDice() {
+    const row = document.getElementById('dice-row');
+    row.innerHTML = '';
+    dice.forEach((d, i) => {
+      const slot = document.createElement('div');
+      slot.className = 'die-slot';
+      const el = document.createElement('div');
+      el.className = 'die'
+        + (d.locked ? ' locked' : '')
+        + (d.golden ? ' golden' : '')
+        + (d.hexed ? ' hexed' : '')
+        + (d.rolling ? ' rolling' : '')
+        + (armedSpell ? ' spell-target' : '');
+      const pips = PIPS[d.val] || [4];
+      for (let cell = 0; cell < 9; cell++) {
+        const dot = document.createElement('div');
+        if (pips.includes(cell)) dot.className = 'pip';
+        el.appendChild(dot);
+      }
+      el.onclick = () => onDieClick(i);
+      const tag = document.createElement('div');
+      tag.className = 'die-tag' + (d.locked ? ' locked' : '');
+      tag.textContent = armedSpell ? 'Click [' + prettyKey(binds['d'+(i+1)]) + ']' : (d.locked ? '🔒 HELD' : '[' + prettyKey(binds['d'+(i+1)]) + ']');
+      slot.appendChild(el);
+      slot.appendChild(tag);
+      row.appendChild(slot);
+    });
+  }
+
+  function renderAll() {
+    const spec = ENCOUNTERS[encIdx];
+    const move = spec.moves[enemy.moveIdx % spec.moves.length];
+    // Steps
+    const stepsEl = document.getElementById('enc-steps');
+    stepsEl.innerHTML = ENCOUNTERS.map((e, i) =>
+      '<span class="enc-dot ' + (i < encIdx ? 'done' : i === encIdx ? 'active' : '') + '">' + (i+1) + '. ' + e.name.split(' ')[0] + '</span>'
+    ).join('');
+    // Player
+    document.getElementById('p-hp-txt').textContent = player.hp + ' / ' + player.maxHp + ' HP';
+    document.getElementById('p-hp-bar').style.width = (player.hp / player.maxHp * 100) + '%';
+    document.getElementById('p-shield').textContent = '🛡️ ' + player.shield + ' Shield';
+    document.getElementById('p-miracle').textContent = '✦ ' + player.miracle + ' / ' + player.maxMiracle + ' Miracle';
+    document.getElementById('p-rerolls').textContent = player.rerolls;
+    const cRow = document.getElementById('charm-row');
+    cRow.innerHTML = player.charms.length
+      ? player.charms.map(c => '<span class="charm-chip" title="' + c.desc + '">' + c.icon + ' ' + c.name + '</span>').join('')
+      : '<span style="font-size:11.5px;color:#8fb0ad">No Miracle Charms yet — win an encounter to draft one!</span>';
+
+    // Enemy
+    document.getElementById('enemy-avatar').textContent = spec.avatar;
+    document.getElementById('enemy-name').textContent = spec.name + (spec.boss ? ' (BOSS)' : '');
+    document.getElementById('enemy-sub').textContent = 'Encounter ' + (encIdx+1) + ' of ' + ENCOUNTERS.length + ' · Astral Parlor';
+    document.getElementById('e-hp-txt').textContent = enemy.hp + ' / ' + enemy.maxHp + ' HP';
+    document.getElementById('e-hp-bar').style.width = (enemy.hp / enemy.maxHp * 100) + '%';
+    document.getElementById('e-shield').textContent = enemy.shield > 0 ? '🛡️ ' + enemy.shield + ' Shield' : '';
+    document.getElementById('enemy-intent').textContent = move.text;
+
+    // Combo Preview
+    const hand = evaluateHand();
+    document.getElementById('combo-name').textContent = hand.name;
+    document.getElementById('combo-dmg').textContent = '⚔️ ' + hand.dmg + ' DMG';
+    document.getElementById('combo-shd').textContent = hand.shield ? '🛡️ +' + hand.shield : '';
+    document.getElementById('combo-mir').textContent = '✦ +' + hand.mir;
+
+    // Spell hint & buttons
+    document.getElementById('spell-hint').textContent = armedSpell
+      ? '✨ Select any die (click or press 1–5) to cast ' + (armedSpell === 'nudge' ? 'Nudge +1' : armedSpell === 'mirror' ? 'Mirror Twin' : 'Golden 6') + '!'
+      : 'Click any die (or press 1–5) to Hold it between rerolls.';
+    const sN = document.getElementById('sp-nudge');
+    const sM = document.getElementById('sp-mirror');
+    const sG = document.getElementById('sp-gold6');
+    sN.disabled = busy || player.miracle < 1; sN.classList.toggle('armed', armedSpell === 'nudge');
+    sM.disabled = busy || player.miracle < 2; sM.classList.toggle('armed', armedSpell === 'mirror');
+    sG.disabled = busy || player.miracle < 3; sG.classList.toggle('armed', armedSpell === 'gold6');
+
+    const btnR = document.getElementById('btn-reroll');
+    btnR.disabled = busy || player.rerolls <= 0;
+    btnR.textContent = '🎲 Reroll (' + player.rerolls + ') [' + prettyKey(binds.reroll) + ']';
+    const btnS = document.getElementById('btn-strike');
+    btnS.disabled = busy;
+    btnS.textContent = '⚔️ Strike! [' + prettyKey(binds.strike) + ']';
+
+    renderDice();
+  }
+
+  // --- Wire UI & Keyboard ---
+  document.getElementById('btn-play').onclick = startRun;
+  document.getElementById('btn-replay').onclick = startRun;
+  document.getElementById('btn-reroll').onclick = () => rollDice(false);
+  document.getElementById('btn-strike').onclick = performStrike;
+  document.getElementById('sp-nudge').onclick = () => armSpell('nudge');
+  document.getElementById('sp-mirror').onclick = () => armSpell('mirror');
+  document.getElementById('sp-gold6').onclick = () => armSpell('gold6');
+  document.getElementById('btn-mute').onclick = (e) => { muted = !muted; e.target.textContent = muted ? '🔇 Muted' : '🔊 SFX'; };
+  const openKeys = () => { renderBinds(); document.getElementById('keys-overlay').classList.remove('hidden'); };
+  document.getElementById('btn-keys').onclick = openKeys;
+  document.getElementById('btn-keys-hud').onclick = openKeys;
+  document.getElementById('btn-keys-close').onclick = () => { listeningBind = null; document.getElementById('keys-overlay').classList.add('hidden'); renderAll(); };
+  document.getElementById('btn-keys-reset').onclick = () => { binds = Object.assign({}, DEFAULT_BINDS); try { localStorage.removeItem('oiam_binds_v1'); } catch {} renderBinds(); };
+  document.getElementById('btn-menu-hud').onclick = () => { mode = 'title'; document.getElementById('title-overlay').classList.remove('hidden'); };
+
+  window.addEventListener('keydown', (e) => {
+    if (listeningBind) {
+      e.preventDefault();
+      binds[listeningBind] = e.code;
+      listeningBind = null;
+      try { localStorage.setItem('oiam_binds_v1', JSON.stringify(binds)); } catch {}
+      renderBinds();
+      return;
+    }
+    if (mode !== 'playing') return;
+    if (e.code === binds.d1) onDieClick(0);
+    else if (e.code === binds.d2) onDieClick(1);
+    else if (e.code === binds.d3) onDieClick(2);
+    else if (e.code === binds.d4) onDieClick(3);
+    else if (e.code === binds.d5) onDieClick(4);
+    else if (e.code === binds.reroll) { e.preventDefault(); rollDice(false); }
+    else if (e.code === binds.strike) { e.preventDefault(); performStrike(); }
+    else if (e.code === binds.nudge) armSpell('nudge');
+    else if (e.code === binds.mirror) armSpell('mirror');
+    else if (e.code === binds.gold6) armSpell('gold6');
+  });
+
+  // Gamepad polling
+  let prevGp = [false, false, false, false];
+  function pollGamepad() {
+    if (mode !== 'playing' || !navigator.getGamepads) return;
+    const gp = navigator.getGamepads()[0]; if (!gp) return;
+    const map = [0, 2, 4, 5]; // A=Strike, X=Reroll, LB=Nudge, RB=Gold6
+    map.forEach((b, idx) => {
+      const p = !!(gp.buttons[b] && gp.buttons[b].pressed);
+      if (p && !prevGp[idx]) {
+        if (idx === 0) performStrike();
+        if (idx === 1) rollDice(false);
+        if (idx === 2) armSpell('nudge');
+        if (idx === 3) armSpell('gold6');
+      }
+      prevGp[idx] = p;
+    });
+  }
+
+  renderBinds();
+})();
+</script>
+</body>
+</html>

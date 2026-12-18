@@ -21,7 +21,7 @@
     this.camY = -H * 0.64; this.alt = 0; this.meters = 0; this.score = 0; this.starCount = 0; this.starChain = 0; this.chainT = 0;
     this.combo = 0; this.bestCombo = 0; this.perfects = 0; this.bounces = 0; this.flips = 0;
     this.fx = { rocket: 0, magnet: 0, double: 0, shield: false };
-    this.state = 'play'; this.deadT = 0; this.shake = 0; this.flash = 0; this.zone = 0; this.zoneBanner = { t: 0, name: '' };
+    this.state = 'play'; this.deadT = 0; this.shake = 0; this.flash = 0; this.zone = 0; this.zoneBanner = { t: 0, name: '' }; this.puToast = null; this.shockT = 0; this.dazeT = 0; this.invuln = 0; this.flashCol = ''; this.zapCount = 0; this.mercyCount = 0;
     this.gullT = 4; this.lastPU = 0; this.genY = 0; this.lastX = PW / 2; this.lastTypes = [];
     this.timeScale = 1; this.cause = '';
     this.onEvent = null;
@@ -32,7 +32,15 @@
   }
   Game.prototype.ev = function (name, d) { if (this.onEvent) this.onEvent(name, d || {}); };
   Game.prototype.diff = function () { return clamp(this.meters / 2200, 0, 1); };
-  Game.prototype.speedX = function () { return lerp(320, 380, this.diff()); };
+  // v0.2.1 controls tweak: horizontal speed is in play-column pixels per second, so on a narrower phone column
+  // (about 430-600 wide) Skye crosses the screen up to ~1.6x faster than on the wide 780 layout, which reads as
+  // slippery/loose. Below a 720-wide column, scale horizontal speed with the column width (floor 0.8) so the
+  // screen-relative speed on a phone matches the wide layout. Wide layouts (PW >= 720) are unchanged.
+  Game.prototype.speedX = function () { return lerp(320, 380, this.diff()) * clamp(this.PW / 720, 0.8, 1); };
+  // v0.2.1 tighter controls: horizontal speed eases toward the new direction at TURN_ACCEL instead of snapping in one frame.
+  // The ramp is very fast (a full reversal takes ~45 ms) so turns feel crisp and deliberate rather than floaty, and the
+  // lean/tilt catches up twice as fast. Walls still reverse instantly.
+  var TURN_ACCEL = 30000;
 
   // ---- platform patterns: each zone has its own set of little set-pieces mixed in with the random clouds
   var PATTERNS = [
@@ -158,7 +166,7 @@
 
   Game.prototype.flip = function () {
     if (this.state !== 'play') return;
-    var h = this.hero; h.dir = -h.dir; h.vx = h.dir * this.speedX(); this.flips++;
+    var h = this.hero; h.dir = -h.dir; h.vx = h.dir * this.speedX(); h.tilt = h.dir * 0.14; this.flips++;
     this.puff(h.x, h.y - 20, 4, 'puff', 0.6);
     this.ev('flip');
   };
@@ -177,7 +185,19 @@
       this.parts.push({ x: x, y: y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 0.4 + Math.random() * 0.5, max: 0.9, size: (size || 22) * (0.6 + Math.random() * 0.8), kind: 'spark', col: col || '#fff3a0', g: 500, rot: Math.random() * 6 });
     }
   };
-  Game.prototype.text = function (x, y, s, col, size) { this.texts.push({ x: x, y: y, s: s, col: col || '#fff', size: size || 44, life: 1.1, max: 1.1 }); };
+  Game.prototype.text = function (x, y, s, col, size) {
+    size = size || 44;
+    // v0.2.1: stagger a new popup vertically if it would land on top of a recent one (e.g. "PERFECT x2" and "+50")
+    for (var pass = 0; pass < 4; pass++) {
+      var moved = false;
+      for (var i = 0; i < this.texts.length; i++) {
+        var o = this.texts[i], gap = (o.size + size) * 0.62;
+        if (Math.abs(o.x - x) < 200 && Math.abs(o.y - y) < gap) { y = o.y - gap; moved = true; }
+      }
+      if (!moved) break;
+    }
+    this.texts.push({ x: x, y: y, s: s, col: col || '#fff', size: size, life: 1.1, max: 1.1 });
+  };
   Game.prototype.addScore = function (v) { var mul = this.fx.double > 0 ? 2 : 1; this.score += v * mul; return v * mul; };
 
   Game.prototype.land = function (p) {
@@ -200,12 +220,34 @@
     if (spring) { bv *= 1.5; this.shake = Math.max(this.shake, 9); this.sparks(h.x, h.y, 26, '#ffd1f0', 1.3, 26); this.ev('spring'); this.text(h.x, h.y - 150, 'BOING!', '#ff9ad8', 52); }
     h.vy = -bv; h.y = p.y; h.squash = SH.reduce() ? 0.3 : 1;
     this.puff(h.x, h.y, 7, 'puff', 1);
-    if (p.type === 'crumble') { p.crumble = 0.001; this.ev('crumble'); }
+    if (p.type === 'crumble') { p.crumble = 0.001; this.ev('crumble'); this.zap(p, false); }
+  };
+
+  // v0.2.1: storm-cloud zap feedback (top landing or underside bonk)
+  Game.prototype.stormBottom = function (p) { // world y of the underside of a storm (crumble) cloud
+    var img = SH.img && SH.img.storm, w = p.w * 1.22, h = w * (img ? img.height / img.width : 0.36);
+    return p.y + h * (1 - 0.2) * 0.82; // a little above the very lowest pixels so the bonk lines up with the visible cloud belly
+  };
+  Game.prototype.zap = function (p, under) {
+    var h = this.hero;
+    this.shockT = 0.75; this.zapCount++;
+    if (!SH.reduce()) { this.flash = Math.max(this.flash, 0.55); this.flashCol = 'zap'; }
+    this.shake = Math.max(this.shake, 14);
+    var zx = h.x, zy = under ? h.y - 120 : h.y - 10;
+    for (var i = 0; i < (SH.reduce() ? 3 : 7) && this.parts.length < 500; i++) {
+      var a = -Math.PI / 2 + (Math.random() - 0.5) * 2.6, len = 70 + Math.random() * 90;
+      this.parts.push({ x: zx, y: zy, vx: 0, vy: 0, life: 0.28 + Math.random() * 0.18, max: 0.46, size: len, kind: 'bolt', ang: a, seed: Math.random() * 100, g: 0, rot: 0 });
+    }
+    this.sparks(zx, zy, 26, '#fff7a8', 1.5, 24);
+    this.sparks(zx, zy, 12, '#9fd8ff', 1.2, 18);
+    this.text(h.x, h.y - 175, 'ZAP!', '#fff27a', 54);
+    this.ev('zap');
+    if (p) p.zapFlash = 0.35;
   };
 
   Game.prototype.kill = function (cause) {
     if (this.state !== 'play') return;
-    this.state = 'dying'; this.cause = cause; this.deadT = 0; this.shake = 16; this.flash = 0.6; this.combo = 0;
+    this.state = 'dying'; this.cause = cause; this.deadT = 0; this.shake = 16; this.flash = 0.6; this.flashCol = ''; this.combo = 0;
     this.hero.vy = cause === 'gull' ? -400 : this.hero.vy; this.timeScale = SH.reduce() ? 1 : 0.45;
     if (this.fx.rocket > 0) { this.fx.rocket = 0; this.ev('rocketoff'); }
     this.ev(cause === 'gull' ? 'hit' : 'fall');
@@ -216,7 +258,8 @@
     if (type === 'rocket') { this.ev('rocketgo'); this.hero.vy = -1500; this.shake = 10; }
     else this.ev(type === 'shield' ? 'shield' : 'power');
     this.sparks(x, y, 22, PU_COL[type], 1, 24);
-    this.text(x, y - 60, { rocket: 'ROCKET!', shield: 'SHIELD!', magnet: 'STAR MAGNET!', double: 'DOUBLE POINTS!' }[type], PU_COL[type], 46);
+    // v0.2.1: power-up callouts go to a fixed screen-space toast lane (drawn by the HUD) instead of floating in the world
+    this.puToast = { s: { rocket: 'ROCKET!', shield: 'SHIELD!', magnet: 'STAR MAGNET!', double: 'DOUBLE POINTS!' }[type], col: PU_COL[type], t: 1.6 };
   };
 
   Game.prototype.update = function (rdt) {
@@ -228,12 +271,17 @@
     this.shake *= Math.pow(0.0008, dt); this.flash = Math.max(0, this.flash - dt * 1.5);
     if (SH.reduce()) { this.shake = 0; this.flash = 0; }
     if (this.zoneBanner.t > 0) this.zoneBanner.t -= dt;
+    if (this.puToast && this.puToast.t > 0) this.puToast.t -= rdt;
+    if (this.shockT > 0) this.shockT -= rdt;
+    if (this.dazeT > 0) this.dazeT -= rdt;
+    if (this.invuln > 0) this.invuln -= rdt;
     h.squash = Math.max(0, h.squash - dt * 4.5);
     // platforms
     for (i = 0; i < this.platforms.length; i++) {
       p = this.platforms[i];
       if (p.type === 'move') p.x = p.home + Math.sin(this.t * p.sp + p.ph) * p.amp;
       if (p.crumble > 0) { p.crumble += dt; if (p.crumble > 0.5) p.dead = true; }
+      if (p.zapFlash > 0) p.zapFlash -= dt;
     }
     if (this.state === 'play') this.moveHero(dt);
     else if (this.state === 'dying') {
@@ -261,7 +309,13 @@
       if (g.hit) { g.y -= 300 * dt; g.x += g.dir * 200 * dt; }
       else if (this.state === 'play' && Math.abs(g.x - h.x) < 64 && Math.abs((g.y) - (h.y - 60)) < 58) {
         if (this.fx.rocket > 0) { g.hit = true; this.addScore(150); this.sparks(g.x, g.y, 24, '#ffffff', 1.4, 28); this.text(g.x, g.y - 40, 'SMASH! +150', '#ffd27a', 44); this.ev('smash'); this.shake = 12; }
-        else if (this.fx.shield) { this.fx.shield = false; g.hit = true; this.sparks(h.x, h.y - 60, 24, '#7fd6ff', 1.2, 26); this.ev('shieldpop'); this.shake = 10; }
+        else if (this.invuln > 0) { /* still blinking after a shield pop: gull passes through harmlessly */ }
+        else if (this.fx.shield) {
+          // v0.2.1: shield pop gives a short upward mercy bounce, a dazed face and a blinking invulnerability window
+          this.fx.shield = false; g.hit = true; this.sparks(h.x, h.y - 60, 24, '#7fd6ff', 1.2, 26); this.ev('shieldpop'); this.shake = 10;
+          h.vy = Math.min(h.vy, -820); this.dazeT = 0.9; this.invuln = 1.3; this.mercyCount++;
+          this.text(h.x, h.y - 150, 'POP!', '#8fe3ff', 48);
+        }
         else this.kill('gull');
       }
       if (g.x < -200 || g.x > PW + 200 || g.y < this.camY - 300 || g.y > this.camY + H + 300) this.gulls.splice(i, 1);
@@ -302,11 +356,14 @@
 
   Game.prototype.moveHero = function (dt) {
     var h = this.hero, PW = this.PW, i, p, g = G0 * ZONES[this.zone].grav, prevY = h.y;
+    // v0.2.1: ease vx toward the target direction (skipped while a rocket is steering itself)
+    var tgt = h.dir * this.speedX(), maxStep = TURN_ACCEL * dt;
+    if (h.vx < tgt) h.vx = Math.min(tgt, h.vx + maxStep); else if (h.vx > tgt) h.vx = Math.max(tgt, h.vx - maxStep);
     h.x += h.vx * dt;
     var lo = HR + 14, hi = PW - HR - 14;
     if (h.x < lo) { h.x = lo; h.dir = 1; h.vx = this.speedX(); this.ev('wall'); this.puff(h.x - 20, h.y - 50, 3, 'puff', 0.5); }
     else if (h.x > hi) { h.x = hi; h.dir = -1; h.vx = -this.speedX(); this.ev('wall'); this.puff(h.x + 20, h.y - 50, 3, 'puff', 0.5); }
-    h.tilt += ((h.dir * 0.14 + clamp(h.vy / 9000, -0.06, 0.1) * h.dir) - h.tilt) * Math.min(1, dt * 10);
+    h.tilt += ((h.dir * 0.14 + clamp(h.vy / 9000, -0.06, 0.1) * h.dir) - h.tilt) * Math.min(1, dt * 22); // v0.2.1: snappier lean on turns
     if (this.fx.rocket > 0) {
       this.fx.rocket -= dt; h.vy += (-1500 - h.vy) * Math.min(1, dt * 8); h.y += h.vy * dt;
       if (Math.random() < (SH.reduce() ? 0.35 : 0.9)) this.parts.push({ x: h.x + (Math.random() - 0.5) * 20, y: h.y + 10, vx: (Math.random() - 0.5) * 80, vy: 260 + Math.random() * 200, life: 0.5, max: 0.5, size: 22 + Math.random() * 18, kind: 'flame', g: 0, rot: 0 });
@@ -318,6 +375,18 @@
           p = this.platforms[i];
           if (p.dead || p.crumble > 0.18) continue;
           if (prevY <= p.y + 6 && h.y >= p.y && Math.abs(h.x - p.x) <= p.w / 2 + 16) { this.land(p); break; }
+        }
+      }
+      // v0.2.1: rising up into the underside of a storm cloud gives a one-time zap (lightning, flash, shocked face, zap sound); flight path unchanged
+      if (h.vy < 0) {
+        var headPrev = prevY - SPRITE_H * 0.86, headNow = h.y - SPRITE_H * 0.86;
+        for (i = 0; i < this.platforms.length; i++) {
+          p = this.platforms[i];
+          if (p.type !== 'crumble' || p.dead || p.crumble > 0 || p.underZapped) continue;
+          var bot = this.stormBottom(p);
+          if (Math.abs(h.x - p.x) <= p.w * 0.5 + 10 && headPrev >= bot - 2 && headNow <= bot + 14 && headNow > p.y - 4) {
+            p.underZapped = true; this.zap(p, true); break;
+          }
         }
       }
       if (h.vy < 0 && !SH.reduce() && Math.random() < dt * 40) this.parts.push({ x: h.x + (Math.random() - 0.5) * 40, y: h.y - 20, vx: 0, vy: 40, life: 0.35, max: 0.35, size: 10 + Math.random() * 8, kind: 'trail', g: 0, rot: 0 });
@@ -388,6 +457,10 @@
     if (p.type === 'spring' && !SH.reduce()) { var pulse = 1 + Math.sin(t * 5 + p.ph) * 0.025; ctx.scale(pulse, 2 - pulse); }
     if (p.type !== 'crumble' && p.type !== 'spring' && zoneAt(-p.y / 10) >= 3) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.22; ctx.drawImage(I.glow, -w * 0.55, -h * 0.2, w * 1.1, h * 0.9); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; }
     ctx.drawImage(img, -w / 2, -h * sfc, w, h);
+    if (p.zapFlash > 0) { // storm cloud flickers electric after a zap
+      ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = Math.min(1, p.zapFlash / 0.35) * 0.75;
+      ctx.drawImage(I.glow, -w * 0.6, -h * 0.6, w * 1.2, h * 1.6); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+    }
     ctx.restore();
   }
 
@@ -401,7 +474,38 @@
     else ctx.rotate(h.tilt);
     ctx.scale(sx * (h.dir > 0 ? -1 : 1), sy);
     if (G.fx.rocket > 0) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.55; ctx.drawImage(I.glow, -150, -190, 300, 300); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; }
+    var blink = G.invuln > 0 && !SH.reduce() && Math.floor(G.invuln * 14) % 2 === 0;
+    if (blink) ctx.globalAlpha = 0.35;
+    if (G.shockT > 0 && Math.floor(G.shockT * 24) % 2 === 0) { ctx.shadowColor = '#fff7a0'; ctx.shadowBlur = 28; }
     ctx.drawImage(img, -sw / 2, -sh, sw, sh);
+    ctx.shadowBlur = 0;
+    // face overlays are drawn in sprite space (sprite faces left)
+    if (G.shockT > 0) { // shocked / zapped: spiky hair-raising jitter, X eyes, zig-zag mouth, crackling arcs
+      var fy = -sh * 0.60, ex1 = -sw * 0.13, ex2 = sw * 0.07, er = sh * 0.055;
+      ctx.lineCap = 'round';
+      ctx.fillStyle = 'rgba(255,255,240,.92)';
+      [ex1, ex2].forEach(function (ex) { ctx.beginPath(); ctx.arc(ex, fy, er * 1.5, 0, 7); ctx.fill(); });
+      ctx.strokeStyle = '#1b2a55'; ctx.lineWidth = 4;
+      [ex1, ex2].forEach(function (ex) { ctx.beginPath(); ctx.moveTo(ex - er, fy - er); ctx.lineTo(ex + er, fy + er); ctx.moveTo(ex + er, fy - er); ctx.lineTo(ex - er, fy + er); ctx.stroke(); });
+      var my = fy + sh * 0.13, mx = (ex1 + ex2) / 2;
+      ctx.beginPath(); ctx.moveTo(mx - er * 2.2, my); for (var zi = 1; zi <= 4; zi++) ctx.lineTo(mx - er * 2.2 + zi * er * 1.1, my + (zi % 2 ? er * 0.8 : -er * 0.8)); ctx.stroke();
+      if (!SH.reduce()) {
+        ctx.strokeStyle = '#fff27a'; ctx.lineWidth = 3; ctx.shadowColor = '#9fd8ff'; ctx.shadowBlur = 10;
+        for (var ai = 0; ai < 3; ai++) {
+          var aa = G.t * 30 + ai * 2.1, ax = Math.cos(aa) * sw * 0.62, ay = -sh * 0.55 + Math.sin(aa) * sh * 0.5;
+          ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(ax + 10, ay - 8); ctx.lineTo(ax + 4, ay - 16); ctx.lineTo(ax + 16, ay - 24); ctx.stroke();
+        }
+        ctx.shadowBlur = 0;
+      }
+    } else if (G.dazeT > 0) { // dazed after a shield pop: little circling stars over the head (keeps the funny surprised face)
+      var da = SH.reduce() ? 0 : G.t * 7;
+      for (var di = 0; di < 3; di++) {
+        var dang = da + di * 2.094, dxs = Math.cos(dang) * sw * 0.34, dys = -sh * 1.02 + Math.sin(dang) * sh * 0.07;
+        ctx.save(); ctx.translate(dxs, dys); ctx.globalAlpha = (blink ? 0.5 : 1) * clamp(G.dazeT / 0.3, 0, 1);
+        ctx.drawImage(I.star, -13, -13, 26, 26); ctx.restore();
+      }
+    }
+    ctx.globalAlpha = 1;
     ctx.restore();
     if (G.fx.shield) {
       var pulse = 1 + Math.sin(t * 6) * 0.04, r = 92 * pulse;
@@ -453,6 +557,17 @@
       } else if (q.kind === 'flame') {
         ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = a; var fr = q.size * (0.6 + a * 0.6);
         ctx.fillStyle = a > 0.5 ? '#ffe27a' : '#ff6a2a'; ctx.beginPath(); ctx.arc(q.x, q.y, fr, 0, 7); ctx.fill(); ctx.globalCompositeOperation = 'source-over';
+      } else if (q.kind === 'bolt') {
+        ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = a;
+        ctx.strokeStyle = '#fffbd0'; ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+        ctx.shadowColor = '#8fd0ff'; ctx.shadowBlur = 14;
+        ctx.beginPath();
+        ctx.moveTo(q.x, q.y);
+        for (var sgi = 1; sgi <= 5; sgi++) {
+          var fr = sgi / 5, off = (SH.hash(q.seed + sgi) - 0.5) * 26 * (sgi < 5 ? 1 : 0);
+          ctx.lineTo(q.x + Math.cos(q.ang) * q.size * fr + Math.cos(q.ang + 1.57) * off, q.y + Math.sin(q.ang) * q.size * fr + Math.sin(q.ang + 1.57) * off);
+        }
+        ctx.stroke(); ctx.shadowBlur = 0; ctx.globalCompositeOperation = 'source-over';
       } else if (q.kind === 'trail') {
         ctx.globalAlpha = a * 0.35; ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(q.x, q.y, q.size * a + 3, 0, 7); ctx.fill();
       }
@@ -462,7 +577,12 @@
       var tx = G.texts[i], ta = clamp(tx.life / 0.4, 0, 1), pop = 1 + clamp((tx.max - tx.life) * -4 + 0.5, 0, 0.5) * 0;
       ctx.save(); ctx.globalAlpha = ta; ctx.font = tx.size + 'px "Lilita One", Arial Black, sans-serif'; ctx.textAlign = 'center'; ctx.lineJoin = 'round';
       var halfW = ctx.measureText(tx.s).width / 2 + 8, txx = clamp(tx.x, halfW, G.PW - halfW); // keep popup text inside the play column
-      ctx.lineWidth = 9; ctx.strokeStyle = 'rgba(10,40,100,.9)'; ctx.strokeText(tx.s, txx, tx.y); ctx.fillStyle = tx.col; ctx.fillText(tx.s, txx, tx.y); ctx.restore();
+      // v0.2.1: floating popups (PERFECT, +25, ...) never sit on top of the zone banner lane or the power-up toast lane
+      var tyy = tx.y, sy = tx.y - G.camY, th = tx.size * 0.6;
+      if (G.zoneBanner.t > 0 && sy + th > 244 && sy - th < 376) tyy = G.camY + 384 + th;
+      if (G.puToast && G.puToast.t > 0 && sy + th > 414 && sy + th > 432 && sy - th < 508) tyy = Math.max(tyy, G.camY + 508 + th);
+      ctx.lineWidth = 9; ctx.strokeStyle = 'rgba(10,40,100,.9)'; ctx.strokeText(tx.s, txx, tyy); ctx.fillStyle = tx.col; ctx.fillText(tx.s, txx, tyy); ctx.restore();
+      continue;
     }
   };
 

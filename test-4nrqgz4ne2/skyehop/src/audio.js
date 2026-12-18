@@ -84,6 +84,7 @@
       case 'gull': tone(900, t, 0.12, 'sawtooth', 0.14, d, { to: 1500, lp: 3000 }); tone(1500, t + 0.14, 0.18, 'sawtooth', 0.14, d, { to: 700, lp: 3000 }); break;
       case 'warn': tone(880, t, 0.1, 'square', 0.1, d, { lp: 2000 }); tone(880, t + 0.16, 0.1, 'square', 0.1, d, { lp: 2000 }); break;
       case 'smash': noise(t, 0.3, 0.35, 'lowpass', 3000, 200, d); tone(200, t, 0.25, 'square', 0.2, d, { to: 60, lp: 1200 }); break;
+      case 'zap': noise(t, 0.22, 0.32, 'highpass', 1800, 5200, d); tone(1400, t, 0.16, 'sawtooth', 0.16, d, { to: 180, lp: 4000 }); tone(90, t + 0.02, 0.28, 'square', 0.16, d, { to: 45, lp: 700 }); [0.05, 0.1, 0.15].forEach(function (o, i) { noise(t + o, 0.05, 0.18, 'bandpass', 4000 - i * 900, 1500, d); }); break;
       case 'crumble': noise(t, 0.35, 0.2, 'bandpass', 900, 200, d); break;
       case 'wall': tone(240, t, 0.06, 'sine', 0.12, d, { to: 330 }); break;
       case 'fall': tone(900, t, 0.9, 'sine', 0.3, d, { to: 90 }); break;

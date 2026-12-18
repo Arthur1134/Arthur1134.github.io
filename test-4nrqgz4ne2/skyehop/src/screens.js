@@ -54,8 +54,11 @@
     },
     update: function (dt) {
       this.t += dt;
-      // booth: after 30 s of nobody touching it, Skye plays by itself (demo), then the leaderboard, then back here
-      if (SH.store.settings.booth && idle() > 30) { SH.input.last = performance.now(); SH.go('demo'); }
+      // booth: after ATTRACT_IDLE s of nobody touching it, Skye plays by itself (demo), then the leaderboard, then back here.
+      // v0.2.1: 14 s (was 30 s). Every screen change resets SH.input.last (main.js swap), so coming back to the title from
+      // Options / Credits / Leaderboard / How to Play / QR / Game Over always starts a fresh countdown.
+      this.attractIn = Math.max(0, SH.ATTRACT_IDLE - idle());
+      if (SH.store.settings.booth && idle() > SH.ATTRACT_IDLE) { SH.input.last = performance.now(); SH.go('demo'); }
     },
     intent: function (n) { return this.menu.intent(n); },
     pointer: function (x, y, type) {
@@ -157,7 +160,13 @@
       U.qr(ctx, w / 2 - q / 2, 270, q);
       var yy = 270 + q + 70;
       U.txt(ctx, 'or open this link:', w / 2, yy, 30, '#bfe6ff', { sw: 5 });
-      var url = 'arthur1134.github.io/test-4nrqgz4ne2/skyehop/'; U.txt(ctx, url, w / 2, yy + 50, Math.min(30, (w - 50) / (url.length * 0.5)), '#fff', { sw: 5 });
+      var url = 'arthur1134.github.io/test-4nrqgz4ne2/skyehop/';
+      // v0.2.1: bright white URL inside a dark frosted pill so it reads clearly on any sky
+      var us = Math.min(34, (w - 110) / (url.length * 0.5)), uw = U.measure(ctx, url, us), pw2 = Math.min(w - 30, uw + 64), ph2 = us + 30;
+      ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = 14; ctx.shadowOffsetY = 5;
+      SH.roundRect(ctx, w / 2 - pw2 / 2, yy + 50 - ph2 / 2, pw2, ph2, ph2 / 2); ctx.fillStyle = 'rgba(3,14,44,.9)'; ctx.fill(); ctx.restore();
+      SH.roundRect(ctx, w / 2 - pw2 / 2, yy + 50 - ph2 / 2, pw2, ph2, ph2 / 2); ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.stroke();
+      U.txt(ctx, url, w / 2, yy + 50, us, '#ffffff', { sw: 0 });
       this.menu.draw(ctx, w / 2, 1120, 360, 10, t);
     }
   };
@@ -232,7 +241,7 @@
         for (var i = 0; i < 16; i++) { var lx = SH.hash(i * 3.3) * w, ly = ((SH.hash(i * 7.1) * H + t * 2600) % (H + 200)) - 100; ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(lx, ly + 120); ctx.stroke(); }
         ctx.restore();
       }
-      if (G.flash > 0) { ctx.fillStyle = 'rgba(255,255,255,' + (G.flash * 0.7) + ')'; ctx.fillRect(0, 0, w, H); }
+      if (G.flash > 0) { ctx.fillStyle = (G.flashCol === 'zap' ? 'rgba(225,240,255,' : 'rgba(255,255,255,') + (G.flash * (G.flashCol === 'zap' ? 0.8 : 0.7)) + ')'; ctx.fillRect(0, 0, w, H); }
       this.hud(ctx, G, t);
       if (v.W - w > 0) ctx.restore();
       U.sidePanels(ctx, 'play');
@@ -272,9 +281,23 @@
       // zone banner
       if (G.zoneBanner.t > 0) {
         var a = clamp(Math.min(G.zoneBanner.t, 2.4 - G.zoneBanner.t) * 3, 0, 1);
-        ctx.save(); ctx.globalAlpha = a; var yy = 400 - (1 - a) * 20;
-        U.txt(ctx, 'ENTERING', w / 2, yy - 56, 30, '#bfe6ff', { sw: 6 });
-        U.txt(ctx, G.zoneBanner.name, w / 2, yy, Math.min(84, (w - 40) / (G.zoneBanner.name.length * 0.52)), '#ffe27a', { sw: 12 });
+        // v0.2.1: zone banner lives in its own upper lane (just under the HUD / power-up timers), clear of the power-up toast lane and the hero's popups
+        ctx.save(); ctx.globalAlpha = a; var yy = 318 - (1 - a) * 16;
+        var zn = G.zoneBanner.name, zs = Math.min(72, (w - 120) / (zn.length * 0.52)), zw = Math.max(U.measure(ctx, zn, zs), U.measure(ctx, 'ENTERING', 28)) + 90;
+        SH.roundRect(ctx, w / 2 - zw / 2, yy - 78, zw, 116, 30); ctx.fillStyle = 'rgba(4,20,60,.55)'; ctx.fill();
+        ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,226,122,.55)'; ctx.stroke();
+        U.txt(ctx, 'ENTERING', w / 2, yy - 50, 28, '#bfe6ff', { sw: 6 });
+        U.txt(ctx, zn, w / 2, yy, zs, '#ffe27a', { sw: 12 });
+        ctx.restore();
+      }
+      // v0.2.1: power-up callouts ("STAR MAGNET!" etc.) get a dedicated toast lane below the zone banner
+      if (G.puToast && G.puToast.t > 0) {
+        var pt = G.puToast, pa = clamp(Math.min(pt.t, 1.6 - pt.t) * 5, 0, 1), ps = Math.min(46, (w - 160) / (pt.s.length * 0.55));
+        var tw = U.measure(ctx, pt.s, ps) + 64, ty = 470 + (1 - pa) * 14;
+        ctx.save(); ctx.globalAlpha = pa;
+        SH.roundRect(ctx, w / 2 - tw / 2, ty - 36, tw, 72, 36); ctx.fillStyle = 'rgba(4,20,60,.72)'; ctx.fill();
+        ctx.lineWidth = 4; ctx.strokeStyle = pt.col; ctx.stroke();
+        U.txt(ctx, pt.s, w / 2, ty, ps, pt.col, { sw: 8 });
         ctx.restore();
       }
       // hint
@@ -337,6 +360,7 @@
   S.name = {
     enter: function (a) {
       this.a = a; this.t = 0; this.slot = 0; this.letters = [0, 0, 0]; this.manual = [false, false, false]; this.acc = 0; this.done = false;
+      this.stickLatch = 0; this.lastStep = -9; this.padSeen = null; // v0.2.1: stick flick latch + step debounce
       SH.audio.music('menu'); SH.audio.setZone(0); this.boxes = []; this.lockRect = null;
     },
     lock: function () {
@@ -350,17 +374,43 @@
       var rank = SH.store.addScore(nm, this.a.score, this.a.meters);
       SH.go('board', { from: 'game', hl: rank, score: this.a.score });
     },
-    step: function (d) { if (this.slot > 2) return; this.manual[this.slot] = true; this.letters[this.slot] = (this.letters[this.slot] + d + 26) % 26; sfx('letter', { n: this.letters[this.slot] }); },
+    step: function (d) { if (this.slot > 2) return; if (this.t - this.lastStep < 0.09) return; this.lastStep = this.t; this.manual[this.slot] = true; this.letters[this.slot] = (this.letters[this.slot] + d + 26) % 26; sfx('letter', { n: this.letters[this.slot] }); },
     update: function (dt) {
       this.t += dt;
-      if (this.slot < 3 && !this.manual[this.slot]) { this.acc += dt; if (this.acc > 0.17) { this.acc = 0; this.letters[this.slot] = (this.letters[this.slot] + 1) % 26; sfx('letter', { n: this.letters[this.slot] }); } }
+      // v0.2.1: letters no longer auto-cycle. They stay still until the player taps an arrow, presses up/down, or flicks the stick.
+      this.pollStick();
       if (SH.store.settings.booth && idle() > 22) { var dflt = [18, 10, 24]; for (var q = this.slot; q < 3; q++) this.letters[q] = dflt[q]; this.slot = 3; this.submit(); }
+    },
+    // gamepad left stick: one step per deliberate flick. Needs a firm push (> 0.7) and must return inside the 0.35 deadzone before it can step again.
+    pollStick: function () {
+      var pads = navigator.getGamepads ? navigator.getGamepads() : [], y = 0, conn = false, i;
+      for (i = 0; i < pads.length; i++) { var p = pads[i]; if (p && p.connected) { conn = true; var ay = (p.axes && p.axes[1]) || 0; if (Math.abs(ay) > Math.abs(y)) y = ay; } }
+      if (this.padSeen === null) this.padSeen = conn; // a pad that appears mid-screen may report a held direction: ignore it until centred
+      if (!conn) { this.padSeen = false; this.stickLatch = 0; return; }
+      if (!this.padSeen) { if (Math.abs(y) < 0.35) this.padSeen = true; return; }
+      if (this.stickLatch) { if (Math.abs(y) < 0.35) this.stickLatch = 0; return; }
+      if (y < -0.7) { this.stickLatch = -1; this.step(1); }
+      else if (y > 0.7) { this.stickLatch = 1; this.step(-1); }
     },
     intent: function (n) {
       if (n === 'action') this.lock();
-      else if (n === 'up') this.step(1); else if (n === 'down') this.step(-1);
+      else if (n === 'up' || n === 'down') {
+        // d-pad steps; stick directions are handled by pollStick (deadzone + flick latch), so ignore the stick duplicates here
+        if (this.stickDir(n)) return;
+        this.step(n === 'up' ? 1 : -1);
+      }
       else if (n === 'left' || n === 'back') { if (this.slot > 0) { this.slot--; this.manual[this.slot] = false; sfx('back'); } }
       else if (n === 'right') this.lock();
+    },
+    stickDir: function (n) {
+      var pads = navigator.getGamepads ? navigator.getGamepads() : [];
+      for (var i = 0; i < pads.length; i++) {
+        var p = pads[i]; if (!p || !p.connected) continue;
+        var b = p.buttons || [], ax = (p.axes && p.axes[1]) || 0;
+        var dpad = n === 'up' ? (b[12] && b[12].pressed) : (b[13] && b[13].pressed);
+        if (!dpad && Math.abs(ax) > 0.3) return true;
+      }
+      return false;
     },
     rawKey: function (e) {
       if (/^Key[A-Z]$/.test(e.code) && e.code !== SH.store.settings.keys.action && e.code !== SH.store.settings.keys.action2 && e.code !== SH.store.settings.keys.pause) {
@@ -398,7 +448,7 @@
       }
       var pulse = 0.6 + 0.4 * SH.pulse(t, 7);
       U.txt(ctx, 'PRESS THE BUTTON TO LOCK EACH LETTER', w / 2, 800, 40, '#fff', { alpha: pulse, sw: 8 });
-      U.txt(ctx, 'tap / click / space / A     (up and down to pick by hand)', w / 2, 856, 28, '#bfe6ff', { sw: 5 });
+      U.txt(ctx, 'tap the arrows / up & down / space / A to lock', w / 2, 856, 28, '#bfe6ff', { sw: 5 });
     }
   };
 

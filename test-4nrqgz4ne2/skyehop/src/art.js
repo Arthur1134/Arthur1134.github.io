@@ -75,10 +75,17 @@
     });
   }
 
+  function buildTints() {
+    var I = SH.img, TINT = [null, 'rgba(255,165,80,.40)', 'rgba(185,110,255,.45)', 'rgba(110,225,255,.40)', 'rgba(80,255,205,.36)'];
+    I.cloudZ = TINT.map(function (c) {
+      if (!c) return I.cloud;
+      return SH.mk(I.cloud.width, I.cloud.height, function (ctx, w, h) { ctx.drawImage(I.cloud, 0, 0); ctx.globalCompositeOperation = 'source-atop'; ctx.fillStyle = c; ctx.fillRect(0, 0, w, h); });
+    });
+  }
   SH.loadArt = function (onProgress) {
     return new Promise(function (resolve) {
       var keys = Object.keys(FILES), n = 0;
-      function done() { n++; if (onProgress) onProgress(n / keys.length); if (n === keys.length) { buildProcedural(); resolve(); } }
+      function done() { n++; if (onProgress) onProgress(n / keys.length); if (n === keys.length) { buildProcedural(); buildTints(); resolve(); } }
       keys.forEach(function (k) {
         var im = new Image();
         im.onload = function () { SH.img[k] = im; done(); };

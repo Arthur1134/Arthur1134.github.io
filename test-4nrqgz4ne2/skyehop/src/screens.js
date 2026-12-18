@@ -54,7 +54,8 @@
     },
     update: function (dt) {
       this.t += dt;
-      if (SH.store.settings.booth && idle() > 30) { SH.input.last = performance.now(); SH.go('board', { from: 'attract' }); }
+      // booth: after 30 s of nobody touching it, Skye plays by itself (demo), then the leaderboard, then back here
+      if (SH.store.settings.booth && idle() > 30) { SH.input.last = performance.now(); SH.go('demo'); }
     },
     intent: function (n) { return this.menu.intent(n); },
     pointer: function (x, y, type) {
@@ -62,20 +63,102 @@
       this.menu.pointer(x, y, type);
     },
     draw: function (ctx) {
-      var t = this.t, w = PW();
-      colBg(ctx, t, 0, -t * 55);
+      var t = this.t, w = PW(), red = SH.reduce(), i, I2 = SH.img;
+      colBg(ctx, t, 0, -t * (red ? 12 : 55));
       U.frame(ctx); U.sidePanels(ctx, 'title');
-      // hero bouncing on a cloud
-      var cy = 650, cw = 400, cl = SH.img.cloud, ch = cw * cl.height / cl.width;
-      var ph = (t * 1.25) % 1, hop = Math.sin(ph * Math.PI), sq = ph < 0.1 ? (0.1 - ph) * 8 : 0;
+      ctx.save(); ctx.beginPath(); ctx.rect(0, 0, w, H); ctx.clip();
+      // sunburst behind the hero
+      ctx.save(); ctx.translate(w / 2, 520); ctx.globalCompositeOperation = 'lighter';
+      var rg = ctx.createRadialGradient(0, 0, 40, 0, 0, 760); rg.addColorStop(0, 'rgba(255,240,170,.34)'); rg.addColorStop(1, 'rgba(255,240,170,0)'); ctx.fillStyle = rg;
+      var rot = red ? 0.2 : t * 0.12;
+      for (i = 0; i < 14; i++) { var ra = rot + i * (Math.PI * 2 / 14); ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, 760, ra, ra + 0.14); ctx.closePath(); ctx.fill(); }
+      ctx.restore();
+      // rising sparkles
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      for (i = 0; i < 26; i++) {
+        var sx = SH.hash(i * 3.7) * w, base = SH.hash(i * 5.1 + 2) * H, spd = 18 + SH.hash(i + 9) * 40, sz = 14 + SH.hash(i + 4) * 22;
+        var sy = red ? base : (((base - t * spd) % H) + H) % H, tw = red ? 0.5 : 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * 2 + i));
+        ctx.globalAlpha = 0.55 * tw; ctx.drawImage(I2.spark, sx - sz / 2, sy - sz / 2, sz, sz);
+      }
+      ctx.restore();
+      // a storm gull flies past now and then (skipped with reduced motion)
+      if (!red && I2.gull) {
+        var gp = (t % 17) / 17;
+        if (gp < 0.22) { var gx = -140 + gp / 0.22 * (w + 280), gw = 170, gh = gw * I2.gull.height / I2.gull.width; ctx.save(); ctx.translate(gx, 395 + Math.sin(t * 3) * 10); ctx.globalAlpha = 0.9; ctx.drawImage(I2.gull, -gw / 2, -gh / 2, gw, gh); ctx.restore(); }
+      }
+      // drifting side clouds + the hopping hero
+      var cl = I2.cloud, drift = red ? 0 : Math.sin(t * 0.35) * 26;
+      [[-255, 575, 250, 0.9, 1], [262, 610, 290, 0.8, -1]].forEach(function (c) {
+        var cw2 = c[2], ch2 = cw2 * cl.height / cl.width; ctx.globalAlpha = c[3]; ctx.drawImage(cl, w / 2 + c[0] - cw2 / 2 + drift * c[4], c[1] - ch2 * 0.24, cw2, ch2); ctx.globalAlpha = 1;
+      });
+      var cy = 650, cw = 400, ch = cw * cl.height / cl.width;
+      var amp = red ? 28 : 100, ph = (t * 1.25) % 1, hop = Math.sin(ph * Math.PI), sq = red ? 0 : (ph < 0.1 ? (0.1 - ph) * 8 : 0);
       ctx.drawImage(cl, w / 2 - cw / 2, cy - ch * 0.24, cw, ch);
-      var hy = cy - hop * 100;
-      drawHero(ctx, hop > 0.5 || ph < 0.5 ? SH.img.heroJump : SH.img.heroFall, w / 2, hy + 4, 250, ph > 0.5, Math.sin(t * 2) * 0.05, sq);
+      var hy = cy - hop * amp;
+      ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.35; ctx.drawImage(I2.glow, w / 2 - 190, hy - 330, 380, 380); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+      drawHero(ctx, hop > 0.5 || ph < 0.5 ? I2.heroJump : I2.heroFall, w / 2, hy + 4, 250, ph > 0.5, red ? 0 : Math.sin(t * 2) * 0.05, sq);
+      ctx.restore();
       U.logo(ctx, w / 2, 170, w - 30, t);
       this.menu.draw(ctx, w / 2, 700, Math.min(560, w - 60), 14, t);
       U.txt(ctx, 'Made by Retrogamingdad', w / 2, 1232, 34, '#ffe27a');
       U.txt(ctx, 'v' + SH.VERSION, w - 24, 1250, 22, 'rgba(255,255,255,.8)', { align: 'right', sw: 3 });
       cornerButtons(ctx, this);
+    }
+  };
+
+  // ======================================================== DEMO (attract mode: Skye plays by itself)
+  var DEMO_SEEDS = [11, 23, 42, 57, 64, 81];
+  S.demo = {};
+  function installDemo() {
+    var D = S.demo, P = S.play;
+    D.enter = function () {
+      SH.audio.music('menu'); SH.audio.setZone(0);
+      var n = SH.session.demoN = (SH.session.demoN || 0) + 1, seed = DEMO_SEEDS[n % DEMO_SEEDS.length];
+      var G = this.G = new SH.Game(PW(), seed); G.fx.shield = true; // forgiving, so the demo shows off a good run
+      G.onEvent = function (nm, d) { if (nm === 'zone') SH.audio.setZone(d.z); }; // demo is silent except for the music
+      this.bot = new SH.Bot(seed, 1.9); this.t = 0; this.paused = false; this.hintT = 99; this.demo = true; this.leaving = false; this.endT = 0;
+      this.t0 = performance.now(); SH.session.demoG = G;
+    };
+    D.leave = function () { SH.session.demoG = null; };
+    D.update = function (dt) {
+      this.t += dt; var G = this.G;
+      this.bot.step(G, dt); G.update(dt);
+      if (this.leaving) return;
+      if (SH.input.last - this.t0 > 60) { this.leaving = true; SH.go('play'); return; } // any key / tap / pad button starts a real game
+      if (G.PW !== PW() || this.t > 38) { this.leaving = true; SH.go('board', { from: 'attract' }); return; }
+      if (G.state === 'dead') { this.endT += dt; if (this.endT > 0.6) { this.leaving = true; SH.go('board', { from: 'attract' }); } }
+    };
+    D.intent = function (n) { if (this.leaving) return; this.leaving = true; if (n === 'back') SH.go('title'); else SH.go('play'); };
+    D.pointer = function (x, y, type) { if (type === 'down' && !this.leaving) { this.leaving = true; SH.go('play'); } };
+    D.blur = function () {};
+    D.hud = P.hud;
+    D.draw = function (ctx) {
+      P.draw.call(this, ctx);
+      var w = PW(), t = this.t;
+      var g = ctx.createLinearGradient(0, H - 260, 0, H); g.addColorStop(0, 'rgba(4,20,60,0)'); g.addColorStop(1, 'rgba(4,20,60,.78)'); ctx.fillStyle = g; ctx.fillRect(0, H - 260, w, 260);
+      U.txt(ctx, 'TAP  /  PRESS SPACE  /  PRESS A', w / 2, H - 150, 46, '#fff', { alpha: 0.65 + 0.35 * SH.pulse(t, 5), sw: 9 });
+      U.txt(ctx, 'TO PLAY!', w / 2, H - 92, 64, '#ffe27a', { alpha: 0.75 + 0.25 * SH.pulse(t, 5), sw: 11 });
+      SH.roundRect(ctx, 28, 118, 150, 52, 26); ctx.fillStyle = 'rgba(240,122,16,.95)'; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = '#fff'; ctx.stroke();
+      U.txt(ctx, 'DEMO', 103, 145, 36, '#fff', { sw: 6 });
+    };
+  }
+
+  // ======================================================== QR (scan to play on your phone)
+  S.qr = {
+    enter: function () { this.t = 0; SH.audio.music('menu'); this.menu = new U.Menu([{ kind: 'button', label: 'BACK', color: 'green', h: 84, act: function () { SH.go('credits'); } }]); },
+    update: function (dt) { this.t += dt; },
+    intent: function (n) { if (n === 'back') { SH.go('credits'); return; } return this.menu.intent(n); },
+    pointer: function (x, y, type) { this.menu.pointer(x, y, type); },
+    draw: function (ctx) {
+      var t = this.t, w = PW(), q = Math.min(560, w - 80);
+      colBg(ctx, t, 0, -t * 30); U.frame(ctx); ctx.fillStyle = 'rgba(4,20,60,.5)'; ctx.fillRect(0, 0, w, H);
+      U.txt(ctx, 'PLAY ON YOUR PHONE', w / 2, 120, Math.min(86, (w - 40) / 9.5), '#ffe27a', { sw: 14 });
+      U.txt(ctx, 'Point your phone camera at the code', w / 2, 210, 36, '#fff', { sw: 7 });
+      U.qr(ctx, w / 2 - q / 2, 270, q);
+      var yy = 270 + q + 70;
+      U.txt(ctx, 'or open this link:', w / 2, yy, 30, '#bfe6ff', { sw: 5 });
+      var url = 'arthur1134.github.io/test-4nrqgz4ne2/skyehop/'; U.txt(ctx, url, w / 2, yy + 50, Math.min(30, (w - 50) / (url.length * 0.5)), '#fff', { sw: 5 });
+      this.menu.draw(ctx, w / 2, 1120, 360, 10, t);
     }
   };
 
@@ -144,7 +227,7 @@
       }
       SH.drawWorld(ctx, G, G.t);
       ctx.restore();
-      if (G.fx.rocket > 0) { // speed lines
+      if (G.fx.rocket > 0 && !SH.reduce()) { // speed lines
         ctx.save(); ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = 4; ctx.lineCap = 'round';
         for (var i = 0; i < 16; i++) { var lx = SH.hash(i * 3.3) * w, ly = ((SH.hash(i * 7.1) * H + t * 2600) % (H + 200)) - 100; ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(lx, ly + 120); ctx.stroke(); }
         ctx.restore();
@@ -165,8 +248,8 @@
       U.txt(ctx, SH.fmt(score), w / 2, 92, 88, '#fff', { sw: 12 });
       U.txt(ctx, SH.fmt(G.meters) + ' m', w / 2, 154, 40, '#bfe6ff', { sw: 7 });
       // pause button
-      ctx.save(); ctx.translate(w - 54, 58); ctx.beginPath(); ctx.arc(0, 0, 36, 0, 7); ctx.fillStyle = 'rgba(6,30,86,.65)'; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = '#fff'; ctx.stroke();
-      ctx.fillStyle = '#fff'; ctx.fillRect(-12, -14, 9, 28); ctx.fillRect(4, -14, 9, 28); ctx.restore();
+      if (!this.demo) { ctx.save(); ctx.translate(w - 54, 58); ctx.beginPath(); ctx.arc(0, 0, 36, 0, 7); ctx.fillStyle = 'rgba(6,30,86,.65)'; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = '#fff'; ctx.stroke();
+      ctx.fillStyle = '#fff'; ctx.fillRect(-12, -14, 9, 28); ctx.fillRect(4, -14, 9, 28); ctx.restore(); }
       // stars
       ctx.save(); ctx.translate(46, 58); ctx.drawImage(SH.img.star, -26, -26, 52, 52); ctx.restore();
       U.txt(ctx, String(G.starCount), 80, 60, 38, '#ffe27a', { align: 'left', sw: 7 });
@@ -196,7 +279,7 @@
       }
       // hint
       if (G.flips === 0 && this.hintT < 9 && G.state === 'play') {
-        var pulse = 0.5 + 0.5 * Math.sin(t * 6), by = H - 170;
+        var pulse = SH.pulse(t, 6), by = H - 170;
         ctx.save(); ctx.globalAlpha = 0.7 + 0.3 * pulse;
         U.txt(ctx, 'TAP  /  CLICK  /  SPACE  /  A', w / 2, by, 44, '#fff', { sw: 9 });
         U.txt(ctx, 'to turn around!', w / 2, by + 52, 44, '#ffe27a', { sw: 9 });
@@ -313,7 +396,7 @@
           ctx.beginPath(); ctx.moveTo(bx + bw / 2, by + bh + 46); ctx.lineTo(bx + bw / 2 + 34, by + bh + 10); ctx.lineTo(bx + bw / 2 - 34, by + bh + 10); ctx.closePath(); ctx.fill();
         }
       }
-      var pulse = 0.6 + 0.4 * Math.sin(t * 7);
+      var pulse = 0.6 + 0.4 * SH.pulse(t, 7);
       U.txt(ctx, 'PRESS THE BUTTON TO LOCK EACH LETTER', w / 2, 800, 40, '#fff', { alpha: pulse, sw: 8 });
       U.txt(ctx, 'tap / click / space / A     (up and down to pick by hand)', w / 2, 856, 28, '#bfe6ff', { sw: 5 });
     }
@@ -352,7 +435,7 @@
         } else U.txt(ctx, '- - -', w / 2 - 170, yy, 40, 'rgba(255,255,255,.4)', { align: 'left', sw: 0 });
       }
       this.menu.draw(ctx, w / 2, 1010, Math.min(520, w - 60), 16, t);
-      if (this.a.from === 'attract') U.txt(ctx, 'TAP OR PRESS SPACE TO PLAY', w / 2, 1180, 40, '#fff', { alpha: 0.6 + 0.4 * Math.sin(t * 6), sw: 8 });
+      if (this.a.from === 'attract') U.txt(ctx, 'TAP OR PRESS SPACE TO PLAY', w / 2, 1180, 40, '#fff', { alpha: 0.6 + 0.4 * SH.pulse(t, 6), sw: 8 });
     }
   };
 
@@ -370,7 +453,8 @@
         { kind: 'slider', label: 'Music', val: function () { return st.music; }, set: function (v) { st.music = v; SH.store.save(); SH.audio.applyVol(); } },
         { kind: 'slider', label: 'Sound FX', val: function () { return st.sfx; }, set: function (v) { st.sfx = v; SH.store.save(); SH.audio.applyVol(); sfx('bounce'); } },
         { kind: 'toggle', label: 'Booth auto-reset', get: function () { return st.booth ? 'ON' : 'OFF'; }, act: function () { st.booth = !st.booth; SH.store.save(); } },
-        { kind: 'toggle', label: 'Screen shake', get: function () { return st.shake ? 'ON' : 'OFF'; }, act: function () { st.shake = !st.shake; SH.store.save(); } },
+        { kind: 'toggle', label: 'Screen shake', get: function () { return st.shake && !st.reduce ? 'ON' : 'OFF'; }, act: function () { st.shake = !st.shake; SH.store.save(); } },
+        { kind: 'toggle', label: 'Reduced motion', get: function () { return st.reduce ? 'ON' : 'OFF'; }, act: function () { st.reduce = !st.reduce; SH.store.save(); } },
         { kind: 'button', label: 'TOGGLE FULLSCREEN', act: function () { SH.toggleFullscreen(); } },
         { kind: 'info', label: 'KEYBOARD  (click a row, then press a key)', h: 54, size: 28, fill: '#ffe27a' },
         keyItem('Turn around', 'action'), keyItem('Turn around (2nd key)', 'action2'), keyItem('Pause', 'pause'),
@@ -378,7 +462,8 @@
         { kind: 'button', label: 'CLEAR LEADERBOARD', color: 'red', h: 66, act: function () { if (self.clearArm > 0) { SH.store.clearScores(); self.clearArm = 0; sfx('shieldpop'); } else { self.clearArm = 3.5; } } },
         { kind: 'button', label: 'BACK', color: 'green', h: 80, act: function () { SH.go('title'); } }
       ]);
-      this.menu.items[10].labelFn = true;
+      this.clearItem = this.menu.items[11];
+      this.menu.items.forEach(function (it) { if (!it.h && it.kind !== 'info') it.h = 68; });
       this.menu.focus = 0;
     },
     startCapture: function (id, it) {
@@ -391,14 +476,14 @@
       };
     },
     leave: function () { SH.input.captureFn = null; },
-    update: function (dt) { this.t += dt; if (this.clearArm > 0) this.clearArm -= dt; this.menu.items[10].label = this.clearArm > 0 ? 'TAP AGAIN TO CONFIRM' : 'CLEAR LEADERBOARD'; },
+    update: function (dt) { this.t += dt; if (this.clearArm > 0) this.clearArm -= dt; this.clearItem.label = this.clearArm > 0 ? 'TAP AGAIN TO CONFIRM' : 'CLEAR LEADERBOARD'; },
     intent: function (n) { if (this.capture) return; if (n === 'back') { SH.go('title'); return; } return this.menu.intent(n); },
     pointer: function (x, y, type) { if (this.capture) return; this.menu.pointer(x, y, type); },
     draw: function (ctx) {
       var t = this.t, w = PW();
       colBg(ctx, t, 0, -t * 40); U.frame(ctx); ctx.fillStyle = 'rgba(4,20,60,.55)'; ctx.fillRect(0, 0, w, H);
       U.txt(ctx, 'OPTIONS', w / 2, 80, 84, '#ffe27a', { sw: 14 });
-      this.menu.draw(ctx, w / 2, 140, Math.min(620, w - 40), 12, t);
+      this.menu.draw(ctx, w / 2, 130, Math.min(620, w - 40), 10, t);
       U.txt(ctx, 'Gamepad: A = turn around   Start = pause   B = back', w / 2, 1240, 26, '#bfe6ff', { sw: 4 });
     }
   };
@@ -441,7 +526,7 @@
 
   // ======================================================== CREDITS
   S.credits = {
-    enter: function () { this.t = 0; SH.audio.music('menu'); this.menu = new U.Menu([{ kind: 'button', label: 'BACK', color: 'green', h: 84, act: function () { SH.go('title'); } }]); },
+    enter: function () { this.t = 0; SH.audio.music('menu'); this.menu = new U.Menu([{ kind: 'button', label: 'SCAN TO PLAY ON YOUR PHONE', h: 72, size: 32, act: function () { SH.go('qr'); } }, { kind: 'button', label: 'BACK', color: 'green', h: 84, act: function () { SH.go('title'); } }]); },
     update: function (dt) { this.t += dt; },
     intent: function (n) { if (n === 'back') { SH.go('title'); return; } return this.menu.intent(n); },
     pointer: function (x, y, type) { this.menu.pointer(x, y, type); },
@@ -451,11 +536,12 @@
       U.txt(ctx, 'CREDITS', w / 2, 100, 90, '#ffe27a', { sw: 14 });
       drawHero(ctx, SH.img.heroJump, w / 2, 400 - Math.abs(Math.sin(t * 3)) * 30, 220, false, 0, 0);
       U.txt(ctx, 'SKYE HOP', w / 2, 460, 70, '#fff', { sw: 12 });
-      U.txt(ctx, 'Made by Retrogamingdad', w / 2, 540, 56, '#ffe27a', { sw: 10 });
+      U.txt(ctx, 'Made by Retrogamingdad', w / 2, 540, Math.min(56, (w - 50) / 11), '#ffe27a', { sw: 10 });
       var lines = ['Game design, art direction and play-testing: Arthur "Retro Gaming Dad"', 'Code, art and sound built with AI assistance (see AI-WORKFLOW-NOTES)', 'Music and sound effects are generated live in code', 'Font: Lilita One (SIL Open Font License)'];
-      var y = 640; for (var i = 0; i < lines.length; i++) y = U.wrap(ctx, lines[i], 60, y, w - 120, 30, '#fff') + 56;
-      U.txt(ctx, 'v' + SH.VERSION + '  -  A one-button booth mini game', w / 2, 1060, 28, '#bfe6ff', { sw: 5 });
-      this.menu.draw(ctx, w / 2, 1120, 360, 10, t);
+      var small = w < 700, y = small ? 600 : 620; for (var i = 0; i < lines.length; i++) y = U.wrap(ctx, lines[i], small ? 36 : 60, y, small ? w - 72 : w - 120, small ? 25 : 30, '#fff') + (small ? 40 : 50);
+      U.txt(ctx, 'v' + SH.VERSION + '  -  A one-button booth mini game', w / 2, 1000, 28, '#bfe6ff', { sw: 5 });
+      this.menu.draw(ctx, w / 2, 1040, Math.min(560, w - 60), 10, t);
     }
   };
+  installDemo();
 })();

@@ -25,7 +25,7 @@
   U.pill = function (ctx, x, y, w, h, col, focus, t) {
     var c = COLORS[col] || COLORS.blue, r = h * 0.3, lip = Math.max(5, h * 0.07);
     ctx.save();
-    if (focus) { ctx.shadowColor = 'rgba(255,255,255,.95)'; ctx.shadowBlur = 22 + Math.sin(t * 8) * 6; }
+    if (focus) { ctx.shadowColor = 'rgba(255,255,255,.95)'; ctx.shadowBlur = 22 + (SH.reduce() ? 0 : Math.sin(t * 8) * 6); }
     SH.roundRect(ctx, x, y + lip, w, h, r); ctx.fillStyle = c[2]; ctx.fill();
     ctx.shadowBlur = 0;
     SH.roundRect(ctx, x, y, w, h, r);
@@ -111,10 +111,9 @@
   U.Menu = Menu;
 
   // ---- logo
-  U.logo = function (ctx, cx, y, maxW, t) {
+  var logoBase = null, logoTmp = null, LW = 1040, LH = 360, LOX = 520, LOY = 160;
+  function paintLogo(ctx) {
     var size = 150, text = 'SKYE HOP';
-    var w = U.measure(ctx, text, size), sc = Math.min(1, maxW / (w + 30));
-    ctx.save(); ctx.translate(cx, y); ctx.scale(sc, sc); ctx.rotate(Math.sin(t * 1.3) * 0.012);
     ctx.font = U.font(size); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
     ctx.lineWidth = 30; ctx.strokeStyle = '#052a63'; ctx.strokeText(text, 0, 8);
     ctx.lineWidth = 22; ctx.strokeStyle = '#0b4fb0'; ctx.strokeText(text, 0, 0);
@@ -127,26 +126,64 @@
     SH.roundRect(ctx, -rw / 2, -34, rw, 68, 20); ctx.fillStyle = '#052a63'; ctx.fill();
     SH.roundRect(ctx, -rw / 2 + 5, -31, rw - 10, 58, 16); var rg = ctx.createLinearGradient(0, -31, 0, 27); rg.addColorStop(0, '#59b8ff'); rg.addColorStop(1, '#1f6fd6'); ctx.fillStyle = rg; ctx.fill();
     ctx.font = U.font(46); ctx.lineWidth = 7; ctx.strokeStyle = '#052a63'; ctx.strokeText(rt, 0, -2); ctx.fillStyle = '#fff'; ctx.fillText(rt, 0, -2);
-    ctx.restore();
+  }
+  // logo with a slow shine sweep (the sweep and the wobble are skipped with reduced motion)
+  U.logo = function (ctx, cx, y, maxW, t) {
+    if (!logoBase) {
+      logoBase = SH.mk(LW, LH, function (c) { c.translate(LOX, LOY); paintLogo(c); });
+      logoTmp = SH.mk(LW, LH, function () {});
+    }
+    var w = U.measure(ctx, 'SKYE HOP', 150), sc = Math.min(1, maxW / (w + 30)), red = SH.reduce(), src = logoBase;
+    if (!red) {
+      var c2 = logoTmp.getContext('2d'); c2.globalCompositeOperation = 'source-over'; c2.clearRect(0, 0, LW, LH); c2.drawImage(logoBase, 0, 0);
+      var ph = (t % 4.2) / 4.2, bx = -200 + ph * (LW + 400); // the band is idle for part of the loop
+      c2.globalCompositeOperation = 'source-atop';
+      var g = c2.createLinearGradient(bx - 90, 0, bx + 90, 160); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.5, 'rgba(255,255,255,.8)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+      c2.fillStyle = g; c2.fillRect(0, 0, LW, LH); c2.globalCompositeOperation = 'source-over'; src = logoTmp;
+    }
+    ctx.save(); ctx.translate(cx, y); ctx.scale(sc, sc); if (!red) ctx.rotate(Math.sin(t * 1.3) * 0.012);
+    ctx.drawImage(src, -LOX, -LOY); ctx.restore();
+  };
+  // ---- QR code (pre-computed in qr-data.js)
+  var qrCanvas = null;
+  U.qr = function (ctx, x, y, size) { // draws a white card with the QR centred in it; size = card size
+    var Q = SH.QR; if (!Q) return;
+    if (!qrCanvas) {
+      var sc = 8, q = 4, N = Q.n + q * 2;
+      qrCanvas = SH.mk(N * sc, N * sc, function (c, w, h) {
+        c.fillStyle = '#fff'; c.fillRect(0, 0, w, h); c.fillStyle = '#041a42';
+        for (var r = 0; r < Q.n; r++) for (var k = 0; k < Q.n; k++) if (Q.rows[r].charAt(k) === '1') c.fillRect((k + q) * sc, (r + q) * sc, sc, sc);
+      });
+    }
+    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = 16; ctx.shadowOffsetY = 6;
+    SH.roundRect(ctx, x, y, size, size, size * 0.04); ctx.fillStyle = '#fff'; ctx.fill(); ctx.restore();
+    ctx.drawImage(qrCanvas, x, y, size, size);
+  };
+  U.qrPanel = function (ctx, x, y, w) {
+    var qs = w - 110, h = qs + 138; U.panel(ctx, x, y, w, h, 'PLAY ON YOUR PHONE');
+    U.qr(ctx, x + 55, y + 78, qs);
+    U.txt(ctx, 'Scan with your camera', x + w / 2, y + 78 + qs + 34, 28, '#fff', { sw: 5 });
+    return h;
   };
 
   // ---- side panels for wide (booth) screens
   U.panel = function (ctx, x, y, w, h, title) {
     SH.roundRect(ctx, x, y, w, h, 28); ctx.fillStyle = 'rgba(6,30,86,.62)'; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.stroke();
-    U.txt(ctx, title, x + w / 2, y + 48, 40, '#ffe27a');
+    U.txt(ctx, title, x + w / 2, y + 48, Math.min(40, (w - 30) / (title.length * 0.5)), '#ffe27a');
   };
   U.sidePanels = function (ctx, mode, extra) {
     var v = SH.view, side = (v.W - v.PW) / 2;
     if (side < 300) return;
     var pw = Math.min(400, side - 50), lx = (side - pw) / 2, rx = v.W - side + (side - pw) / 2, y = 150, i;
     ctx.save(); ctx.translate(-v.ox, 0); // draw in absolute screen coordinates
-    U.panel(ctx, lx, y, pw, 560, 'HOW TO PLAY');
+    U.panel(ctx, lx, y, pw, 600, 'HOW TO PLAY');
     var tips = [['TAP / SPACE / A', 'Turn around in mid-air'], ['LAND IN THE MIDDLE', 'PERFECT bounces build a combo'], ['GRAB STARS', 'And power-ups: rocket, shield, magnet, x2'], ['DODGE THE STORM GULLS', 'They show a warning first']];
     for (i = 0; i < tips.length; i++) {
-      U.txt(ctx, tips[i][0], lx + 28, y + 118 + i * 108, 30, '#fff', { align: 'left' });
-      wrap(ctx, tips[i][1], lx + 28, y + 154 + i * 108, pw - 56, 24, 'rgba(220,240,255,.95)');
+      U.txt(ctx, tips[i][0], lx + 28, y + 116 + i * 118, 30, '#fff', { align: 'left' });
+      wrap(ctx, tips[i][1], lx + 28, y + 152 + i * 118, pw - 56, 24, 'rgba(220,240,255,.95)');
     }
     U.panel(ctx, rx, y, pw, 600, 'TOP SKYHOPPERS');
+    if (mode === 'title' || mode === 'over') U.qrPanel(ctx, rx, y + 620, pw);
     var sc = SH.store.scores;
     for (i = 0; i < Math.min(8, sc.length); i++) {
       var hl = extra && extra.hl === i, yy = y + 104 + i * 62;

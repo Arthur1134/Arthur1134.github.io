@@ -34,10 +34,108 @@
   Game.prototype.diff = function () { return clamp(this.meters / 2200, 0, 1); };
   Game.prototype.speedX = function () { return lerp(320, 380, this.diff()); };
 
+  // ---- platform patterns: each zone has its own set of little set-pieces mixed in with the random clouds
+  var PATTERNS = [
+    ['stairs', 'zigzag', 'column'],
+    ['fork', 'chain', 'springTower', 'stairs'],
+    ['crumbleBridge', 'zigzag', 'springTower', 'fork'],
+    ['narrow', 'chain', 'crumbleBridge', 'springTower'],
+    ['drift', 'narrow', 'fork', 'springTower']
+  ];
+  SH.PATTERNS = PATTERNS;
+
+  Game.prototype.gapNow = function (d) { return clamp(lerp(150, 250, Math.min(1, d * 1.15)) * (0.9 + this.rng() * 0.2), 150, 270); };
+  Game.prototype.addPlat = function (x, y, w, type, d, pat, o) {
+    var PW = this.PW, rng = this.rng; w = Math.max(115, w); o = o || {};
+    var p = { x: x, y: y, w: w, type: type, ph: rng() * 6.28, crumble: 0, dead: false, home: x, amp: 0, sp: 0, pat: pat || '' };
+    if (type === 'move') {
+      p.amp = o.amp || lerp(60, 125, d) * (0.8 + rng() * 0.4); p.sp = o.sp || 0.8 + rng() * 0.7; if (o.ph != null) p.ph = o.ph;
+      p.home = clamp(x, p.amp + w / 2 + 30, PW - p.amp - w / 2 - 30); p.x = p.home;
+    } else p.x = p.home = clamp(x, w / 2 + 30, PW - w / 2 - 30);
+    this.platforms.push(p); this.lastTypes.push(type); if (this.lastTypes.length > 3) this.lastTypes.shift();
+    this.lastX = p.home; this.genY = y; return p;
+  };
+  Game.prototype.starsOver = function (x, y, n) {
+    for (var i = 0; i < n; i++) this.stars.push({ x: x + (i - (n - 1) / 2) * 46, y: y - 150 + (n > 1 ? Math.abs(i - (n - 1) / 2) * 18 - 10 : 0), got: false, ph: this.rng() * 6 });
+  };
+  Game.prototype.maybePU = function (x, y, m, chance) {
+    if (m > 70 && this.lastPU - y > 700 && this.rng() < chance) {
+      this.items.push({ type: PU[Math.floor(this.rng() * 4)], x: clamp(x + (this.rng() * 2 - 1) * 90, 60, this.PW - 60), y: y - 200, got: false, ph: this.rng() * 6 });
+      this.lastPU = y;
+    }
+  };
+  Game.prototype.pattern = function (name, d, z, m) {
+    var rng = this.rng, PW = this.PW, w0 = lerp(235, 165, d), gp = this.gapNow(d), y = this.genY, x, p, i, n, dir;
+    var lt = this.lastTypes, lastT = lt[lt.length - 1];
+    if ((name === 'crumbleBridge' && lastT === 'crumble') || (name === 'springTower' && lastT === 'spring')) name = 'column';
+    var lo = PW * 0.29, hi = PW * 0.71;
+    switch (name) {
+      case 'stairs':
+        n = 4; dir = this.lastX < PW / 2 ? 1 : -1; x = this.lastX;
+        var step = Math.min(105, (PW - w0 - 60) / (n + 1));
+        for (i = 0; i < n; i++) { y -= gp; x += dir * step; p = this.addPlat(x, y, w0 * 1.05, 'normal', d, name); if (i % 2 === 1) this.starsOver(p.x, y, 1 + (i > 2 ? 1 : 0)); }
+        break;
+      case 'zigzag':
+        n = 5; var side = this.lastX < PW / 2 ? 1 : 0;
+        for (i = 0; i < n; i++) { y -= gp * 0.97; p = this.addPlat((side ^ (i % 2)) ? hi : lo, y, w0 * 1.05, 'normal', d, name); if (i === 2 || i === 4) this.starsOver(p.x, y, 2); }
+        break;
+      case 'column':
+        n = 3; x = PW / 2 + (rng() - 0.5) * 60;
+        for (i = 0; i < n; i++) { y -= gp * 0.9; p = this.addPlat(x + (rng() - 0.5) * 20, y, w0 * 1.25, 'normal', d, name); this.starsOver(p.x, y, 3); }
+        this.maybePU(x, y, m, 0.5);
+        break;
+      case 'fork':
+        n = 3;
+        for (i = 0; i < n; i++) {
+          y -= gp; var sp = rng() < 0.5 ? 0 : 1, sType = z <= 1 ? 'spring' : z === 2 ? (rng() < 0.5 ? 'crumble' : 'spring') : (rng() < 0.5 ? 'move' : 'crumble');
+          if (sType === 'crumble' && lastT === 'crumble') sType = 'spring';
+          for (var k = 0; k < 2; k++) {
+            var xx = k === 0 ? lo : hi, isSp = (k === sp);
+            p = this.addPlat(xx, y, w0 * 0.88, isSp ? sType : 'normal', d, name, isSp && sType === 'move' ? { amp: 55, sp: 1 } : null);
+            if (isSp) this.starsOver(p.x, y - (sType === 'spring' ? 20 : 0), 2);
+          }
+          lastT = 'normal';
+        }
+        break;
+      case 'chain':
+        n = 4; var amp = lerp(95, 140, d);
+        for (i = 0; i < n; i++) { y -= gp * 0.96; p = this.addPlat(PW / 2, y, w0 * 1.12, 'move', d, name, { amp: amp, sp: 1.15, ph: (i % 2) * Math.PI }); if (i === 1 || i === 3) this.starsOver(p.home, y, 1); }
+        break;
+      case 'springTower':
+        y -= gp * 0.9; x = clamp(this.lastX, PW * 0.3, PW * 0.7);
+        p = this.addPlat(x, y, 215, 'spring', d, name);
+        for (i = 0; i < 5; i++) this.stars.push({ x: x, y: y - 190 - i * 78, got: false, ph: rng() * 6 });
+        this.maybePU(x, y - 150, m, 0.35);
+        y -= lerp(420, 500, rng()); this.addPlat(clamp(x + (rng() - 0.5) * 220, 150, PW - 150), y, w0 * 1.25, 'normal', d, name);
+        break;
+      case 'crumbleBridge':
+        n = 3; dir = this.lastX < PW / 2 ? 1 : -1; x = this.lastX;
+        for (i = 0; i < n; i++) { y -= gp * 0.92; x += dir * 85; this.addPlat(x, y, w0 * 1.1, 'crumble', d, name); }
+        y -= gp * 0.95; p = this.addPlat(x + dir * 50, y, w0 * 1.3, 'normal', d, name); this.starsOver(p.x, y, 3);
+        break;
+      case 'narrow':
+        n = 4; x = this.lastX;
+        for (i = 0; i < n; i++) { y -= gp * 0.95; x = x + (i % 2 ? -1 : 1) * 105 * (x < PW * 0.3 ? 1 : x > PW * 0.7 ? -1 : 1); p = this.addPlat(x, y, w0 * 0.64, 'normal', d, name); this.starsOver(p.x, y, 1); }
+        break;
+      case 'drift':
+        n = 3;
+        for (i = 0; i < n; i++) { y -= Math.min(300, gp + 45); p = this.addPlat(PW / 2, y, w0 * 1.15, 'move', d, name, { amp: 150, sp: 0.85, ph: i * 2.1 }); this.starsOver(p.home, y, 2); }
+        break;
+    }
+    this.cool = 3;
+  };
+
   Game.prototype.gen = function (topY) {
     var rng = this.rng, PW = this.PW;
     while (this.genY > topY) {
       var m = -this.genY / 10, d = clamp(m / 2200, 0, 1);
+      if (this.cool === undefined) this.cool = 2;
+      if (m > 40 && this.cool <= 0 && rng() < 0.45) {
+        var z = zoneAt(m), list = PATTERNS[z];
+        this.pattern(list[Math.floor(rng() * list.length)], d, z, m);
+        continue;
+      }
+      this.cool--;
       var gap = lerp(145, 255, Math.min(1, d * 1.15)) * (0.86 + rng() * 0.26);
       if (m < 40) gap = 150 + rng() * 20;
       gap = Math.min(gap, 280);
@@ -50,24 +148,11 @@
       else if (m > 250 && r < 0.3 + lerp(0.04, 0.12, d)) type = 'move';
       var dx = (rng() * 2 - 1) * Math.min(330, PW * 0.45);
       var x = clamp(this.lastX + dx, w / 2 + 30, PW - w / 2 - 30);
-      var p = { x: x, y: y, w: w, type: type, ph: rng() * 6.28, crumble: 0, dead: false, home: x, amp: 0, sp: 0 };
-      if (type === 'move') {
-        p.amp = lerp(60, 125, d) * (0.8 + rng() * 0.4); p.sp = 0.8 + rng() * 0.7;
-        p.home = clamp(x, p.amp + w / 2 + 30, PW - p.amp - w / 2 - 30); p.x = p.home;
-      }
-      this.platforms.push(p); this.lastTypes.push(type); if (this.lastTypes.length > 3) this.lastTypes.shift();
-      this.lastX = p.home;
+      var p = this.addPlat(x, y, w, type, d, '');
       // stars
-      if (rng() < 0.42 && type !== 'crumble') {
-        var n = 1 + Math.floor(rng() * 3);
-        for (var i = 0; i < n; i++) this.stars.push({ x: p.home + (rng() < 0.5 ? 1 : -1) * 0 + (i - (n - 1) / 2) * 46, y: y - 150 - Math.abs(i - (n - 1) / 2) * -18 - (n > 1 ? 10 : 0), got: false, ph: rng() * 6 });
-      }
+      if (rng() < 0.42 && type !== 'crumble') this.starsOver(p.home, y, 1 + Math.floor(rng() * 3));
       // power-up
-      if (m > 70 && this.lastPU - y > 700 && rng() < 0.2) {
-        this.items.push({ type: PU[Math.floor(rng() * 4)], x: clamp(x + (rng() * 2 - 1) * 90, 60, PW - 60), y: y - 200, got: false, ph: rng() * 6 });
-        this.lastPU = y;
-      }
-      this.genY = y;
+      this.maybePU(x, y, m, 0.2);
     }
   };
 
@@ -79,12 +164,14 @@
   };
 
   Game.prototype.puff = function (x, y, n, kind, sp) {
+    if (SH.reduce()) n = Math.ceil(n * 0.35);
     for (var i = 0; i < n && this.parts.length < 500; i++) {
       var a = Math.random() * 6.283, s = (40 + Math.random() * 160) * (sp || 1);
       this.parts.push({ x: x, y: y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 30, life: 0.5 + Math.random() * 0.4, max: 0.9, size: 14 + Math.random() * 16, kind: kind, g: kind === 'puff' ? 60 : 0, rot: Math.random() * 6 });
     }
   };
   Game.prototype.sparks = function (x, y, n, col, sp, size) {
+    if (SH.reduce()) n = Math.ceil(n * 0.4);
     for (var i = 0; i < n && this.parts.length < 500; i++) {
       var a = Math.random() * 6.283, s = (80 + Math.random() * 380) * (sp || 1);
       this.parts.push({ x: x, y: y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 0.4 + Math.random() * 0.5, max: 0.9, size: (size || 22) * (0.6 + Math.random() * 0.8), kind: 'spark', col: col || '#fff3a0', g: 500, rot: Math.random() * 6 });
@@ -111,7 +198,7 @@
     }
     var bv = BOUNCE + Math.min(this.combo, 8) * 14;
     if (spring) { bv *= 1.5; this.shake = Math.max(this.shake, 9); this.sparks(h.x, h.y, 26, '#ffd1f0', 1.3, 26); this.ev('spring'); this.text(h.x, h.y - 150, 'BOING!', '#ff9ad8', 52); }
-    h.vy = -bv; h.y = p.y; h.squash = 1;
+    h.vy = -bv; h.y = p.y; h.squash = SH.reduce() ? 0.3 : 1;
     this.puff(h.x, h.y, 7, 'puff', 1);
     if (p.type === 'crumble') { p.crumble = 0.001; this.ev('crumble'); }
   };
@@ -119,7 +206,7 @@
   Game.prototype.kill = function (cause) {
     if (this.state !== 'play') return;
     this.state = 'dying'; this.cause = cause; this.deadT = 0; this.shake = 16; this.flash = 0.6; this.combo = 0;
-    this.hero.vy = cause === 'gull' ? -400 : this.hero.vy; this.timeScale = 0.45;
+    this.hero.vy = cause === 'gull' ? -400 : this.hero.vy; this.timeScale = SH.reduce() ? 1 : 0.45;
     if (this.fx.rocket > 0) { this.fx.rocket = 0; this.ev('rocketoff'); }
     this.ev(cause === 'gull' ? 'hit' : 'fall');
   };
@@ -139,6 +226,7 @@
     if (this.fx.magnet > 0) this.fx.magnet -= dt;
     if (this.chainT > 0) { this.chainT -= dt; if (this.chainT <= 0) this.starChain = 0; }
     this.shake *= Math.pow(0.0008, dt); this.flash = Math.max(0, this.flash - dt * 1.5);
+    if (SH.reduce()) { this.shake = 0; this.flash = 0; }
     if (this.zoneBanner.t > 0) this.zoneBanner.t -= dt;
     h.squash = Math.max(0, h.squash - dt * 4.5);
     // platforms
@@ -221,7 +309,7 @@
     h.tilt += ((h.dir * 0.14 + clamp(h.vy / 9000, -0.06, 0.1) * h.dir) - h.tilt) * Math.min(1, dt * 10);
     if (this.fx.rocket > 0) {
       this.fx.rocket -= dt; h.vy += (-1500 - h.vy) * Math.min(1, dt * 8); h.y += h.vy * dt;
-      if (Math.random() < 0.9) this.parts.push({ x: h.x + (Math.random() - 0.5) * 20, y: h.y + 10, vx: (Math.random() - 0.5) * 80, vy: 260 + Math.random() * 200, life: 0.5, max: 0.5, size: 22 + Math.random() * 18, kind: 'flame', g: 0, rot: 0 });
+      if (Math.random() < (SH.reduce() ? 0.35 : 0.9)) this.parts.push({ x: h.x + (Math.random() - 0.5) * 20, y: h.y + 10, vx: (Math.random() - 0.5) * 80, vy: 260 + Math.random() * 200, life: 0.5, max: 0.5, size: 22 + Math.random() * 18, kind: 'flame', g: 0, rot: 0 });
       if (this.fx.rocket <= 0) { h.vy = -900; this.ev('rocketoff'); this.sparks(h.x, h.y, 14, '#ffcf6a', 1, 20); }
     } else {
       h.vy += g * dt; h.y += h.vy * dt;
@@ -232,7 +320,7 @@
           if (prevY <= p.y + 6 && h.y >= p.y && Math.abs(h.x - p.x) <= p.w / 2 + 16) { this.land(p); break; }
         }
       }
-      if (h.vy < 0 && Math.random() < dt * 40) this.parts.push({ x: h.x + (Math.random() - 0.5) * 40, y: h.y - 20, vx: 0, vy: 40, life: 0.35, max: 0.35, size: 10 + Math.random() * 8, kind: 'trail', g: 0, rot: 0 });
+      if (h.vy < 0 && !SH.reduce() && Math.random() < dt * 40) this.parts.push({ x: h.x + (Math.random() - 0.5) * 40, y: h.y - 20, vx: 0, vy: 40, life: 0.35, max: 0.35, size: 10 + Math.random() * 8, kind: 'trail', g: 0, rot: 0 });
     }
     // altitude / score
     var alt = Math.max(0, -h.y / 10);
@@ -254,7 +342,7 @@
   SH.drawBackground = function (ctx, W, Hh, camY, meters, t, reduce) {
     var I = SH.img, a = zoneAt(meters - 70), b = zoneAt(meters + 70);
     var yOff = clamp(-camY * 0.012, 0, 80) % 80;
-    yOff = (Math.sin(camY * 0.0016) * 40);
+    var red = SH.reduce(); yOff = red ? 0 : (Math.sin(camY * 0.0016) * 40);
     bgDraw(ctx, W, Hh, I['bg' + a], 1, yOff);
     if (a !== b) bgDraw(ctx, W, Hh, I['bg' + b], clamp((meters - (ZONES[b].at - 70)) / 140, 0, 1), yOff);
     var cloudA = clamp(1 - (meters - 1100) / 700, 0, 1); // fade clouds out toward space
@@ -263,7 +351,7 @@
       ctx.fillStyle = '#fff';
       for (var i = 0; i < 70; i++) {
         var par = 0.04 + SH.hash(i + 9) * 0.3, x = SH.hash(i) * W, y = ((SH.hash(i + 33) * (Hh + 60) - camY * par) % (Hh + 60) + (Hh + 60)) % (Hh + 60) - 30;
-        var tw = 0.5 + 0.5 * Math.sin(t * (1 + SH.hash(i + 5) * 2) + i);
+        var tw = red ? 0.7 : 0.5 + 0.5 * Math.sin(t * (1 + SH.hash(i + 5) * 2) + i);
         ctx.globalAlpha = starA * (0.35 + 0.6 * tw); var sz = 1.5 + SH.hash(i + 71) * 2.5; ctx.fillRect(x, y, sz, sz);
       }
       ctx.globalAlpha = 1;
@@ -272,8 +360,8 @@
       for (var L = 0; L < CLOUD_LAYERS.length; L++) {
         var lay = CLOUD_LAYERS[L], cw = lay.sc * 300, ch = cw * I.cloud.height / I.cloud.width, span = Hh + ch * 2;
         for (var k = 0; k < lay.n; k++) {
-          var sx = SH.hash(L * 31 + k * 7.3) * (W + cw) - cw * 0.5 + Math.sin(t * 0.07 + k * 2 + L) * 30;
-          var sy = (((SH.hash(L * 17 + k * 3.1) * span - camY * lay.s) % span) + span) % span - ch;
+          var sx = SH.hash(L * 31 + k * 7.3) * (W + cw) - cw * 0.5 + (red ? 0 : Math.sin(t * 0.07 + k * 2 + L) * 30);
+          var sy = (((SH.hash(L * 17 + k * 3.1) * span - camY * lay.s * (red ? 0.35 : 1)) % span) + span) % span - ch;
           ctx.globalAlpha = lay.a * cloudA; ctx.drawImage(I.cloud, sx - cw / 2, sy, cw, ch);
         }
       }
@@ -285,7 +373,7 @@
     var I = SH.img, img, wf, sfc;
     if (p.type === 'crumble') { img = I.storm; wf = 1.22; sfc = 0.2; }
     else if (p.type === 'spring') { img = I.spring; wf = 1.05; sfc = 0.43; }
-    else { img = I.cloud; wf = 1.28; sfc = 0.24; }
+    else { var zz = zoneAt(-p.y / 10); img = (I.cloudZ && I.cloudZ[zz]) || I.cloud; wf = 1.28; sfc = 0.24; }
     var w = p.w * wf, h = w * img.height / img.width;
     ctx.save(); ctx.translate(p.x, p.y);
     if (p.crumble > 0) {
@@ -297,7 +385,8 @@
       for (var s = 0; s < 3; s++) { var yy = 12 + s * 14, xx = dirv * (w * 0.5 + 10); ctx.beginPath(); ctx.moveTo(xx, yy); ctx.lineTo(xx + dirv * (30 - s * 6), yy); ctx.stroke(); }
       ctx.globalAlpha = 1;
     }
-    if (p.type === 'spring') { var pulse = 1 + Math.sin(t * 5 + p.ph) * 0.025; ctx.scale(pulse, 2 - pulse); }
+    if (p.type === 'spring' && !SH.reduce()) { var pulse = 1 + Math.sin(t * 5 + p.ph) * 0.025; ctx.scale(pulse, 2 - pulse); }
+    if (p.type !== 'crumble' && p.type !== 'spring' && zoneAt(-p.y / 10) >= 3) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.22; ctx.drawImage(I.glow, -w * 0.55, -h * 0.2, w * 1.1, h * 0.9); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; }
     ctx.drawImage(img, -w / 2, -h * sfc, w, h);
     ctx.restore();
   }
@@ -308,7 +397,7 @@
     var sh = SPRITE_H, sw = sh * img.width / img.height;
     var sq = h.squash, sx = 1 + sq * 0.28 - clamp(-h.vy / 9000, 0, 0.12), sy = 1 - sq * 0.26 + clamp(-h.vy / 7000, 0, 0.15);
     ctx.save(); ctx.translate(h.x, h.y + 4);
-    if (G.state === 'dying') ctx.rotate(G.deadT * 6 * h.dir);
+    if (G.state === 'dying') ctx.rotate(SH.reduce() ? 0.35 * h.dir : G.deadT * 6 * h.dir);
     else ctx.rotate(h.tilt);
     ctx.scale(sx * (h.dir > 0 ? -1 : 1), sy);
     if (G.fx.rocket > 0) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.55; ctx.drawImage(I.glow, -150, -190, 300, 300); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; }

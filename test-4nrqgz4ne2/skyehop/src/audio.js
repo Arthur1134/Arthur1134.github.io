@@ -117,6 +117,9 @@
 
   // ---------------- music ----------------
   var PROG = [[0, [0, 4, 7]], [7, [0, 4, 7]], [9, [0, 3, 7]], [5, [0, 4, 7]]];
+  var PROG_B = [[5, [0, 4, 7]], [0, [0, 4, 7]], [7, [0, 4, 7]], [9, [0, 3, 7]]]; // second 4-bar section (v0.2)
+  var MOTIFS = [[2, 3, 4, 3, 2, 1], [4, 5, 4, 3, 2, 3]]; // lead phrases (steps on the pentatonic scale), so the tune is memorable
+  var motifIdx = 0;
   var ZKEY = [0, 2, 4, 5, 7];
   var ARP = [0, 1, 2, 1, 2, 3, 2, 1];
   var PENT = [0, 2, 4, 7, 9];
@@ -126,7 +129,7 @@
   function playStep(t, s) {
     var inten = A.mode === 'game' ? (A.zone >= 1 ? 2 : 1) : 0;
     var key = 60 + ZKEY[Math.min(A.zone, 4)];
-    var ch = PROG[bar % 4], root = key + ch[0], tones = ch[1];
+    var ch = ((bar >> 2) & 1 ? PROG_B : PROG)[bar % 4], root = key + ch[0], tones = ch[1];
     var sd = 60 / (A.mode === 'game' ? 124 : 104) / 4;
     if (s === 0) {
       tones.forEach(function (iv, i) {
@@ -145,7 +148,8 @@
       if (inten >= 2 && (s === 4 || s === 12)) noise(t, 0.12, 0.07, 'bandpass', 1700, 0, musicG);
       if (inten >= 2 && s % 2 === 1 && Math.random() < 0.5) noise(t, 0.025, 0.025, 'highpass', 9000, 0, musicG);
       if (inten >= 1 && bar % 2 === 1 && LEAD_STEPS[s] && Math.random() < 0.7) {
-        leadNote = SH.clamp(leadNote + (Math.floor(Math.random() * 3) - 1), 0, 9);
+        var mo = MOTIFS[(bar >> 1) % 2];
+        leadNote = Math.random() < 0.8 ? mo[motifIdx++ % mo.length] : SH.clamp(leadNote + (Math.floor(Math.random() * 3) - 1), 0, 9);
         var oct = Math.floor(leadNote / 5), pn = PENT[leadNote % 5];
         tone(hz(key + 24 + oct * 12 + pn), t, 0.3, 'sine', 0.13, musicG, { send: 1 });
       }

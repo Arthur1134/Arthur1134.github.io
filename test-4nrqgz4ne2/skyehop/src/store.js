@@ -7,6 +7,7 @@
   var mem = {};
   function get(k) { try { var s = window.localStorage.getItem(k); if (s == null) return mem[k] || null; return JSON.parse(s); } catch (e) { return mem[k] || null; } }
   function set(k, v) { mem[k] = v; try { window.localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
+  function sysReduce() { try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return false; } }
   var DEF_KEYS = { action: 'Space', action2: 'Enter', pause: 'Escape' };
   var seeds = [
     { n: 'SKY', s: 26000, m: 1500, seed: 1 }, { n: 'PIP', s: 18000, m: 1100, seed: 1 },
@@ -20,6 +21,7 @@
     sfx: typeof saved.sfx === 'number' ? saved.sfx : 0.9,
     shake: saved.shake !== false,
     booth: saved.booth !== false,
+    reduce: typeof saved.reduce === 'boolean' ? saved.reduce : sysReduce(),
     keys: { action: (saved.keys && saved.keys.action) || DEF_KEYS.action, action2: (saved.keys && saved.keys.action2) || DEF_KEYS.action2, pause: (saved.keys && saved.keys.pause) || DEF_KEYS.pause },
     games: saved.games || 0
   };

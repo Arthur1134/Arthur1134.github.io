@@ -13,64 +13,6 @@ var __export = (target, all) => {
     __defProp(target, name, { get: all[name], enumerable: true });
 };
 
-// node_modules/@series-inc/rundot-game-sdk/dist/core-DLpmdjtO.js
-function createProxiedMethod(methodName, mockImpl) {
-  return function(...args) {
-    if (methodName.startsWith("on") && typeof args[0] === "function") {
-      if (!this._bootstrap._localHandlers) this._bootstrap._localHandlers = {};
-      this._bootstrap._localHandlers[methodName] = args[0];
-      if (this._bootstrap.rundotGame && typeof this._bootstrap.rundotGame[methodName] === "function") return this._bootstrap.rundotGame[methodName](...args);
-      return true;
-    }
-    if (this._bootstrap.rundotGame && typeof this._bootstrap.rundotGame[methodName] === "function") return this._bootstrap.rundotGame[methodName](...args);
-    return mockImpl.apply(this, args);
-  };
-}
-function createProxiedObject(objectName, mockImpl) {
-  const self = this;
-  function createNestedProxy(target, realApiPath) {
-    return new Proxy(target, { get: function(targetObj, prop, receiver) {
-      if (self._bootstrap.rundotGame && realApiPath) {
-        let realApiValue = self._bootstrap.rundotGame;
-        const pathParts = realApiPath.split(".");
-        for (const part of pathParts) if (realApiValue && realApiValue[part]) realApiValue = realApiValue[part];
-        else {
-          realApiValue = null;
-          break;
-        }
-        if (realApiValue && prop in realApiValue) {
-          const realValue = Reflect.get(realApiValue, prop, receiver);
-          if (realValue && typeof realValue === "object" && typeof realValue !== "function") return createNestedProxy(realValue, `${realApiPath}.${prop}`);
-          return realValue;
-        }
-      }
-      const value = Reflect.get(targetObj, prop);
-      if (typeof value === "function") return function(...args) {
-        return value.apply(self, args);
-      };
-      if (value && typeof value === "object" && !Array.isArray(value)) return createNestedProxy(value, realApiPath ? `${realApiPath}.${prop}` : prop);
-      return value;
-    } });
-  }
-  return createNestedProxy(mockImpl, objectName);
-}
-function isWebPlatform() {
-  return typeof window !== "undefined" && !window.ReactNativeWebView;
-}
-function createMockDelay(ms = MOCK_DELAYS.short) {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
-var MOCK_DELAYS;
-var init_core_DLpmdjtO = __esm({
-  "node_modules/@series-inc/rundot-game-sdk/dist/core-DLpmdjtO.js"() {
-    MOCK_DELAYS = {
-      short: 100,
-      medium: 500,
-      long: 1e3
-    };
-  }
-});
-
 // node_modules/@series-inc/rundot-game-sdk/dist/dist-DxOnYUkS.js
 var dist_DxOnYUkS_exports = {};
 __export(dist_DxOnYUkS_exports, {
@@ -137,7 +79,7 @@ var init_dist_DxOnYUkS = __esm({
       return a;
     };
     __spreadProps = (a, b) => __defProps(a, __getOwnPropDescs(b));
-    __commonJS = (cb, mod) => function __require2() {
+    __commonJS = (cb, mod) => function __require() {
       return mod || (0, cb[__getOwnPropNames2(cb)[0]])((mod = { exports: {} }).exports, mod), mod.exports;
     };
     __copyProps = (to, from, except, desc) => {
@@ -3593,43 +3535,45 @@ var init_dist_DxOnYUkS = __esm({
   }
 });
 
-// node_modules/@series-inc/rundot-game-sdk/dist/core-CUZ70pdB.js
-var core_CUZ70pdB_exports = {};
-__export(core_CUZ70pdB_exports, {
-  createProxiedObject: () => createProxiedObject
-});
-var init_core_CUZ70pdB = __esm({
-  "node_modules/@series-inc/rundot-game-sdk/dist/core-CUZ70pdB.js"() {
-    init_core_DLpmdjtO();
+// node_modules/@series-inc/rundot-game-sdk/dist/errors-Hh9bR1wU.js
+function _typeof(o) {
+  "@babel/helpers - typeof";
+  return _typeof = "function" == typeof Symbol && "symbol" == typeof Symbol.iterator ? function(o2) {
+    return typeof o2;
+  } : function(o2) {
+    return o2 && "function" == typeof Symbol && o2.constructor === Symbol && o2 !== Symbol.prototype ? "symbol" : typeof o2;
+  }, _typeof(o);
+}
+function toPrimitive(t, r2) {
+  if ("object" != _typeof(t) || !t) return t;
+  var e = t[Symbol.toPrimitive];
+  if (void 0 !== e) {
+    var i = e.call(t, r2 || "default");
+    if ("object" != _typeof(i)) return i;
+    throw new TypeError("@@toPrimitive must return a primitive value.");
   }
-});
-
-// node_modules/@series-inc/rundot-game-sdk/dist/ClipsApiImpl-BbAEDAsE.js
-init_core_DLpmdjtO();
-
-// node_modules/@series-inc/rundot-game-sdk/dist/replaySize-nW519q8Q.js
+  return ("string" === r2 ? String : Number)(t);
+}
+function toPropertyKey(t) {
+  var i = toPrimitive(t, "string");
+  return "symbol" == _typeof(i) ? i : i + "";
+}
+function _defineProperty(e, r2, t) {
+  return (r2 = toPropertyKey(r2)) in e ? Object.defineProperty(e, r2, {
+    value: t,
+    enumerable: true,
+    configurable: true,
+    writable: true
+  }) : e[r2] = t, e;
+}
 var RundotApiError = class extends Error {
-  code;
-  /** HTTP status when the error came over HTTP; `0` for transport/RPC errors with no HTTP status. */
-  status;
-  /**
-  * Optional human-readable cause from the server (e.g. an upstream provider's
-  * validation message), surfaced alongside the controlled `message` so callers
-  * can show the specific reason rather than a generic failure.
-  *
-  * This is a flattened STRING. For the machine-readable breakdown of a
-  * provider rejection (type / reason / offending field), use `errorDetail`.
-  */
-  detail;
-  /**
-  * Optional structured provider rejection detail (e.g.
-  * `{ type: 'content_policy_violation', reason: 'partner_validation_failed' }`).
-  * Unlike `detail` (a display string), this is meant for programmatic handling.
-  */
-  errorDetail;
-  retryAfterMs;
   constructor(code, message, status = 0, detail, errorDetail, retryAfterMs) {
     super(message);
+    _defineProperty(this, "code", void 0);
+    _defineProperty(this, "status", void 0);
+    _defineProperty(this, "detail", void 0);
+    _defineProperty(this, "errorDetail", void 0);
+    _defineProperty(this, "retryAfterMs", void 0);
     this.name = "RundotApiError";
     this.code = code;
     this.status = status;
@@ -3639,22 +3583,23 @@ var RundotApiError = class extends Error {
   }
 };
 var RateLimitedError = class extends RundotApiError {
-  retryAfterMs;
   constructor(retryAfterMs, message) {
-    super("RATE_LIMITED", message ?? `Rate limited. Retry after ${Math.ceil(retryAfterMs / 1e3)}s.`, 429, void 0, void 0, retryAfterMs);
+    super("RATE_LIMITED", message !== null && message !== void 0 ? message : `Rate limited. Retry after ${Math.ceil(retryAfterMs / 1e3)}s.`, 429, void 0, void 0, retryAfterMs);
+    _defineProperty(this, "retryAfterMs", void 0);
     this.name = "RateLimitedError";
     this.retryAfterMs = retryAfterMs;
   }
 };
+
+// node_modules/@series-inc/rundot-game-sdk/dist/TeamLeaderboardApi-4NA-8Ct5.js
 var CREDITS_EXHAUSTED_CODE = "CREDITS_EXHAUSTED";
 var CreditsExhaustedError = class extends Error {
-  code = CREDITS_EXHAUSTED_CODE;
-  billedTo;
-  paywallShown;
-  /** `null` when `paywallShown === false`. */
-  paywallOutcome;
   constructor(message, info) {
     super(message);
+    _defineProperty(this, "code", CREDITS_EXHAUSTED_CODE);
+    _defineProperty(this, "billedTo", void 0);
+    _defineProperty(this, "paywallShown", void 0);
+    _defineProperty(this, "paywallOutcome", void 0);
     this.name = "CreditsExhaustedError";
     this.billedTo = info.billedTo;
     this.paywallShown = info.paywallShown;
@@ -3686,14 +3631,23 @@ async function mapCreditsExhaustion(call) {
   try {
     return await call;
   } catch (err) {
-    throw asCreditsExhaustedError(err) ?? err;
+    var _asCreditsExhaustedEr;
+    throw (_asCreditsExhaustedEr = asCreditsExhaustedError(err)) !== null && _asCreditsExhaustedEr !== void 0 ? _asCreditsExhaustedEr : err;
   }
+}
+function isUnsupportedMessageError(error) {
+  if (error instanceof Error) return error.message.includes("Unsupported message type") || error.message.includes("HANDLER_NOT_IMPLEMENTED");
+  if (typeof error === "object" && error !== null && "error" in error) {
+    const errStr = String(error.error);
+    return errStr.includes("Unsupported message type") || errStr.includes("HANDLER_NOT_IMPLEMENTED");
+  }
+  return false;
 }
 var warned = /* @__PURE__ */ new Set();
 function warnDeprecated(feature, message) {
   if (warned.has(feature)) return;
   warned.add(feature);
-  console.warn(message ?? `[RUN] "${feature}" is deprecated and will be removed in a future release.`);
+  console.warn(message !== null && message !== void 0 ? message : `[RUN] "${feature}" is deprecated and will be removed in a future release.`);
 }
 var MAX_IMAGE_GEN_SEED = 2147483647;
 function assertValidImageGenSeed(seed) {
@@ -3713,6 +3667,47 @@ function utf8ByteLength(s2) {
   }
   return bytes;
 }
+function toMillis(value) {
+  if (value && typeof value === "object") {
+    var _v$seconds, _v$nanoseconds;
+    const v = value;
+    if (typeof v.toMillis === "function") try {
+      return v.toMillis();
+    } catch {
+      return value;
+    }
+    const seconds = (_v$seconds = v.seconds) !== null && _v$seconds !== void 0 ? _v$seconds : v._seconds;
+    const nanos = (_v$nanoseconds = v.nanoseconds) !== null && _v$nanoseconds !== void 0 ? _v$nanoseconds : v._nanoseconds;
+    if (typeof seconds === "number" && typeof nanos === "number") return seconds * 1e3 + Math.floor(nanos / 1e6);
+  }
+  return value;
+}
+function normalizeEntry(entry) {
+  if (!entry || typeof entry !== "object") return entry;
+  const e = entry;
+  return {
+    ...e,
+    submittedAt: toMillis(e.submittedAt),
+    expiresAt: toMillis(e.expiresAt)
+  };
+}
+function normalizeScoresResponse(payload) {
+  if (!payload || typeof payload !== "object") return payload;
+  const p = payload;
+  const result = { ...p };
+  if (Array.isArray(p.entries)) result.entries = p.entries.map(normalizeEntry);
+  if (p.context && typeof p.context === "object") {
+    const c2 = p.context;
+    result.context = {
+      ...c2,
+      topEntries: Array.isArray(c2.topEntries) ? c2.topEntries.map(normalizeEntry) : c2.topEntries,
+      beforePlayer: Array.isArray(c2.beforePlayer) ? c2.beforePlayer.map(normalizeEntry) : c2.beforePlayer,
+      playerEntry: c2.playerEntry ? normalizeEntry(c2.playerEntry) : c2.playerEntry,
+      afterPlayer: Array.isArray(c2.afterPlayer) ? c2.afterPlayer.map(normalizeEntry) : c2.afterPlayer
+    };
+  }
+  return result;
+}
 var HASH_ALGORITHM_WEB_CRYPTO = "SHA-256";
 async function computeScoreHash(score, duration, token, sealingNonce, sealingSecret) {
   const fullPayload = `${`score:${score}|duration:${duration}|token:${token}`}|nonce:${sealingNonce}`;
@@ -3728,6 +3723,11 @@ async function computeScoreHash(score, duration, token, sealingNonce, sealingSec
 }
 function mapSubmitScoreFailure(error) {
   const message = error instanceof Error ? error.message : String(error);
+  if ((error === null || error === void 0 ? void 0 : error.code) === "score-token-rejected") return {
+    accepted: false,
+    failureReason: "token_rejected",
+    reason: message
+  };
   if (/token does not belong to profile/i.test(message)) return {
     accepted: false,
     failureReason: "identity_changed",
@@ -3738,22 +3738,118 @@ function mapSubmitScoreFailure(error) {
     failureReason: "replay_rejected",
     reason: message
   };
+  if (/invalid leaderboard submission/i.test(message)) return {
+    accepted: false,
+    failureReason: "invalid_submission",
+    reason: message
+  };
+}
+function mapLeaderboardCallError(error, methodName) {
+  const code = error === null || error === void 0 ? void 0 : error.code;
+  if (isUnsupportedMessageError(error) || code === "NOT_SUPPORTED") {
+    const msg = error instanceof Error ? error.message : String(error);
+    return new RundotApiError("NOT_SUPPORTED", `${methodName} is not supported by this host version: ${msg}`, 0);
+  }
+  const message = error instanceof Error ? error.message : String(error);
+  if (code === "INVALID_ARGUMENT" || code === "validation-error") return new RundotApiError("INVALID_ARGUMENT", message, 400);
+  if (error instanceof Error) return error;
+  return new Error(message);
 }
 var REPLAY_INLINE_MAX_BYTES = 4194304;
 function assertReplayWithinInlineCap(replay) {
   const bytes = utf8ByteLength(JSON.stringify(replay));
   if (bytes > 4194304) throw new RundotApiError("PAYLOAD_TOO_LARGE", `Replay of ${bytes} bytes exceeds the inline submission cap of ${REPLAY_INLINE_MAX_BYTES} bytes. Shorten the run or contact support about oversize replay uploads.`, 413);
 }
+var TeamLeaderboardError = class extends Error {
+  constructor(message, code) {
+    super(message);
+    _defineProperty(this, "code", void 0);
+    this.name = "TeamLeaderboardError";
+    this.code = code;
+  }
+};
+function isRecord(val) {
+  return typeof val === "object" && val !== null;
+}
+function toTeamLeaderboardError(error) {
+  if (error instanceof TeamLeaderboardError) return error;
+  const errObj = isRecord(error) ? error : void 0;
+  const nestedError = isRecord(errObj === null || errObj === void 0 ? void 0 : errObj.error) ? errObj.error : void 0;
+  const rawCode = typeof (errObj === null || errObj === void 0 ? void 0 : errObj.code) === "string" && errObj.code || typeof (errObj === null || errObj === void 0 ? void 0 : errObj.errorCode) === "string" && errObj.errorCode || typeof (nestedError === null || nestedError === void 0 ? void 0 : nestedError.code) === "string" && nestedError.code || "";
+  const message = typeof (errObj === null || errObj === void 0 ? void 0 : errObj.message) === "string" && errObj.message || typeof (nestedError === null || nestedError === void 0 ? void 0 : nestedError.message) === "string" && nestedError.message || String(error);
+  const status = typeof (errObj === null || errObj === void 0 ? void 0 : errObj.status) === "number" && errObj.status || typeof (errObj === null || errObj === void 0 ? void 0 : errObj.statusCode) === "number" && errObj.statusCode || typeof (nestedError === null || nestedError === void 0 ? void 0 : nestedError.status) === "number" && nestedError.status || 0;
+  let code = "unknown";
+  const normalized = String(rawCode).toLowerCase().replace(/_/g, "-");
+  if (normalized === "not-supported" || normalized === "handler-not-implemented" || normalized === "not-implemented" || normalized === "unsupported-message-type" || message.toLowerCase().includes("unsupported message type") || message.toLowerCase().includes("handler not implemented")) code = "not-supported";
+  else if (!rawCode && (status === 404 || message.includes("(404)") || message.includes(" 404") || message.includes("status 404") || message.toLowerCase().includes("not found"))) code = "not-supported";
+  else if (normalized === "not-configured" || normalized === "team-leaderboard-not-configured") code = "not-configured";
+  else if (normalized === "unknown-mode") code = "unknown-mode";
+  else if (normalized === "invalid-cursor") code = "invalid-cursor";
+  else if (normalized === "invalid-argument" || normalized === "invalid-arguments") code = "invalid-argument";
+  else if (normalized === "unauthorized" || normalized === "auth-header-missing" || normalized === "auth-token-missing" || normalized === "token-expired" || normalized === "invalid-token" || status === 401 || /\(401\)|status 401\b/i.test(message)) code = "unauthorized";
+  return new TeamLeaderboardError(message, code);
+}
 
-// node_modules/@series-inc/rundot-game-sdk/dist/ClipsApiImpl-BbAEDAsE.js
+// node_modules/@series-inc/rundot-game-sdk/dist/ClipsApiImpl-BMjHXgGi.js
+function createProxiedMethod(methodName, mockImpl) {
+  return function(...args) {
+    if (methodName.startsWith("on") && typeof args[0] === "function") {
+      if (!this._bootstrap._localHandlers) this._bootstrap._localHandlers = {};
+      this._bootstrap._localHandlers[methodName] = args[0];
+      if (this._bootstrap.rundotGame && typeof this._bootstrap.rundotGame[methodName] === "function") return this._bootstrap.rundotGame[methodName](...args);
+      return true;
+    }
+    if (this._bootstrap.rundotGame && typeof this._bootstrap.rundotGame[methodName] === "function") return this._bootstrap.rundotGame[methodName](...args);
+    return mockImpl.apply(this, args);
+  };
+}
+function createProxiedObject(objectName, mockImpl) {
+  const self2 = this;
+  function createNestedProxy(target, realApiPath) {
+    return new Proxy(target, { get: function(targetObj, prop, receiver) {
+      if (self2._bootstrap.rundotGame && realApiPath) {
+        let realApiValue = self2._bootstrap.rundotGame;
+        const pathParts = realApiPath.split(".");
+        for (const part of pathParts) if (realApiValue && realApiValue[part]) realApiValue = realApiValue[part];
+        else {
+          realApiValue = null;
+          break;
+        }
+        if (realApiValue && prop in realApiValue) {
+          const realValue = Reflect.get(realApiValue, prop, receiver);
+          if (realValue && typeof realValue === "object" && typeof realValue !== "function") return createNestedProxy(realValue, `${realApiPath}.${prop}`);
+          return realValue;
+        }
+      }
+      const value = Reflect.get(targetObj, prop);
+      if (typeof value === "function") return function(...args) {
+        return value.apply(self2, args);
+      };
+      if (value && typeof value === "object" && !Array.isArray(value)) return createNestedProxy(value, realApiPath ? `${realApiPath}.${prop}` : prop);
+      return value;
+    } });
+  }
+  return createNestedProxy(mockImpl, objectName);
+}
+function isWebPlatform() {
+  return typeof window !== "undefined" && !window.ReactNativeWebView;
+}
+var MOCK_DELAYS = {
+  short: 100,
+  medium: 500,
+  long: 1e3
+};
+function createMockDelay(ms = MOCK_DELAYS.short) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
 var MockDebug = { enabled: false };
 function mockLog(tag, message, ...args) {
   if (MockDebug.enabled) console.log(`[${tag}] ${message}`, ...args);
 }
 var TAG$8 = "Mock Ads";
 var MockAdsApi = class {
-  mockOverlay;
   constructor(mockOverlay) {
+    _defineProperty(this, "mockOverlay", void 0);
     this.mockOverlay = mockOverlay;
   }
   async isRewardedAdReadyAsync() {
@@ -3783,24 +3879,24 @@ function toPromptWireRequest(request) {
     input: request.input
   };
 }
-function serializeCanvasInState(state) {
-  if (state === null || state === void 0) return state;
-  if (typeof HTMLCanvasElement !== "undefined" && state instanceof HTMLCanvasElement) return state.toDataURL("image/jpeg", 0.85);
-  if (Array.isArray(state)) return state.map((item) => serializeCanvasInState(item));
-  if (typeof state === "object") {
+function serializeCanvasInState(state2) {
+  if (state2 === null || state2 === void 0) return state2;
+  if (typeof HTMLCanvasElement !== "undefined" && state2 instanceof HTMLCanvasElement) return state2.toDataURL("image/jpeg", 0.85);
+  if (Array.isArray(state2)) return state2.map((item) => serializeCanvasInState(item));
+  if (typeof state2 === "object") {
     const result = {};
-    for (const [key, value] of Object.entries(state)) result[key] = serializeCanvasInState(value);
+    for (const [key, value] of Object.entries(state2)) result[key] = serializeCanvasInState(value);
     return result;
   }
-  return state;
+  return state2;
 }
 var DEFAULT_ASSET_LIBRARY_BASE_URL = "https://storage.googleapis.com/run-asset-library";
 function defaultPackBaseUrl(packId, version) {
   return `${DEFAULT_ASSET_LIBRARY_BASE_URL}/packs/${packId}@${version}`;
 }
 var MockAssetLibraryApi = class {
-  rundotGameApi;
   constructor(rundotGameApi) {
+    _defineProperty(this, "rundotGameApi", void 0);
     this.rundotGameApi = rundotGameApi;
   }
   async getPackBaseUrl(packId, version) {
@@ -3819,17 +3915,18 @@ var MockAnalyticsApi = class {
   }
 };
 var MockAvatarApi = class {
-  _rundotGameApi;
-  cachedAssets = null;
-  cachedVersion = "";
   constructor(rundotGameApi) {
+    _defineProperty(this, "_rundotGameApi", void 0);
+    _defineProperty(this, "cachedAssets", null);
+    _defineProperty(this, "cachedVersion", "");
     this._rundotGameApi = rundotGameApi;
   }
   downloadAssetPaths() {
     return this.getAllAssetPaths();
   }
   async deleteAvatar() {
-    const profileId = this._rundotGameApi.getProfile()?.id || "default_profile";
+    const currentProfile = this._rundotGameApi.getProfile();
+    const profileId = (currentProfile === null || currentProfile === void 0 ? void 0 : currentProfile.id) || "default_profile";
     localStorage.removeItem(`rundot-game-mock-avatar3d-${profileId}`);
   }
   async loadAvatar(avatar3dId) {
@@ -3837,14 +3934,16 @@ var MockAvatarApi = class {
     let config;
     if (avatar3dId) config = await this.selectAvatarConfig(avatar3dId, false);
     else {
-      const profileId = rundotGameApi.getProfile()?.id || "default_profile";
+      const currentProfile = rundotGameApi.getProfile();
+      const profileId = (currentProfile === null || currentProfile === void 0 ? void 0 : currentProfile.id) || "default_profile";
       if (profileId === "default_profile") config = await this.selectAvatarConfig(null, true);
       else config = await this.selectAvatarConfig(profileId, false);
     }
     return config || null;
   }
   async saveAvatar(config) {
-    const profileId = this._rundotGameApi.getProfile()?.id || "default_profile";
+    const currentProfile = this._rundotGameApi.getProfile();
+    const profileId = (currentProfile === null || currentProfile === void 0 ? void 0 : currentProfile.id) || "default_profile";
     localStorage.setItem(`rundot-game-mock-avatar3d-${profileId}`, JSON.stringify(config));
     return `mock_avatar3d_${profileId}_${Date.now()}`;
   }
@@ -4003,10 +4102,10 @@ var MockAvatarApi = class {
     return categoryAssets[0];
   }
   seededRandom(seed) {
-    let state = this.simpleHash(seed);
+    let state2 = this.simpleHash(seed);
     return function() {
-      state = (state * 1664525 + 1013904223) % 4294967296;
-      return state / 4294967296;
+      state2 = (state2 * 1664525 + 1013904223) % 4294967296;
+      return state2 / 4294967296;
     };
   }
   simpleHash(str) {
@@ -4022,13 +4121,96 @@ var MockAvatarApi = class {
     const rundotGameApi = this._rundotGameApi;
     const assets = await this.getAssets();
     const allPaths = {};
-    for (const [category, categoryData] of Object.entries(assets)) allPaths[category] = (categoryData?.assets || []).map((asset) => rundotGameApi.cdn.resolveAvatarAssetUrl(`${category}/${asset.filename}`));
+    for (const [category, categoryData] of Object.entries(assets)) allPaths[category] = ((categoryData === null || categoryData === void 0 ? void 0 : categoryData.assets) || []).map((asset) => rundotGameApi.cdn.resolveAvatarAssetUrl(`${category}/${asset.filename}`));
     return allPaths;
   }
 };
+var RpcAvatarApi = class RpcAvatarApi2 {
+  warnDeprecated() {
+    if (!RpcAvatarApi2.didWarn) {
+      RpcAvatarApi2.didWarn = true;
+      console.warn("[SDK] Avatar3D API is deprecated and will be removed in a future release.");
+    }
+  }
+  constructor(rpcClient, rundotGameApi) {
+    _defineProperty(this, "rundotGameApi", void 0);
+    _defineProperty(this, "rpcClient", void 0);
+    this.rpcClient = rpcClient;
+    this.rundotGameApi = rundotGameApi;
+  }
+  async downloadAssetPaths() {
+    this.warnDeprecated();
+    const rundotGameApi = this.rundotGameApi;
+    const manifestUrl = rundotGameApi.cdn.resolveAvatarAssetUrl("assets.json");
+    const categories = (await this.fetchFromCdn(manifestUrl)).categories || {};
+    const assetPaths = {};
+    for (const categoryKey in categories) {
+      const categoryData = categories[categoryKey];
+      const categoryPath = categoryKey;
+      assetPaths[categoryKey] = ((categoryData === null || categoryData === void 0 ? void 0 : categoryData.assets) || []).map((asset) => {
+        return rundotGameApi.cdn.resolveAvatarAssetUrl(categoryPath + "/" + asset.filename);
+      });
+    }
+    return assetPaths;
+  }
+  async downloadManifest() {
+    this.warnDeprecated();
+    const manifestUrl = this.rundotGameApi.cdn.resolveAvatarAssetUrl("assets.json");
+    return await this.fetchFromCdn(manifestUrl);
+  }
+  async loadAvatar(avatarId) {
+    this.warnDeprecated();
+    return await this.rpcClient.call("H5_AVATAR3D_LOAD", { avatar3dId: avatarId });
+  }
+  saveAvatar(config) {
+    this.warnDeprecated();
+    return this.rpcClient.call("H5_AVATAR3D_SAVE", { config });
+  }
+  deleteAvatar() {
+    this.warnDeprecated();
+    return this.rpcClient.call("H5_AVATAR3D_DELETE");
+  }
+  async showEditor(options) {
+    this.warnDeprecated();
+    const rawResult = await this.rpcClient.call("H5_STACK_PUSH_REQUEST", {
+      targetAppId: "AVATAR3D",
+      contextData: (options === null || options === void 0 ? void 0 : options.contextData) || {},
+      appParams: {
+        currentAvatar: options === null || options === void 0 ? void 0 : options.currentAvatar,
+        onSave: options === null || options === void 0 ? void 0 : options.onSave,
+        onCancel: options === null || options === void 0 ? void 0 : options.onCancel
+      }
+    });
+    return {
+      wasChanged: rawResult.wasChanged || false,
+      config: rawResult.config || null,
+      savedAvatarId: rawResult.savedAvatarId || null
+    };
+  }
+  async fetchFromCdn(url) {
+    const response = await fetch(url, {
+      method: "GET",
+      headers: {
+        Accept: "application/json, text/plain, */*",
+        "Content-Type": "application/json"
+      },
+      mode: "cors",
+      cache: "no-cache"
+    });
+    if (!response.ok) throw new Error(`CDN fetch failed: ${response.status} ${response.statusText}`);
+    return await response.json();
+  }
+};
+_defineProperty(RpcAvatarApi, "didWarn", false);
+function initializeAvatar3d(rundotGameApi, host) {
+  rundotGameApi.loadAvatar3dAsync = host.avatar3d.loadAvatar.bind(host.avatar3d);
+  rundotGameApi.saveAvatar3dAsync = host.avatar3d.saveAvatar.bind(host.avatar3d);
+  rundotGameApi.deleteAvatar3dAsync = host.avatar3d.deleteAvatar.bind(host.avatar3d);
+  rundotGameApi.downloadAvatar3dManifestAsync = host.avatar3d.downloadManifest.bind(host.avatar3d);
+  rundotGameApi.showAvatar3dEditorAsync = host.avatar3d.showEditor.bind(host.avatar3d);
+  rundotGameApi.downloadAvatar3dAssetPathsAsync = host.avatar3d.downloadAssetPaths.bind(host.avatar3d);
+}
 var BaseCdnApi = class BaseCdnApi2 {
-  static AVATAR_ASSETS_PREFIX = "avatar3d";
-  static SHARED_LIBS_PREFIX = "libs";
   /**
   * Remove leading slash from subPath
   */
@@ -4067,8 +4249,9 @@ var BaseCdnApi = class BaseCdnApi2 {
   * Execute a fetch request with timeout handling
   */
   async executeFetch(url, options) {
+    var _options$timeout;
     const controller = new AbortController();
-    const timeoutMs = options?.timeout ?? 3e4;
+    const timeoutMs = (_options$timeout = options === null || options === void 0 ? void 0 : options.timeout) !== null && _options$timeout !== void 0 ? _options$timeout : 3e4;
     const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
     try {
       const response = await fetch(url, {
@@ -4120,12 +4303,250 @@ var BaseCdnApi = class BaseCdnApi2 {
   async refreshEntitlements() {
   }
 };
+_defineProperty(BaseCdnApi, "AVATAR_ASSETS_PREFIX", "avatar3d");
+_defineProperty(BaseCdnApi, "SHARED_LIBS_PREFIX", "libs");
+var FILE_EXTENSION_PATTERN = /\.(html?|php|jsp|aspx?)$/i;
+var PER_APP_SUBDOMAIN_HOST_PATTERN = /^[a-z0-9-]+\.h5-apps\.(?:[a-z0-9-]+\.)?getreel\.com$/;
+var PER_APP_LOCAL_HOST_PATTERN = /^[a-z0-9-]+\.h5-apps\.localhost(?::\d+)?$/;
+function isPerAppSubdomain(host) {
+  return PER_APP_SUBDOMAIN_HOST_PATTERN.test(host) || PER_APP_LOCAL_HOST_PATTERN.test(host);
+}
+function cleanPathSegments(url) {
+  const pathParts = url.pathname.split("/").filter((part) => part.length > 0);
+  const lastPart = pathParts[pathParts.length - 1];
+  if (lastPart && FILE_EXTENSION_PATTERN.test(lastPart)) return pathParts.slice(0, -1);
+  return pathParts;
+}
+function parseCdnLocationFromUrl(url) {
+  if (isPerAppSubdomain(url.host)) {
+    const cleanedParts2 = cleanPathSegments(url);
+    if (cleanedParts2.length < 1) return null;
+    const gameId2 = url.host.split(".")[0];
+    const version2 = cleanedParts2[0];
+    return {
+      bucketBaseUrl: url.origin,
+      gameId: gameId2,
+      version: version2,
+      shape: "per-app"
+    };
+  }
+  const cleanedParts = cleanPathSegments(url);
+  if (cleanedParts.length < 3) return null;
+  const version = cleanedParts[cleanedParts.length - 1];
+  const gameId = cleanedParts[cleanedParts.length - 2];
+  const bucketPath = cleanedParts.slice(0, -2).join("/");
+  return {
+    bucketBaseUrl: bucketPath ? `${url.origin}/${bucketPath}` : url.origin,
+    gameId,
+    version,
+    shape: "legacy"
+  };
+}
+function parseCdnLocationFromWindow() {
+  if (typeof window === "undefined") return null;
+  try {
+    return parseCdnLocationFromUrl(new URL(window.location.href));
+  } catch {
+    return null;
+  }
+}
+var HostCdnApi = class HostCdnApi2 extends BaseCdnApi {
+  constructor(rpcClient) {
+    super();
+    _defineProperty(this, "bucketBaseUrl", void 0);
+    _defineProperty(this, "gameId", void 0);
+    _defineProperty(this, "version", void 0);
+    _defineProperty(this, "shape", void 0);
+    _defineProperty(this, "rpcClient", void 0);
+    _defineProperty(this, "manifestCache", null);
+    _defineProperty(this, "manifestPromise", null);
+    this.rpcClient = rpcClient;
+    const { bucketBaseUrl, gameId, version, shape } = this.computeCdnInfo();
+    this.bucketBaseUrl = this.normalizeBaseUrl(bucketBaseUrl);
+    this.gameId = gameId;
+    this.version = version;
+    this.shape = shape;
+  }
+  getCdnAssetsBaseUrl() {
+    if (this.shape === "per-app") return `${this.bucketBaseUrl}/${HostCdnApi2.CDN_FOLDER_NAME}`;
+    return `${this.bucketBaseUrl}/${this.gameId}/${HostCdnApi2.CDN_FOLDER_NAME}`;
+  }
+  getCdnBaseUrl() {
+    return this.bucketBaseUrl;
+  }
+  getSharedAssetsCdnBaseUrl() {
+    return HostCdnApi2.SHARED_ASSETS_CDN_BASE;
+  }
+  /**
+  * Compute CDN information from the current window location.
+  *
+  * Accepts both supported URL shapes — see `parseCdnLocationFromUrl` in
+  * cdn-url-utils for the layouts. The shape discriminator is propagated
+  * to {@link getCdnAssetsBaseUrl}.
+  *
+  * @throws {Error} If not in browser environment or URL structure doesn't match either expected shape
+  */
+  computeCdnInfo() {
+    if (typeof window === "undefined") throw new Error("[RUN] Cannot construct CDN URL: window is undefined (not in browser environment)");
+    const location = parseCdnLocationFromWindow();
+    if (location === null) throw new Error(`[RUN] Cannot construct CDN URL: location matches neither per-app subdomain (<gameId>.h5-apps.<env>.getreel.com/<version>/...) nor legacy single-host (/{bucket}/{gameId}/{version}/...). Got: ${window.location.href}`);
+    return location;
+  }
+  /**
+  * Fetch directly from CDN root (bucket root).
+  * This is the primitive fetch operation that accesses files from the bucket base URL.
+  *
+  * @param subPath - Path relative to bucket root (e.g., "othergame/bundle.stow", "game123/cdn-assets/file.png")
+  * @param options - Optional fetch options including timeout
+  * @returns Promise<Blob> - The asset data as a Blob
+  *
+  * @example
+  * // App URL: https://h5-apps.dev.com/development/game123/v1.0.0/
+  * // fetchFromCdn("othergame/asset.png")
+  * // → https://h5-apps.dev.com/development/othergame/asset.png
+  */
+  async fetchFromCdn(subPath, options) {
+    const url = this.buildCdnUrl(subPath, this.bucketBaseUrl);
+    return this.executeFetch(url, options);
+  }
+  /**
+  * Resolve a logical asset path to its actual CDN URL.
+  * Uses RPC to delegate resolution to the Client App (which handles entitlements
+  * and signed URLs). Falls back to legacy manifest-based resolution if the
+  * Client App doesn't have the CDN handler.
+  */
+  async resolveAssetUrl(subPath) {
+    const normalizedPath = this.cleanSubPath(subPath);
+    try {
+      return (await this.rpcClient.call("H5_CDN_RESOLVE_ASSET_URL", { assetPath: normalizedPath })).url;
+    } catch (error) {
+      if (this.isUnsupportedMessageError(error)) return this.legacyResolveAssetUrl(normalizedPath);
+      throw error;
+    }
+  }
+  /**
+  * Batch resolve multiple asset paths to their CDN URLs.
+  * Returns per-path results — a missing entitlement on one path does not fail the batch.
+  */
+  async resolveAssetUrls(subPaths) {
+    const normalizedPaths = subPaths.map((p) => this.cleanSubPath(p));
+    try {
+      return (await this.rpcClient.call("H5_CDN_RESOLVE_ASSET_URLS", { assetPaths: normalizedPaths })).results;
+    } catch (error) {
+      if (this.isUnsupportedMessageError(error)) return this.legacyResolveAssetUrls(subPaths, normalizedPaths);
+      throw error;
+    }
+  }
+  /**
+  * Refresh the Client App's entitlement cache.
+  * Call after a purchase or reward grant so newly acquired entitlements take effect.
+  */
+  async refreshEntitlements() {
+    try {
+      await this.rpcClient.call("H5_CDN_REFRESH_ENTITLEMENTS", {});
+    } catch (error) {
+      if (this.isUnsupportedMessageError(error)) return;
+      throw error;
+    }
+  }
+  /**
+  * Legacy fallback — fetches manifest directly and builds public URL.
+  * Only works for public assets. Protected assets throw a clear error.
+  */
+  async legacyResolveAssetUrl(normalizedPath) {
+    const manifest = await this.getManifestLegacy();
+    const entry = manifest.files[normalizedPath];
+    if (!entry) throw new Error(`[RUN] Asset not found in manifest: ${normalizedPath}. Available paths: ${Object.keys(manifest.files).join(", ")}`);
+    const hash = typeof entry === "string" ? entry : entry.hash;
+    if (typeof entry === "object" && entry.protected === true) throw new Error(`[RUN] Asset "${normalizedPath}" requires entitlement validation. Update the Client App to a version that supports CDN entitlements.`);
+    const extensionMatch = normalizedPath.match(/\.([^.]+)$/);
+    const extension = extensionMatch ? extensionMatch[1] : "";
+    const actualFilename = extension ? `${hash}.${extension}` : hash;
+    return this.buildCdnUrl(actualFilename, this.getCdnAssetsBaseUrl());
+  }
+  async legacyResolveAssetUrls(originalPaths, normalizedPaths) {
+    return Promise.all(normalizedPaths.map(async (p, i) => {
+      try {
+        const url = await this.legacyResolveAssetUrl(p);
+        return {
+          path: originalPaths[i],
+          status: "ok",
+          url
+        };
+      } catch (error) {
+        const isEntitlementError = error instanceof Error && error.message.includes("requires entitlement validation");
+        return {
+          path: originalPaths[i],
+          status: "error",
+          error: isEntitlementError ? "ENTITLEMENT_REQUIRED" : "ASSET_NOT_FOUND"
+        };
+      }
+    }));
+  }
+  isUnsupportedMessageError(error) {
+    if (error instanceof Error) return error.message.includes("Unsupported message type");
+    if (typeof error === "object" && error !== null && "error" in error) return String(error.error).includes("Unsupported message type");
+    return false;
+  }
+  /**
+  * Fetch an asset using the manifest to resolve the actual hashed filename.
+  *
+  * @param relativePath - The logical path to the asset (e.g., "/assets/sample.json" or "assets/sample.json")
+  * @param options - Optional fetch options including timeout
+  * @returns Promise<Blob> - The asset data as a Blob
+  * @throws {Error} If the asset is not found in the manifest or the fetch fails
+  */
+  async fetchAsset(relativePath, options) {
+    const resolvedUrl = await this.resolveAssetUrl(relativePath);
+    return this.executeFetch(resolvedUrl, options);
+  }
+  /**
+  * Get the manifest (legacy fallback), either from cache or by fetching it.
+  * Uses promise caching to prevent multiple simultaneous fetches.
+  */
+  async getManifestLegacy() {
+    if (this.manifestCache) return this.manifestCache;
+    if (this.manifestPromise) return this.manifestPromise;
+    this.manifestPromise = this.fetchManifestLegacy();
+    try {
+      const manifest = await this.manifestPromise;
+      this.manifestCache = manifest;
+      return manifest;
+    } finally {
+      this.manifestPromise = null;
+    }
+  }
+  /**
+  * Fetch the manifest file from the CDN (legacy fallback).
+  * The manifest filename is based on the version: manifest_{version}.json
+  */
+  async fetchManifestLegacy() {
+    const manifestFilename = `${HostCdnApi2.MANIFEST_FILE_PREFIX}${this.version}.json`;
+    const manifestUrl = this.buildCdnUrl(manifestFilename, this.getCdnAssetsBaseUrl());
+    try {
+      const response = await fetch(manifestUrl, {
+        method: "GET",
+        headers: { Accept: "application/json" },
+        mode: "cors",
+        cache: "default"
+      });
+      if (!response.ok) throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+      const manifest = await response.json();
+      if (!manifest.files || typeof manifest.files !== "object") throw new Error('Invalid manifest structure: missing or invalid "files" property');
+      return manifest;
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      throw new Error(`[RUN] Failed to fetch CDN manifest (${manifestFilename}): ${message}`);
+    }
+  }
+};
+_defineProperty(HostCdnApi, "CDN_FOLDER_NAME", "cdn-assets");
+_defineProperty(HostCdnApi, "MANIFEST_FILE_PREFIX", "manifest_");
+_defineProperty(HostCdnApi, "SHARED_ASSETS_CDN_BASE", "https://venus-static-01293ak.web.app");
 var MockCdnApi = class MockCdnApi2 extends BaseCdnApi {
-  static LEGACY_CDN_PREFIX = "cdn/";
-  static SHARED_ASSETS_CDN_BASE = "https://venus-static-01293ak.web.app";
-  rundotGameApi;
   constructor(rundotGameApi) {
     super();
+    _defineProperty(this, "rundotGameApi", void 0);
     this.rundotGameApi = rundotGameApi;
   }
   getCdnAssetsBaseUrl() {
@@ -4174,9 +4595,14 @@ var MockCdnApi = class MockCdnApi2 extends BaseCdnApi {
     return this.fetchFromCdn(fullPath, options);
   }
 };
+_defineProperty(MockCdnApi, "LEGACY_CDN_PREFIX", "cdn/");
+_defineProperty(MockCdnApi, "SHARED_ASSETS_CDN_BASE", "https://venus-static-01293ak.web.app");
+function initializeCdn(rundotGameApi, host) {
+  rundotGameApi.cdn = host.cdn;
+}
 var MockDeviceApi = class {
-  rundotGameApi;
   constructor(rundotGameApi) {
+    _defineProperty(this, "rundotGameApi", void 0);
     this.rundotGameApi = rundotGameApi;
   }
   getDevice() {
@@ -4207,8 +4633,8 @@ var MockDeviceApi = class {
   }
 };
 var MockEnvironmentApi = class {
-  rundotGameApi;
   constructor(rundotGameApi) {
+    _defineProperty(this, "rundotGameApi", void 0);
     this.rundotGameApi = rundotGameApi;
   }
   getEnvironment() {
@@ -4250,11 +4676,146 @@ var MockEnvironmentApi = class {
     };
   }
 };
+var FULLSCREEN_QUERY_TIMEOUT_MS = 1e3;
+var FULLSCREEN_MUTATION_TIMEOUT_MS = 5e3;
+var INACTIVE_FULLSCREEN_STATE = {
+  active: false,
+  pointerLocked: false
+};
+var HostSystemApi = class {
+  constructor(deviceApi, environmentApi, rundotGameApi, rpcClient, fullscreenKeyTarget = typeof window === "undefined" ? null : window) {
+    var _this$fullscreenKeyTa;
+    _defineProperty(this, "deviceApi", void 0);
+    _defineProperty(this, "environmentApi", void 0);
+    _defineProperty(this, "rundotGameApi", void 0);
+    _defineProperty(this, "rpcClient", void 0);
+    _defineProperty(this, "fullscreenKeyTarget", void 0);
+    _defineProperty(this, "fullscreenState", { ...INACTIVE_FULLSCREEN_STATE });
+    _defineProperty(this, "fullscreenSequence", 0);
+    _defineProperty(this, "appliedSequence", 0);
+    _defineProperty(this, "fullscreenMutationVersion", 0);
+    _defineProperty(this, "pendingFullscreenMutations", 0);
+    _defineProperty(this, "handleFullscreenKeyDown", (event) => {
+      if (event.key !== "Escape" || !this.fullscreenState.active || this.fullscreenState.pointerLocked || this.isSteamDeck()) return;
+      this.exitFullscreen();
+    });
+    this.deviceApi = deviceApi;
+    this.environmentApi = environmentApi;
+    this.rundotGameApi = rundotGameApi;
+    this.rpcClient = rpcClient;
+    this.fullscreenKeyTarget = fullscreenKeyTarget;
+    this.rpcClient.onNotification("H5_SYSTEM_FULLSCREEN_STATE_CHANGED", (state2) => this.trackFullscreenState(state2));
+    (_this$fullscreenKeyTa = this.fullscreenKeyTarget) === null || _this$fullscreenKeyTa === void 0 || _this$fullscreenKeyTa.addEventListener("keydown", this.handleFullscreenKeyDown);
+  }
+  dispose() {
+    var _this$fullscreenKeyTa2;
+    (_this$fullscreenKeyTa2 = this.fullscreenKeyTarget) === null || _this$fullscreenKeyTa2 === void 0 || _this$fullscreenKeyTa2.removeEventListener("keydown", this.handleFullscreenKeyDown);
+  }
+  getDevice() {
+    return this.deviceApi.getDevice();
+  }
+  getEnvironment() {
+    return this.environmentApi.getEnvironment();
+  }
+  getSafeArea() {
+    const safeArea = this.rundotGameApi._safeAreaData;
+    if (!safeArea) throw new Error("[RUN] Safe area not available. SDK initialization has not completed. Check the SDK initialization error in the console before calling getSafeArea().");
+    return { ...safeArea };
+  }
+  isMobile() {
+    const environment = this.environmentApi.getEnvironment();
+    if (environment.platform === "ios" || environment.platform === "android") return true;
+    if (environment.browserInfo) return environment.browserInfo.isMobile;
+    return true;
+  }
+  isWeb() {
+    const environment = this.environmentApi.getEnvironment();
+    if (environment.platform === "web") return true;
+    if (environment.browserInfo && !environment.browserInfo.isMobile) return true;
+    return false;
+  }
+  isSteamDesktop() {
+    return this.environmentApi.getEnvironment().isSteamDesktop;
+  }
+  isSteamDeck() {
+    return this.environmentApi.getEnvironment().isSteamDeck;
+  }
+  async canAddToHomeScreen() {
+    const response = await this.rpcClient.call("H5_SYSTEM_CAN_ADD_TO_HOME_SCREEN", {});
+    return Boolean(response === null || response === void 0 ? void 0 : response.canAdd);
+  }
+  async addToHomeScreen() {
+    const response = await this.rpcClient.call("H5_SYSTEM_ADD_TO_HOME_SCREEN", {}, -1);
+    return { added: Boolean(response === null || response === void 0 ? void 0 : response.added) };
+  }
+  async requestFullscreen(options = {}) {
+    return this.mutate("H5_SYSTEM_REQUEST_FULLSCREEN", options, () => ({ ...this.fullscreenState }));
+  }
+  async exitFullscreen() {
+    return this.mutate("H5_SYSTEM_EXIT_FULLSCREEN", {}, () => ({ ...this.fullscreenState }));
+  }
+  async setPointerLock(locked) {
+    return this.mutate("H5_SYSTEM_SET_POINTER_LOCK", { locked }, () => ({
+      ...this.fullscreenState,
+      reason: "timeout"
+    }));
+  }
+  async mutate(message, payload, onFailure) {
+    const sequence = ++this.fullscreenSequence;
+    this.fullscreenMutationVersion += 1;
+    this.pendingFullscreenMutations += 1;
+    try {
+      const state2 = await this.rpcClient.call(message, payload, FULLSCREEN_MUTATION_TIMEOUT_MS);
+      this.trackFullscreenState(state2, sequence);
+      return state2;
+    } catch {
+      const failureState = onFailure();
+      this.trackFullscreenState(failureState, sequence);
+      return failureState;
+    } finally {
+      this.pendingFullscreenMutations -= 1;
+    }
+  }
+  canFullscreen() {
+    var _this$getEnvironment$;
+    return ((_this$getEnvironment$ = this.getEnvironment().capabilities) === null || _this$getEnvironment$ === void 0 ? void 0 : _this$getEnvironment$.fullscreen) === "toggleable";
+  }
+  async getFullscreenState() {
+    const sequence = ++this.fullscreenSequence;
+    const mutationVersion = this.fullscreenMutationVersion;
+    const mutationWasPending = this.pendingFullscreenMutations > 0;
+    try {
+      const state2 = await this.rpcClient.call("H5_SYSTEM_GET_FULLSCREEN_STATE", {}, FULLSCREEN_QUERY_TIMEOUT_MS);
+      if (!mutationWasPending && mutationVersion === this.fullscreenMutationVersion) this.trackFullscreenState(state2, sequence);
+      return state2;
+    } catch {
+      return { ...INACTIVE_FULLSCREEN_STATE };
+    }
+  }
+  onFullscreenStateChange(listener) {
+    const subscription = this.rpcClient.onNotification("H5_SYSTEM_FULLSCREEN_STATE_CHANGED", listener);
+    return () => subscription.unsubscribe();
+  }
+  onPointerInput(listener) {
+    const subscription = this.rpcClient.onNotification("H5_SYSTEM_POINTER_INPUT", listener);
+    return () => subscription.unsubscribe();
+  }
+  trackFullscreenState(state2, sequence) {
+    if (sequence !== void 0) {
+      if (sequence < this.appliedSequence) return;
+      this.appliedSequence = sequence;
+    }
+    this.fullscreenState = {
+      active: state2.active === true,
+      pointerLocked: state2.pointerLocked === true
+    };
+  }
+};
 var MockSystemApi = class {
-  deviceApi;
-  environmentApi;
-  rundotGameAPI;
   constructor(deviceApi, environmentApi, rundotGameApi) {
+    _defineProperty(this, "deviceApi", void 0);
+    _defineProperty(this, "environmentApi", void 0);
+    _defineProperty(this, "rundotGameAPI", void 0);
     this.deviceApi = deviceApi;
     this.environmentApi = environmentApi;
     this.rundotGameAPI = rundotGameApi;
@@ -4319,7 +4880,8 @@ var MockSystemApi = class {
     };
   }
   canFullscreen() {
-    return this.getEnvironment().capabilities?.fullscreen === "toggleable";
+    var _this$getEnvironment$;
+    return ((_this$getEnvironment$ = this.getEnvironment().capabilities) === null || _this$getEnvironment$ === void 0 ? void 0 : _this$getEnvironment$.fullscreen) === "toggleable";
   }
   async getFullscreenState() {
     return {
@@ -4338,14 +4900,15 @@ var MockSystemApi = class {
 };
 function sanitizeSafeArea(raw) {
   return {
-    top: typeof raw?.top === "number" && Number.isFinite(raw.top) && raw.top >= 0 ? raw.top : 0,
-    right: typeof raw?.right === "number" && Number.isFinite(raw.right) && raw.right >= 0 ? raw.right : 0,
-    bottom: typeof raw?.bottom === "number" && Number.isFinite(raw.bottom) && raw.bottom >= 0 ? raw.bottom : 0,
-    left: typeof raw?.left === "number" && Number.isFinite(raw.left) && raw.left >= 0 ? raw.left : 0
+    top: typeof (raw === null || raw === void 0 ? void 0 : raw.top) === "number" && Number.isFinite(raw.top) && raw.top >= 0 ? raw.top : 0,
+    right: typeof (raw === null || raw === void 0 ? void 0 : raw.right) === "number" && Number.isFinite(raw.right) && raw.right >= 0 ? raw.right : 0,
+    bottom: typeof (raw === null || raw === void 0 ? void 0 : raw.bottom) === "number" && Number.isFinite(raw.bottom) && raw.bottom >= 0 ? raw.bottom : 0,
+    left: typeof (raw === null || raw === void 0 ? void 0 : raw.left) === "number" && Number.isFinite(raw.left) && raw.left >= 0 ? raw.left : 0
   };
 }
 function applySafeAreaCssVariables(safeArea) {
-  if (typeof document !== "undefined" && document.documentElement?.style) {
+  var _document$documentEle;
+  if (typeof document !== "undefined" && ((_document$documentEle = document.documentElement) === null || _document$documentEle === void 0 ? void 0 : _document$documentEle.style)) {
     const style = document.documentElement.style;
     style.setProperty("--rundot-safe-area-top", `${safeArea.top}px`);
     style.setProperty("--rundot-safe-area-right", `${safeArea.right}px`);
@@ -4370,14 +4933,14 @@ var MockFeaturesApi = class {
     return Promise.resolve(false);
   }
 };
-function windowContains(window2, nowMs3) {
+function windowContains(window2, nowMs2) {
   if (window2.activeAt !== void 0) {
     const start = Date.parse(window2.activeAt);
-    if (Number.isNaN(start) || nowMs3 < start) return false;
+    if (Number.isNaN(start) || nowMs2 < start) return false;
   }
   if (window2.expiresAt !== void 0) {
     const end = Date.parse(window2.expiresAt);
-    if (Number.isNaN(end) || nowMs3 >= end) return false;
+    if (Number.isNaN(end) || nowMs2 >= end) return false;
   }
   return true;
 }
@@ -4387,13 +4950,13 @@ function asArray(value) {
 function hasUnparseableDate(window2) {
   return window2.activeAt !== void 0 && Number.isNaN(Date.parse(window2.activeAt)) || window2.expiresAt !== void 0 && Number.isNaN(Date.parse(window2.expiresAt));
 }
-function computeNextChangeAt(section, nowMs3) {
+function computeNextChangeAt(section, nowMs2) {
   let next = null;
-  const windows = [...asArray(section?.overrides), ...asArray(section?.experiments)];
+  const windows = [...asArray(section === null || section === void 0 ? void 0 : section.overrides), ...asArray(section === null || section === void 0 ? void 0 : section.experiments)];
   for (const window2 of windows) for (const raw of [window2.activeAt, window2.expiresAt]) {
     if (raw === void 0) continue;
     const t = Date.parse(raw);
-    if (Number.isNaN(t) || t <= nowMs3) continue;
+    if (Number.isNaN(t) || t <= nowMs2) continue;
     if (next === null || t < next) next = t;
   }
   return next;
@@ -4411,6 +4974,7 @@ function assignmentBucket(seed, unitId) {
   return fnv1a32(String(fnv1a32(`${seed}:${unitId}`))) % BUCKET_COUNT;
 }
 function assignVariant(experiment, unitId) {
+  var _experiment$salt;
   const variants = Array.isArray(experiment.variants) ? experiment.variants : [];
   if (experiment.forceVariant !== void 0) {
     const forced = variants.find((v) => v.id === experiment.forceVariant);
@@ -4426,7 +4990,7 @@ function assignVariant(experiment, unitId) {
     total += v.weight;
   }
   if (total < 1 || total > 1e4) return null;
-  const bucket = assignmentBucket(experiment.salt ?? experiment.id, unitId);
+  const bucket = assignmentBucket((_experiment$salt = experiment.salt) !== null && _experiment$salt !== void 0 ? _experiment$salt : experiment.id, unitId);
   let cumulative = 0;
   for (const v of variants) {
     cumulative += v.weight;
@@ -4437,20 +5001,22 @@ function assignVariant(experiment, unitId) {
   }
   return null;
 }
-function resolveLiveOpsSection(section, nowMs3, unitId) {
-  const values = { ...section?.values ?? {} };
+function resolveLiveOpsSection(section, nowMs2, unitId) {
+  var _section$values;
+  const values = { ...(_section$values = section === null || section === void 0 ? void 0 : section.values) !== null && _section$values !== void 0 ? _section$values : {} };
   const activeOverrideIds = [];
-  for (const override of asArray(section?.overrides)) {
-    if (hasUnparseableDate(override) || !windowContains(override, nowMs3)) continue;
+  for (const override of asArray(section === null || section === void 0 ? void 0 : section.overrides)) {
+    if (hasUnparseableDate(override) || !windowContains(override, nowMs2)) continue;
     Object.assign(values, override.values);
     activeOverrideIds.push(override.id);
   }
   const assignments = [];
-  if (unitId !== void 0 && unitId !== "") for (const experiment of asArray(section?.experiments)) {
-    if (hasUnparseableDate(experiment) || !windowContains(experiment, nowMs3)) continue;
+  if (unitId !== void 0 && unitId !== "") for (const experiment of asArray(section === null || section === void 0 ? void 0 : section.experiments)) {
+    var _assigned$variant$val;
+    if (hasUnparseableDate(experiment) || !windowContains(experiment, nowMs2)) continue;
     const assigned = assignVariant(experiment, unitId);
     if (assigned === null || typeof experiment.id !== "string" || experiment.id === "") continue;
-    Object.assign(values, assigned.variant.values ?? {});
+    Object.assign(values, (_assigned$variant$val = assigned.variant.values) !== null && _assigned$variant$val !== void 0 ? _assigned$variant$val : {});
     assignments.push({
       experimentId: experiment.id,
       variantId: assigned.variant.id,
@@ -4462,14 +5028,13 @@ function resolveLiveOpsSection(section, nowMs3, unitId) {
     values,
     activeOverrideIds,
     assignments,
-    nextChangeAt: computeNextChangeAt(section, nowMs3)
+    nextChangeAt: computeNextChangeAt(section, nowMs2)
   };
 }
 var ExposureDeduper = class {
-  onExposure;
-  seen = /* @__PURE__ */ new Set();
   constructor(onExposure) {
     this.onExposure = onExposure;
+    _defineProperty(this, "seen", /* @__PURE__ */ new Set());
   }
   record(unitId, assignments, configVersion) {
     if (!this.onExposure) return;
@@ -4486,14 +5051,12 @@ var ExposureDeduper = class {
 };
 var DEFAULT_MAX_AGE_MS = 6e4;
 var LiveOpsCache = class {
-  fetchRaw;
-  hooks;
-  entry = null;
-  deduper;
   constructor(fetchRaw, hooks) {
     this.fetchRaw = fetchRaw;
     this.hooks = hooks;
-    this.deduper = new ExposureDeduper(hooks?.onExposure);
+    _defineProperty(this, "entry", null);
+    _defineProperty(this, "deduper", void 0);
+    this.deduper = new ExposureDeduper(hooks === null || hooks === void 0 ? void 0 : hooks.onExposure);
   }
   clear() {
     this.entry = null;
@@ -4513,9 +5076,10 @@ var LiveOpsCache = class {
     return entry.raw.serverTimeMs + (Date.now() - entry.fetchedAtLocalMs);
   }
   async getConfig(maxAgeMs = DEFAULT_MAX_AGE_MS) {
+    var _this$hooks, _this$hooks$getUnitId, _entry$raw$client;
     const entry = await this.ensureFresh(maxAgeMs);
-    const unitId = this.hooks?.getUnitId?.();
-    const resolved = resolveLiveOpsSection(entry.raw.client ?? void 0, this.effectiveNow(entry), unitId);
+    const unitId = (_this$hooks = this.hooks) === null || _this$hooks === void 0 || (_this$hooks$getUnitId = _this$hooks.getUnitId) === null || _this$hooks$getUnitId === void 0 ? void 0 : _this$hooks$getUnitId.call(_this$hooks);
+    const resolved = resolveLiveOpsSection((_entry$raw$client = entry.raw.client) !== null && _entry$raw$client !== void 0 ? _entry$raw$client : void 0, this.effectiveNow(entry), unitId);
     if (unitId !== void 0) this.deduper.record(unitId, resolved.assignments, entry.raw.configVersion);
     return {
       ...resolved,
@@ -4523,19 +5087,20 @@ var LiveOpsCache = class {
     };
   }
   async getRaw(maxAgeMs = DEFAULT_MAX_AGE_MS) {
+    var _entry$raw$client$val, _entry$raw$client2, _entry$raw$client$ove, _entry$raw$client3, _entry$raw$client$exp, _entry$raw$client4;
     const entry = await this.ensureFresh(maxAgeMs);
     return {
-      values: entry.raw.client?.values ?? {},
-      overrides: entry.raw.client?.overrides ?? [],
-      experiments: entry.raw.client?.experiments ?? [],
+      values: (_entry$raw$client$val = (_entry$raw$client2 = entry.raw.client) === null || _entry$raw$client2 === void 0 ? void 0 : _entry$raw$client2.values) !== null && _entry$raw$client$val !== void 0 ? _entry$raw$client$val : {},
+      overrides: (_entry$raw$client$ove = (_entry$raw$client3 = entry.raw.client) === null || _entry$raw$client3 === void 0 ? void 0 : _entry$raw$client3.overrides) !== null && _entry$raw$client$ove !== void 0 ? _entry$raw$client$ove : [],
+      experiments: (_entry$raw$client$exp = (_entry$raw$client4 = entry.raw.client) === null || _entry$raw$client4 === void 0 ? void 0 : _entry$raw$client4.experiments) !== null && _entry$raw$client$exp !== void 0 ? _entry$raw$client$exp : [],
       configVersion: entry.raw.configVersion,
       serverTimeMs: entry.raw.serverTimeMs
     };
   }
 };
 var MockHapticsApi = class {
-  rundotGameApi;
   constructor(rundotGameApi) {
+    _defineProperty(this, "rundotGameApi", void 0);
     this.rundotGameApi = rundotGameApi;
   }
   async triggerHapticAsync(style) {
@@ -4580,13 +5145,13 @@ var STANDARD_BUTTON_ORDER = [
   "dpadRight",
   "guide"
 ];
-function nowMs() {
+function nowMs$1() {
   return typeof performance !== "undefined" && typeof performance.now === "function" ? performance.now() : Date.now();
 }
-function finiteOr(value, fallback) {
+function finiteOr$1(value, fallback) {
   return typeof value === "number" && Number.isFinite(value) ? value : fallback;
 }
-function clamp(value, min, max) {
+function clamp$1(value, min, max) {
   return Math.min(max, Math.max(min, value));
 }
 function emptyButtons() {
@@ -4607,8 +5172,9 @@ function canReadWebGamepads() {
   }
 }
 function normalizeStandardGamepad(pad, sampledAt) {
+  var _pad$buttons, _pad$axes;
   const buttons = emptyButtons();
-  const padButtons = pad.buttons ?? [];
+  const padButtons = (_pad$buttons = pad.buttons) !== null && _pad$buttons !== void 0 ? _pad$buttons : [];
   STANDARD_BUTTON_ORDER.forEach((name, index) => {
     if (name === null) return;
     const button = padButtons[index];
@@ -4616,15 +5182,15 @@ function normalizeStandardGamepad(pad, sampledAt) {
     const pressed = Boolean(button.pressed);
     buttons[name] = {
       pressed,
-      value: clamp(finiteOr(button.value, pressed ? 1 : 0), 0, 1)
+      value: clamp$1(finiteOr$1(button.value, pressed ? 1 : 0), 0, 1)
     };
   });
-  const padAxes = pad.axes ?? [];
+  const padAxes = (_pad$axes = pad.axes) !== null && _pad$axes !== void 0 ? _pad$axes : [];
   const axes = {
-    leftX: clamp(finiteOr(padAxes[0], 0), -1, 1),
-    leftY: clamp(finiteOr(padAxes[1], 0), -1, 1),
-    rightX: clamp(finiteOr(padAxes[2], 0), -1, 1),
-    rightY: clamp(finiteOr(padAxes[3], 0), -1, 1)
+    leftX: clamp$1(finiteOr$1(padAxes[0], 0), -1, 1),
+    leftY: clamp$1(finiteOr$1(padAxes[1], 0), -1, 1),
+    rightX: clamp$1(finiteOr$1(padAxes[2], 0), -1, 1),
+    rightY: clamp$1(finiteOr$1(padAxes[3], 0), -1, 1)
   };
   return {
     index: pad.index,
@@ -4639,10 +5205,12 @@ function normalizeStandardGamepad(pad, sampledAt) {
   };
 }
 var WebGamepadReader = class {
-  rafId = null;
-  connectedListener = null;
-  disconnectedListener = null;
-  started = false;
+  constructor() {
+    _defineProperty(this, "rafId", null);
+    _defineProperty(this, "connectedListener", null);
+    _defineProperty(this, "disconnectedListener", null);
+    _defineProperty(this, "started", false);
+  }
   read() {
     if (typeof navigator === "undefined" || typeof navigator.getGamepads !== "function") return [];
     let pads;
@@ -4651,7 +5219,7 @@ var WebGamepadReader = class {
     } catch {
       return [];
     }
-    const sampledAt = nowMs();
+    const sampledAt = nowMs$1();
     const snapshots = [];
     for (const pad of pads) {
       if (!pad || pad.connected === false) continue;
@@ -4711,10 +5279,9 @@ var EMPTY_STATS = {
   sampleCount: 0
 };
 var LatencyTracker = class {
-  opts;
-  samples = [];
   constructor(opts) {
     this.opts = opts;
+    _defineProperty(this, "samples", []);
   }
   add(sourceTimestamp, deliveredTimestamp) {
     if (!this.opts.enabled) return;
@@ -4733,15 +5300,276 @@ var LatencyTracker = class {
     };
   }
 };
+var VALID_SOURCES = [
+  "web-gamepad",
+  "steam-input",
+  "ios-gamecontroller",
+  "android-input"
+];
+var DEFAULT_WINDOW_SIZE = 120;
+var DEFAULT_HANDSHAKE_TIMEOUT_MS = 5e3;
+var DEFAULT_LATENCY_EMIT_INTERVAL_MS = 5e3;
+var LATENCY_EVENT = "gamepad.latency";
+function nowMs() {
+  return typeof performance !== "undefined" && typeof performance.now === "function" ? performance.now() : Date.now();
+}
+function finiteOr(value, fallback) {
+  return typeof value === "number" && Number.isFinite(value) ? value : fallback;
+}
+function clamp(value, min, max) {
+  return Math.min(max, Math.max(min, value));
+}
+function integerIndex(raw) {
+  if (!raw || typeof raw !== "object") return null;
+  const index = raw.index;
+  return typeof index === "number" && Number.isInteger(index) ? index : null;
+}
+function coerceButton(raw) {
+  if (raw && typeof raw === "object") {
+    const button = raw;
+    const pressed = button.pressed === true;
+    return {
+      pressed,
+      value: clamp(finiteOr(button.value, pressed ? 1 : 0), 0, 1)
+    };
+  }
+  return {
+    pressed: false,
+    value: 0
+  };
+}
+var RpcGamepadApi = class {
+  constructor(rpc, options = {}) {
+    var _options$timeoutMs;
+    this.rpc = rpc;
+    _defineProperty(this, "supported", false);
+    _defineProperty(this, "mode", null);
+    _defineProperty(this, "tornDown", false);
+    _defineProperty(this, "serveDisabled", false);
+    _defineProperty(this, "cache", /* @__PURE__ */ new Map());
+    _defineProperty(this, "lastSourceByIndex", /* @__PURE__ */ new Map());
+    _defineProperty(this, "connectedSubscribers", /* @__PURE__ */ new Set());
+    _defineProperty(this, "disconnectedSubscribers", /* @__PURE__ */ new Set());
+    _defineProperty(this, "notificationSubscriptions", []);
+    _defineProperty(this, "latency", void 0);
+    _defineProperty(this, "reader", null);
+    _defineProperty(this, "handshakePromise", Promise.resolve());
+    _defineProperty(this, "pagehideListener", null);
+    _defineProperty(this, "latencyEmitTimer", null);
+    _defineProperty(this, "timeoutMs", void 0);
+    _defineProperty(this, "__debug", { getLatencyStats: () => this.latency.getStats() });
+    this.latency = new LatencyTracker({
+      windowSize: DEFAULT_WINDOW_SIZE,
+      enabled: options.debug === true
+    });
+    this.timeoutMs = (_options$timeoutMs = options.timeoutMs) !== null && _options$timeoutMs !== void 0 ? _options$timeoutMs : DEFAULT_HANDSHAKE_TIMEOUT_MS;
+    if (options.debug === true) {
+      var _options$latencyEmitI, _this$latencyEmitTime, _unref;
+      const intervalMs = (_options$latencyEmitI = options.latencyEmitIntervalMs) !== null && _options$latencyEmitI !== void 0 ? _options$latencyEmitI : DEFAULT_LATENCY_EMIT_INTERVAL_MS;
+      this.latencyEmitTimer = setInterval(() => this.emitLatency(), intervalMs);
+      (_this$latencyEmitTime = this.latencyEmitTimer) === null || _this$latencyEmitTime === void 0 || (_unref = _this$latencyEmitTime.unref) === null || _unref === void 0 || _unref.call(_this$latencyEmitTime);
+    }
+    this.notificationSubscriptions.push(rpc.onNotification("GAMEPAD_SNAPSHOT", (p) => this.handleSnapshot(p)), rpc.onNotification("GAMEPAD_CONNECTED", (p) => this.handleConnected(p)), rpc.onNotification("GAMEPAD_DISCONNECTED", (p) => this.handleDisconnected(p)));
+    if (typeof window !== "undefined") {
+      this.pagehideListener = () => this.teardown();
+      window.addEventListener("pagehide", this.pagehideListener);
+    }
+    if (options.autoSubscribe !== false) this.subscribe();
+  }
+  /** Issues the awaited `GAMEPAD_SUBSCRIBE` handshake. The host's response is the
+  * sole tier authority (MUST-22/23). */
+  subscribe() {
+    if (this.tornDown) return this.handshakePromise;
+    const webGamepadAvailable = canReadWebGamepads();
+    this.handshakePromise = this.rpc.call("H5_GAMEPAD_SUBSCRIBE", { webGamepadAvailable }, this.timeoutMs).then((response) => this.applyHandshake(response)).catch(() => this.failHandshake());
+    return this.handshakePromise;
+  }
+  /** Resolves once the handshake settles (success or failure). Never rejects. */
+  ready() {
+    return this.handshakePromise;
+  }
+  isSupported() {
+    return this.supported && !this.tornDown;
+  }
+  /** True once the host granted Tier 2, so pads come from its pushes rather than the browser. */
+  servesHostSnapshots() {
+    return this.mode === "tier2" && !this.tornDown;
+  }
+  getGamepads() {
+    if (this.tornDown) return [];
+    if (this.mode === "tier1") return this.reader ? this.reader.read() : [];
+    if (this.serveDisabled) return [];
+    return [...this.cache.values()].filter((snapshot) => snapshot.connected);
+  }
+  onConnected(callback) {
+    this.connectedSubscribers.add(callback);
+    for (const pad of this.getGamepads()) callback({
+      index: pad.index,
+      id: pad.id,
+      source: pad.source
+    });
+    return { unsubscribe: () => this.connectedSubscribers.delete(callback) };
+  }
+  onDisconnected(callback) {
+    this.disconnectedSubscribers.add(callback);
+    return { unsubscribe: () => this.disconnectedSubscribers.delete(callback) };
+  }
+  emitLatency() {
+    if (this.tornDown) return;
+    const stats = this.latency.getStats();
+    if (stats.sampleCount === 0) return;
+    this.rpc.notify("H5_DEBUG", {
+      event: LATENCY_EVENT,
+      ...stats
+    });
+  }
+  teardown() {
+    if (this.tornDown) return;
+    this.tornDown = true;
+    this.supported = false;
+    this.mode = null;
+    if (this.latencyEmitTimer !== null) {
+      clearInterval(this.latencyEmitTimer);
+      this.latencyEmitTimer = null;
+    }
+    for (const subscription of this.notificationSubscriptions) subscription.unsubscribe();
+    this.notificationSubscriptions.length = 0;
+    this.stopReader();
+    this.cache.clear();
+    this.lastSourceByIndex.clear();
+    if (this.pagehideListener && typeof window !== "undefined") {
+      window.removeEventListener("pagehide", this.pagehideListener);
+      this.pagehideListener = null;
+    }
+    this.rpc.notify("H5_GAMEPAD_UNSUBSCRIBE", {});
+  }
+  applyHandshake(response) {
+    if (this.tornDown) return;
+    const mode = parseMode(response);
+    if (!mode) {
+      this.markUnsupported();
+      return;
+    }
+    this.stopReader();
+    this.supported = true;
+    this.mode = mode;
+    this.serveDisabled = false;
+    if (mode === "tier1") {
+      var _this$rpc$createWebGa, _this$rpc$createWebGa2, _this$rpc;
+      this.reader = (_this$rpc$createWebGa = (_this$rpc$createWebGa2 = (_this$rpc = this.rpc).createWebGamepadReader) === null || _this$rpc$createWebGa2 === void 0 ? void 0 : _this$rpc$createWebGa2.call(_this$rpc)) !== null && _this$rpc$createWebGa !== void 0 ? _this$rpc$createWebGa : new WebGamepadReader();
+      this.reader.start(() => {
+      }, (event) => this.dispatchConnected(event), (event) => this.dispatchDisconnected(event));
+    }
+  }
+  failHandshake() {
+    if (this.tornDown) return;
+    this.markUnsupported();
+  }
+  markUnsupported() {
+    this.supported = false;
+    this.mode = null;
+    this.serveDisabled = true;
+    this.cache.clear();
+    this.stopReader();
+  }
+  stopReader() {
+    if (this.reader) {
+      this.reader.stop();
+      this.reader = null;
+    }
+  }
+  handleSnapshot(raw) {
+    if (this.tornDown || this.mode !== "tier2" || this.serveDisabled) return;
+    const index = integerIndex(raw);
+    if (index === null) return;
+    const snapshot = this.coerceSnapshot(raw, index);
+    this.cache.set(index, snapshot);
+    this.lastSourceByIndex.set(index, snapshot.source);
+    this.latency.add(snapshot.sourceTimestamp, snapshot.deliveredTimestamp);
+  }
+  handleConnected(raw) {
+    if (this.tornDown || this.mode !== "tier2") return;
+    const index = integerIndex(raw);
+    if (index === null) return;
+    this.dispatchConnected(this.coerceConnection(raw, index));
+  }
+  handleDisconnected(raw) {
+    if (this.tornDown || this.mode !== "tier2") return;
+    const index = integerIndex(raw);
+    if (index === null) return;
+    this.cache.delete(index);
+    this.dispatchConnection(this.disconnectedSubscribers, this.coerceConnection(raw, index));
+  }
+  dispatchConnected(event) {
+    this.dispatchConnection(this.connectedSubscribers, event);
+  }
+  dispatchDisconnected(event) {
+    this.dispatchConnection(this.disconnectedSubscribers, event);
+  }
+  dispatchConnection(subscribers, event) {
+    for (const callback of [...subscribers]) callback(event);
+  }
+  coerceSnapshot(raw, index) {
+    const buttons = {};
+    const rawButtons = raw.buttons && typeof raw.buttons === "object" ? raw.buttons : {};
+    for (const name of GAMEPAD_BUTTON_NAMES) buttons[name] = coerceButton(rawButtons[name]);
+    const rawAxes = raw.axes && typeof raw.axes === "object" ? raw.axes : {};
+    const axes = {
+      leftX: clamp(finiteOr(rawAxes.leftX, 0), -1, 1),
+      leftY: clamp(finiteOr(rawAxes.leftY, 0), -1, 1),
+      rightX: clamp(finiteOr(rawAxes.rightX, 0), -1, 1),
+      rightY: clamp(finiteOr(rawAxes.rightY, 0), -1, 1)
+    };
+    return {
+      index,
+      id: typeof raw.id === "string" ? raw.id : "",
+      connected: raw.connected === true,
+      source: this.resolveSource(raw.source, index),
+      standardMapping: raw.standardMapping === true,
+      buttons,
+      axes,
+      sourceTimestamp: finiteOr(raw.sourceTimestamp, nowMs()),
+      deliveredTimestamp: finiteOr(raw.deliveredTimestamp, nowMs())
+    };
+  }
+  coerceConnection(raw, index) {
+    return {
+      index,
+      id: typeof raw.id === "string" ? raw.id : "",
+      source: this.resolveSource(raw.source, index)
+    };
+  }
+  /** Tier 2 spans multiple providers; trust the host's stamped source, else
+  * reuse the last valid source for this index, else any cached pad's source,
+  * else an explicitly-arbitrary guard (MUST-26). */
+  resolveSource(rawSource, index) {
+    if (typeof rawSource === "string" && VALID_SOURCES.includes(rawSource)) return rawSource;
+    const lastForIndex = this.lastSourceByIndex.get(index);
+    if (lastForIndex) return lastForIndex;
+    const anyCached = this.cache.values().next().value;
+    if (anyCached) return anyCached.source;
+    return "steam-input";
+  }
+};
+function parseMode(response) {
+  if (!response || typeof response !== "object") return null;
+  const typed = response;
+  if (typed.supported !== true) return null;
+  if (typed.mode === "tier1" || typed.mode === "tier2") return typed.mode;
+  return null;
+}
 var MockGamepadApi = class {
-  reader = new WebGamepadReader();
-  latency = new LatencyTracker({
-    windowSize: 120,
-    enabled: false
-  });
-  connectedSubscribers = /* @__PURE__ */ new Set();
-  disconnectedSubscribers = /* @__PURE__ */ new Set();
-  started = false;
+  constructor() {
+    _defineProperty(this, "reader", new WebGamepadReader());
+    _defineProperty(this, "latency", new LatencyTracker({
+      windowSize: 120,
+      enabled: false
+    }));
+    _defineProperty(this, "connectedSubscribers", /* @__PURE__ */ new Set());
+    _defineProperty(this, "disconnectedSubscribers", /* @__PURE__ */ new Set());
+    _defineProperty(this, "started", false);
+    _defineProperty(this, "__debug", { getLatencyStats: () => this.latency.getStats() });
+  }
   /** No handshake on the local/mock tier — capability is known synchronously. */
   ready() {
     return Promise.resolve();
@@ -4762,7 +5590,6 @@ var MockGamepadApi = class {
     this.disconnectedSubscribers.add(callback);
     return { unsubscribe: () => this.disconnectedSubscribers.delete(callback) };
   }
-  __debug = { getLatencyStats: () => this.latency.getStats() };
   ensureStarted() {
     if (this.started || !this.isSupported()) return;
     this.started = true;
@@ -4799,12 +5626,14 @@ var TIER_SUPPORTED_INTERVALS = {
 };
 function assertTierSupportsInterval(tier, interval) {
   const supported = TIER_SUPPORTED_INTERVALS[tier];
-  if (!supported?.includes(interval)) throw new RundotApiError("UNSUPPORTED_SUBSCRIPTION_INTERVAL", `The ${tier} subscription tier does not offer a ${interval} interval. Available interval(s): ${supported?.join(", ") || "none"}.`);
+  if (!(supported === null || supported === void 0 ? void 0 : supported.includes(interval))) throw new RundotApiError("UNSUPPORTED_SUBSCRIPTION_INTERVAL", `The ${tier} subscription tier does not offer a ${interval} interval. Available interval(s): ${(supported === null || supported === void 0 ? void 0 : supported.join(", ")) || "none"}.`);
 }
 var mockCurrencyIconBase64 = "iVBORw0KGgoAAAANSUhEUgAAAMAAAADACAYAAABS3GwHAAAACXBIWXMAAFiVAABYlQHZbTfTAAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAOdEVYdFNvZnR3YXJlAEZpZ21hnrGWYwAAMP1JREFUeAHtfXt0XdV557evLT/0sIRlA+YpMBZ+YGzZNLEJARuSFBooDoEkJckATdJMJpmSTNaaP2bNjE2YmTVrdVZp15pH0k5LMu00TYYMJAta0jbBSRsgFJCNjQHHBEEKNuCHbMlv++zuvc9+fN8+R9K9up8sXWn/4PronHvueX6v3/d9+xyAhISEhISEhISEhISEhISEhISEhISEhITJCgEJY4pNHb0d007BSnkaVoIQKySoqYQO9VVXtGqfuhl9atoPIH8ipsGW/zDYsxkSxhRJAcYAWugrx+FudXlvNQIPRuBHBXWDNkNFfitrgkc29ff0QwIrkgIwYtOs3q5plcpdmZRfhjqEfgj0CwGPZJm8b9Oxnj5IYEFSAAbkFr+yUYIR/DGHUoRvJkXgQVKAOnH/7K33ZiA3Ab/FHwl9oiLv+4+He74JCaNGUoBRIrf64kEV42+AcUTyBvUhKcAooGN9IcQTUMzkjBf6pJTrkxLUjgok1IRNTb0rJ5jwaxiF3NTSuxISakLyADXAWv5eOPPxfrXolxXlCQ73bIGEqpA8QJVAYc9EFX6NDpGJh/WxQkJVSB6gCmjCK44by98FjQABW+QM5QlS4WxEJA9QBXSOHxpF+DUkrLTHnDACkgcYASqcuFuFPg9CA8JmhjZDwpBIHmAEKOFvWEuqFVeHb5AwJJICDIP7m7c2VuhTRJc4AWekPaNRkUKgIWCzPq9B46NfhUI9qUhWjumQUIpKRWyUElgx+8ImuOBj7dC5ttn8rT8apw5lcGj7Mdjzw0F4+/EBOPqrk8CIjkrOYdZDQgHJA5SAm/g2K0G/8oEFMFcJvoewlx5rmcj/efM7/bDz9/eyKkIixOVIClCC+2Zv0aFPFzCg63NzYdG/mQdN7ZZuaXnXwu8EX7hl+YyZ1d+pP3ZsfAf6/ng/MKFPzlShUKoNEEyDBAJNfLk6PBd9dR4s/nfzYdosLdYiF3SEXBciGyTCdP66FjPd/9QRYICqEsPxzSe/sRkSPJIHQOAkvhd8vB2u/P0F5dbewX3nvQDyAH4dgK1f3g1vfvcgMCAR4ggpDYqgiS8wQJNbHfYQ8yKsF/Dz4BVDQOADefgjAkdQWHrfOTB9DsutcoQ4wSIpgIUmvkr27gYGdH91fp7h0fLtBDqfIYLt5b6wBbqkqX2aUQIOqC2v29TcO66DeCYSkgKAbXYTfNb/fJXqNDBGH0m5tH94b+CUQdJ1zSKnBHmYdMHHO2Du1c3AASHFA6lCnCMpgMK0E5V7gSnrs+ahi+xfIngAF+djqGV+kVcONG82IYIHUdOlm3i8AKQKsceUVwBNfDNpBrXXDU18Z184g+b2CwikuLAWjv8dRxB2TTWdc8VMk1ZlgRQb07iBpACgSOEDwICc+M7PZxDB9cLslmNYgRduHSfsgIkxBE1RU02umQgxJEI8xRXAEF+mnH+3yvk3m9YGW9USYZILsJNwlBK1oY3J/JB1QjHMw/6sSQn/oq/OBw4kQjyF6wCco7y09V//9MJCzO6h5qWL+YlQI+8gg+IIow/SeAE3NYqCfvr0HW9wFcimdIV4ynoAXuJ7cf5HJPT+T0BRkBb6DMxHaKXQP8nyqZnP8u0YJcjsvJpKvX6WK4eedn95HjBhShPiKakArMRXpTxnX4CaapFA+/jdzItc+GOCnFmlMAKfrxsUJGzDh1JZPu1c0wxdnzkLWDCFCfGUVAAu4tvsKr6SCis4622EPsxLK9zCfoKQy8I2/N8ZnQr3nfYC9yZCXC+mnAJwEt9FX1HE9/wmK5QihCiSCrYXXACiJEYxXNiTQUH43Tbo1H6n/pnRWoHL702EuB5MKRLMSXybL1DE98mFYYHlsDjJM1Q5gFx0iVYWlh8Iu1ALvUBZIf974ef190/e+QbsezoR4tFgSnkAVuL7lxf5UAQQOcUhiiG/En8C6TUf5yXM32rt09JaeuG/N6HTaRlCIMsTtBK4bV3+pU5gwpQjxFNGATiJ74W3txsP4Ft49EIU7lDBxh+wLRD5f44cO6Kcb08EbpCF0EnIiGeclp4bdL6nGS69KxHi0WDKKAAb8VWC3/2784IVz5AFd0KeyWIsn+GPtCQZSGwfFEmGecwPEE8A9x3k893/OhHi0WBKKABrxfd3O2H2+TbtiTI1wmd4aPYHT0l4hBTCrx+nP5GAx5khEYVdmhAv/iJPbWAqEeJJT4K5ie/1my+lXZxoUBcBJsCCzlMSS39fMkY+VIkLK9ARZHruZ3e9AXufOQoMmBKEeNJ7AE7iu/bPLyzk++OCVdknJseh8hv/XuZEGZBCmbAnEF66b1tbQPOX/yu+CvFUeL7opFYAVuJ7myK+5zUVC1SYrMZhTFwRlnkmCEo/aJuOV5zOFcKRaUudLTEWIaxyIZX6e95Vs+HST/MQYv3Sv8n+0o1J/WAsUREPk1BklNDFru4vdqIiFIQmNQdnwVEjnO//zOhB6AdhvfpnB+DQy8fh5EAGC65vgQs3tENTWwVQsEP2l58H2o4LhSSEtiO7aMkXOuFX3z8IJw9lUC8qmUkerIdJiknLATgfbrXyv5wLF91mhznibs9IuVz3ZrzMqItdfPTNk/Cze/4JjrxJH3qllWzdQxcbJfCQlCPgUZKAeUNY5Nf75Z8fgG2/9y5wQFTkPZP1bZSTMgSyjzfZCAzQgnnRhjl5OOOLUZJkaFxIkuf+ixkaHCK98j/3FYRfQy/b/l/fJVmivCPUTq3wl9UEfKbJZaLUygs/2WHCIQ7IbPKOIZ6UClARfMT36gcv9AInUeGKCDgiqDFH8CRVzR/5p5PwxiOHhtzXGyps2fvMkSDwjjP49CqgugPmDpJWlmWeWl38ebYKccdkJcSTTgG09ed6Y/uFyvK3nDedFqqc9ZcQkduh/3bzvf9+z4j7fPl/7QPcAIeFOifFUEq+fUOe35+E+atnw8I7EyEeDpNOAQzxZYDO+CxWZNJb42E6Nt06cdgifKUYDCnd++zI+Xm9zt5/POotf95TJEg3qe881fMkNRq8jfss+dxcyivqgCXEkwqTSgE08VUCwGKlFn6qA1oWNIU8vl7o8vQ27BAo9BAoBBGAwhO77OWvV/+Q2+c3vu1z/yT/7wfPSBJmFeoQEJY1qQrxks/yhEJqc+u+1qKu8STCpFEAVuKrrP/COztobE1y+lbK3LN/TGOabV/2zW3ghfONHxyCI29V/6hzve7LX99bLtxx0x3qEo1rAq4D9bLfUoR4VSLEZZg0CsBJfN+rH2qrIYEWn9wnsyGI7+DMBc2P50VdnEaYv1H7I853fbs/z+M7y48zSljY7XEa+BBNoka9fL2ln02EuAyTQgE4ie9FvzkHOrpnonhekhAErJAHLiAKFjn06gO8+n8P1mT9HXSB7NVvH0CZIEmzP1mYujECtJMUF+kUIe6ZBRd/uA04MJkI8aRQADbiq2L+Jb/TSbM7Za3IJDSRpJ/HFKJO509x0IK/SwvxKPHSH+/PlUeihW5fACQswmlZN6AGh0P6s+Le+YYTcGCyEOKGVwBO4nuZivubz51eiK+dYIdUKNgnOEAxM5Q5oqyI7x/V/3aXZ7/2dojxy8IgfJwAodkO8ONX8mlTsyLEn+F5tOJkIcQNrQCsxFdZ/4Wf6KACBiHWpqO0pLlwvnPTpSyRMB7ceRxef/QQ1Iu9zx+Ffc8dLWR3YuWDyNrnSgAFQt59ewd0LJoJHJgMhLihFYCT+K79bwuCBdcLvFCH2BoXp3xVuDC2Nxe0p/7tyEWvarHjT/YTS+9rAhD+zpvuoJA6FRJP82Nc8SW2lumGJ8QNqwCsxPfDc6D9spnEetJilwitEMjKShxnI4/x+mMDcGQ33xse3+09Cq//9UDhsSqe/KIeIKyIoWotkeIImL9iFnTdmAixRsMqACfxXfrZuSTPH6xtSG0SohtbYUC/yXKLzY0X/2SfSoueJtkffTDuiXMCcQDSrwQhjJOIMK/84rxEiKFBFYCT+OrUYMs50xGBBUJ2wU1j5UAfiZTjpT/dz2r9HY7sOQW/+G5/LtCEb9AQzYVpIuIHwWPkfze1VGDZXVx9QooQz+5tyMepNJwCsBLfc5X1v2cuFZQ47RlZ/niKY/Oju3MhHSv84iE9yEULuyAZoVi4fUZIFj/4mLtvU4R4IRMhBrGxEQlxwymAfZNjFzBg5b3zoCzlGXdZ5gImSTEqEGLb+6OW7/hTFaYMZjBW0Nve8j/eLdQBaPs0wFAP6xKRIuh1er4wtSvEDaUAhvgyvcnx4pva4LxrWpCQyEhQ4pZk8IQY8HIbcx9R1r9PEdWxRt/jA/DOliMlqVlajCMCbxVXoL+d8s6/UhHiDzES4lm966CB0FAKoEKfJ4ABmvwtM6EPMp0aI6Q69d8yUhQnVFv++144U3jxW3l1GQ+Y92lbJODSfwdEaemxA6z6/DzDCThQYQpPzxQaRgEM8WUKfRbd3q6IbxOQB1O53h+U8cHEOCbJmC9oq/zWPxyGM4V3tx6Fd7fg4pgopDvxw7ewsAvCCfKOoaZmAd0b2oEDssEIcUMoAC/xnQ5L75pbeJ4OrqaKmBMgJwGnocAXnEU+k3jm995B8b4sWHXhlQNI/QC/oSbUDwCu+ORZJhvGgUYixA2hAJzEt0flv0VJGCCsNRwy2xMVu9yy1/9GFb328Kc9R8Lht0/BzocPRhadHmMYlxx5NCg/x/d+meddA9BAhHjCKwAn8e36dUV8r26BuJoayGGJYKBQR0StyIeV4G8fB+vv8OKfHTBt0xB7LZuIKmR/cIVY/V+RQIjx2ctnwflreN5G3yiEeMIrABvx1YWffzG3aP1daIMFBAlF/MRmvH6ftv5vn3nr73DicAY7v38QRERuoUCO7fcQP7TXPqUawHePrvps55QixBNaATiJb/dHFfE9exrgR4m4+Ni3O0AxX47f6+U5gu71V2lPbYHHGzsfOQiH3zmFBB6gvLAnfSbIZLOwx0M8onX+dFh8y9QhxBNWATiJryZ3V3xqLsmWOIsnTzsrabNAKGde1vPjhGv7BBB+De0Ffv7Au4irIG8AxXQtFvbSIqD6LP+EIsRnTw1CPGEVgJP4LtMPi8X9MkjwCzE/QLkVRRmi/l0noO/vxr7oVS3e2XbMfHC79FBtHVAI+4C8iMN1mK750tQgxBNSATiJ7yUfbINLbmgD3CVZEHgsINGHjASzv/mH/8TT63/JDa1wxW/xGMftdvwwPg9MjLHFd0YA1zTcmAK3zjnLZsEF75n8hHhCKgAX8dVY9smzSDwvovAg7vsRUarTDXF0gvSasvw6BVkvdIihQw0db3OQzne2H4PXfjxQ8GR63mw9i0MhGc4NPYQLt1uvvnsuzJjkhHjCKQAn8dXFndazp1OBjy09yfDY2CB6wkIgj8rS/gVP7G/ibEU49TjdKz/O05a87Tv9pmGugoQ8eAFZIPg0I0aTAoYQz5sOl//GHODARCXEE0oB2ImvDi+ckMdTzwlEKUEsPgRXwLa/2M9m/S9d3+ozSt03z2EhnTob9PKjB4G0RCDuExN81w4RpsUXeqy4o8NkhjgwEQnxhFIATuJ7xSc6rNuXhbJ/zAMAeQgBodsT99LootdrPxoEDiz/eAflF+rY1jKN033lsUNwYrAoyPH5QsEz5NdHRm0e+rPmX07eMcQTRgFYia8il5cq4usIboj7BcTv5wqWH7wwYgvpUqDb/vJAnm+vE5pcXnpdG5BuTYWzl86Cs9V39UKnRbd99wAMXQ9AU3CpXyjnQna9c5fMgnOW1H9sABOPEE8YBeAkvst1TI1vuhcE1wcjvADE1lFmdKrXG9xzShFMHuu/Rr/KVKL3DGRB4K68gyc6ePmvDkH/ayf8duOsF95n8IpovAAKm9zfV3++c1IS4gmhAKzE15JLgxIriAeGE08QzeO2gu3f4SG+l65rNcQyZJfcfnNl0FZWr8OBZ//Pfig+3QIJNUSCbq6NNRCZ8G+8cd+1dKoK8a9zDZyZOIR43BWAk/jqjM/yj3UU8txCQqnAm6c6Z9KnCYvZHwm/fGLQfDhw5e0dhHOEbs0gqKs/zZN6fHuHKo7tOA64L0ggohusv12G+oRw/xC+fks+NMcoMAcmCiEedwXgJL6aXJoTQha2Erl18rclvPkoLwl0LG1OgnVqkQNa+LUVDS0XUGxVUJ+ZKi26+Eae1OOT39gbjADmO0iwybOD4rAxmp8xqwJXf25yjSEeVwXgJL46rXjJda1kGKD+G1tXb/EySvR8nAxAqqG/3DwIh9+tn/iaBjMt1JKGWFTYQli2+MY2Fi8wqI79pccHyrM/iAO5vqg4BIRIOTXOvVwR4sVcT5IYf0I8rgrASnzv6ECZnZKwx4UdNs4N9QAoCIdJeyrheeH/MVn/j3YYyy7iolvUruwUdsbsClz1SZ7i2Av/v99khsi1gTjTIwtcCE/jMPJ9n5kHM5oFcGC8CfG4KQAn8dXZExObZq70n9+ckNNHmZ+y7FB8wzNe63/pNS0o3nZkVABpvQBBim4Lr2llST2eOJLByz8coP0+hewYeAvvM0IxJ8rCsra502DJBydHhXhcFICV+CoBW357RyGcCKQWfBWUeIOs+PHWX+X7X3iIx/pf/Tvz/P5DalHQeBwdq4H1EiuYBqq/9DeHYHDvKdoegavhAP47mWEPlSujQKlSd42XqjpL67xpwIHxJMTjogCsxPejHaGHBRDBxDnuLHLnhZFe9PPC93iEf+H7W+Ccy2ei8AuCcAEUC3VI2PSHK97WXuBZ3S2aYWMgECeS3nNSTiTsNREQF9E0IX7fXY1fIT7jCsBKfK9thYXqIyIrKrykQZTalCHeRtYMewZt/V/9KU/ac8WGDqKAsbdxYQntxAQiaO/7bR4he+P5I/D2K8eDMmbI8tt9yTKvlFEOJdB0QfdMOLe7sQnxGVcATuK74rZ2IC0FGc32iKz4ECsSAgGN+yvqN5v/4F3gwEIV97d2Tgec+SnwDZSCFMRLhPm2zmmw4laeUGjrDw5CaVtE5KEICXbHF/3O1dKuuauzoQnxGVUAVuJ7W0eoqtrwwSDKdYfMhihkOfQzfnwooGZ3/XQADrx+AuqFjo1X3Ipfs0o/PvOCqq0mA2QLc+S5/zbe5hCyPa8cg1/1HoW4KOgF/XScAXLjBQBogUz6+krb3OmwdH3jEuIzpgDcxHfFR9q9gDuBIelOpwgA4Mr8cbjj8+92nRcePggc0BmS1rnTqDVFYY9EaUcSIuFqLIRj1GnRJTfwCNkz3z0Q0qL4Wkn7kF8piXcyx4RqK3RcdT5dpmowrZ2NSYjPmAJwEt8rN7QH4dKIrL1TikLjl11PSigMCdz6SH+eKakT2vovvWFOMZRAykdDHUGUsRAy2XPpuaWdRcgG952CHT86FLJiGRJsu2/phRtIIVGgcA1QWlkT4vd/qjErxGdEATiJr46tL7umlWZ7sHA5YqkRx93OU0Rhic73v8r0bM8Vt3QAbiLDhTmsqCS+BoDSCixOP6pjvoYp67Ljx4Nw8oikCufifOSthCznLwYRv1pwmSLEixqPEJ8RBWAlvrd2REIkiSU3GCr2BgCX3vOFJ/XZ+n0e6z/3whmwaG1LiaW3XgeGiL192hGooEVKc+6iGSxZlxNHM+h97GCB9AI6nlghASlHeJAwkAE01945V4VrjUWIx1wBOImvzoaYMCBDcapGlObENxRnhUj2xRBO3S9zGnb9jMf6X/+FeUSITGYJqHcihFICxOlZPGAdk1DXr7PyN3gyQjueGID9vzoZPCm+ZkCXEcWNrq1A17z1rGmw7LrGapkeUwVgJb4q47PkA23UZWOLlBVvEn2ZNBIy9Nn6A56i12XK8rfOnY7CBSfYAIWWApkrJM6wlHkHUeLpdKhx2ZoW4MDPv3eAho94n24lEsIhZc0kfVeZ/Sx7f2ueAGDAmSDEY6oAnMR3xW+2w0yVDSEXHYC6bvS35wJx/IrW1SnBXU/yWP+V+ukJGXrMiKSE0hFHHPvjAhn4TJaglhboVH/Xc+McllBjz67jsGfnMZ+GLWuNwC0SoVItkBFCf6vJTEWIr/0Ez9voQRPiE2P7BsoxU4D/3NK7kov4XtQzO7d6WMDB3QiBLKggsbREBBlbVffRKUEOaOHX+XBAQu4F3llQQthlyGAVFDSkZct+qz96X8vW8aRFn364P1SAUUrZewYILRI05ITQKuHOw17j8y6dCQu4Xr6nZGgsCfGYKcCpjOc9vhq/dsdZhdjTWUzpC0kQ3HJZOIRct76qu546bFKC9UJzkmXraWhGuIb3BEBeylE6EB0reOFcqadYdm0LixfY/+ZJ2PHTwbB/iPYbHTcpJmLFia73dR/jI8SiMnZeYEwU4P7ZW+8FrtDn5nZj8XBOn6Y2w2M94gY3EQmi++gU4JZHeYpePTe1mzw4EVxkrUU8HUJgDEj2Ch+70xrpw44ZMyuwZgPPmIHnf3hIZYbomACIQkjhvWxRUeN7YirEihBfcQ0PIVbbXDlWhJhdATTxzVQeFxhgrOv1baRaCUTQAY1mErRo4y2UJClPLYAv/niAx/orsrfoPS0Fax2T1xDf45Zs1JaMCLobw1BUdKC/VZNFVzUbUlwvdFp0+08Hcj3DaU6/z/zY3BjqkKECL/CY9Otz0PfiiqtbTGaIA2NFiNkVgPV1Rh/uUKRK0Gd66jj/dNwvI72g4ZYDbJHc/OH9p2HLYzzWf81tZxFPRAXXWW4wLQb+cezShW22D8gTYYGyPcKfkyfQACQMcfvpYRqY8uLfD8LhfacBBy2CeE5ZOAZJSDP4SrG7X5oQr72ZJ20LY0SIWRWAlfiumA0L39tctIbopmBXrFGwmngUmF3veSbh15b/Iv0gK5LalNQTIIWUkSeCuGlPhvQotq7lz/Cx3wEf4dRe4Pm/PUSzP+C4EwB9VRQUeAue4mPsWjLbHCMHxoIQsyoAJ/F9720dpj2ZkK9YAGJht0IR0o6SxK2HVdiz6+c8ac+eD80BPJicHpMscIEKFnoi+OH30v225FzduWEFc9u57g6etOPO5w7DnlePe0UkoZzdb4UYI+SV8X2KjvG623i4igY3IWZTAE7iu2xdmyG+ftAKin9lieUJoQMALsrgfnv9+dH/5nmZ9aJfazEkr1AMkkAHlQD9rqig0XlEyhErQBx/u09rhyacPMWx5340UPBQ2NPKAscB1FgHPlmB701b+zRYvX5iEmIWBWAlvopYLr2uNbj/jMbAFWxpMjq+FZPEXBoBXNZk1zNHYN+b9b/QTh/fqg/NoVbZ3XDCO6IwIStabhJjo+yPm5dRMSoOO9xTJPQxrL5BFcdm1Z923P3L49C341i5gkJRcf15O2Tx+eTHvVxVyts6Jh4hZlEAVuJ7YzsqKoEX4jjvX3YzfBYIKY5TiOcf54n9u69qMRY3FuzYI/nGNpTGDF2fkhLcTBLyXLo9/73w28XeT6dFl7+P57GKTz3WH9Ki6Hjx8EmSxdKf0+Fcy5r6ZsxQhPgmHsIOjIS4bgXgJL5zz29S5LLZhhaorSDLyRgWGD16SnoBQ0IX5fy19X9RFXoG95+GemGs/wfaqGA4eEWlgukHudhQQSIB98U7/C4CL1RRCIQtaxbODZ/r8rWtLGnHgQOnYduTAySNTMOy6Brn7XMo7Mv/EEJYbpPfnK7LFSG+ZGIR4roVgJP4fuCeeYVilyFeEGVz7Fvd43GqMbnU8wOK+G5nGuS+6gNzCL/wQo7mfY0Cfe+FNaNCK/y8JOdBPFtGww8SAmEuoNbTXmDdR5jeNqMq5SeOWYm2Qu4E3Qg2gOdoEiKBt9sw4ZkjPZBP123gS+VzEOK6FICT+F5xbVtOLAsWDwqPN4Q4DHIWEc07RerVz8TZX3/Rq/O8JujucWlZlKaEcDxBOQQ9BxSyYI9lfurqF1j4o5QjIfZIOcJ3wSKf1zXDfOrFiWMZPPfEofwYIfdc+RR8SldDOOF2Uk8KCflivEiHjxOJEI9aAbiJr26jjd16WQjgrF1hGRIGd8G14O98lift+cFPdUaxOBDPg8MEHyIAeEtPw7Lhp/oc/BOrpYyugywQ47DPfH410yD1bU8fhsF+GzoiK54b+lz7Xb4hdCCCVw4HV0NzWL6mhYWw53usjxCPWgE4ie8qVc1ss8TSV0f1F1kJqXQ3+7SkhBJZVxeWmMIOA7pXNZtUXiz02CrLKEsjImUl8+gTxgRIRCJxV6vwoY4vTqFrIYFKl55bcPEM6F7J84rTzQ8fgGgXVt6tAKMQRwIQRYi9ggujZs6aBlffxBYK1UWIR6UAnMTXhBarWgohToiFI4vnSCPYGBiAFIjcZ/erx1Rh5whwYNX1c6hQl+xPlHiFuNIb2iPQ3/4crYA4D+jPz864E3Wzdj6fCL+KOS71x1UqzJjJYGXf6jsBu/WjYpwwIwvvuEDgBw7+wLB+2J/nG+peOZslVDPbrIMQj0oBOInvBz/d6bM3MnMNY8JngEqFDBVeSNELCeFPHuLp9V99fRvMIdZfRgKPBDmTBWEnfEGKECpBFC5XrFLbL6WNG7zxxZkVrRZOSaJ19fd6aopja3nSooYLRLpk+ADOgjmrD9QrucskkPZK6+XW3sTWJzRqQlyzAtzfvHUjcBFflbd2FVUoCBUEawpAhNuvC9F31mv8Qll+ncqrF1qILtehBFJGF+7E+fogkZJYZXqY0gsrQHAGpnvSkkwBUViDBD0Xbgkk6+KmSPjcvq9c08oSa2svsF3xASvJaP/ReWIPBeTEwzmhbcw7d4bhAyxQhPi+5t5NUCNqUgBDfCUT8VWCbwo3JEZGIQBOh7p0YZwJiQpe+qLrAs5zP+aJ/a9SZLIVW/+IzUkkqloIcRoQ33AnlMLFBGDDBvcbsk0kPG5GUiF32wmWPzoua2H1OIXVTCPHnn1iAE4cl1SjIVJI+49RVElWy0+DnFx+3DojxEWIFV+6V8toLT+pSQEs8WVhL7p074XLCrZ/o0tJlgfn2UVBQaSf3/bkIIv1b3PWHwCQlNN5Bwm+zTmOy0FQC09+5lKLkcWXbh8o84J/7wQcSvaDLaz+70oVBs07twnqhU6Lbnt6sCDA5Hz8H5Iouj+nSM4NIZ7NTIhFbaFQ1Qpwf3PvBi7iq61/HloEy+0/MiKapMAExANISdOAh1Tak8v6u1Sit2pWiJ2AEdJXMGCxVUfuH9C2ohx62TaNl7DfeH0QONSRIYyCSPDsvrlibV0cc2lRAfi4MBlG9iI6JryOOzZ9HVgJMcCGWghx1QqQSb421Ft+ez7gHnOBrLhXCmThpZTkqQWYeOKY+vnNA8ABnULUN4XaZi+l+RzaLxZcL3hShpvtQhhk0bHw+8oqREohsZfATgGLUOAGFGF+gS6OMbQgmOKYvsYyCK8L9wrcBSAYDKAKGTxFmLISYiEerHbdqhSAk/jqampbu96tTfF54XZWPhBFNxUyKq2g6+yWa8v0Si9P2lOnEKlVEwXxEijUITF+hHCPkSpJWkmVKMNTll+nJDdsy4VKeP+ElKKD5mpB0Nd4t3uCNjL3+Pq464I5jn84cZnnVNNOFabpjlEmdFVLiEdUAE7iq+Pqq9bNQZY9WkEiN+qEwrlRG0v6Cxukw8xvfpjnAVfa+uvjlDa0cPZXRCLmIy/7nY/mXTan1CpTSwgSqDWUYTm5LJksCbP8Bv0GvK8IMYj/Wp8TV8blOUWI/R0gmR9RUHgfqmGvB1DwDHq6eh1P7SLffnWEeMS3Hmviq+4pD/FVcXXe7yORVZPBkgkn9OCnIdYFTwaRQTTzO7ccVam641AvdNZEhwo67Vc9QmDi5/O4pGRVCf7gxQibGeo793fJbg2GkZ8Fl8wy7Q31Ql9r/dFxuzkUgQyV0z9BlQAjGDW6jr7+a29sh82PsBgzR4g/MtxKw6qbJr4q9mcpemkLdOdXzrH3jVrBYKnChcFkqhQyxL7ffuBtGOivP/OTUD3c/cT3DICGhIV6hqDrDIVHH9xboxEaGspArt90rGfzUN8PGwKxEt975hH3KIMPDCbDhRq2moljX/vDAGthdm45koR/HKCvuSbEITyEEMKBn/EQiNoUhD8Kh7ia+fL9Dk+Ih1QAVuKr4urWaDiciGZwRsH1+EiSTwbUe5JDE18djyaMD16wYwbcvaNumwYXzvPLKIFhPhVElCHPWp0pQlyqAKwV3yH7vwUhQNg9osgISFaDuFowFihZ//FDPmZgoMhP3IyIaUoIb70yCIGyYGH9M0WISxWAs+Kr2wkKg6ElvRj4KrkMivlbBqvgTIwzMgOMac+E0UNXhwdt5d1Zco0wTgAZOXwr/XqS6I/7ThPiVesZxxAPUSEuKABnxde3E0hqzQEVk1wGqCyH7n2k/430rvTZJ3gqvgn1w2VtSHEwahvx3/nFdrikHDrZoZv5xrpCXFAATuJ7893zfBzvrDmRaSGK+XLiHdBF9EFmnobTqc+EiQF9P3a7rI1ERFfQTB8IaujQLS3AbWOsCTFRAG7iO+es6aSaKfwIaUHyxiQz4GIcrzB5YIgVxYxSSphQ0GMGBHXXoWAZhbjDIXTH5lM9uo2tZbqEEHsFsMT3bmCAIb6KxNDytyz8B+AsRbhCjhPkCpOv4ddT/+/sTWnPiQidt39FpaRdqOqyeLiQ6VLckK/iIaiG0L8FmCQKKyFGY4i9AkyrVO4CJuuvie+cudO9IOdAFyH2e5J6wuARQmndKcRzP0lpz4mKJ//6YJ4WBSTHccofeXUMUhx1P7TrzGQmxOIE+AynVwAu66+Jr+6kdJafnJCHLBBfiVbBBTOfFlUXTlsYjl7/hLGBTosaL4AhaLvDUJ2zMpYJQRv7dBjERYixFzAKwPkq05vvyV/m7Apa4Oa8cNs8TlmzGMqJhtRYSIvu21P/sz0Txhb7dtN7RDy+DIEw8QJRpi9fV0LcYrGaMy16PM90GgVQOdK7gAGG+HZMJ+lOgR5fEGs8Hg447NBAi7aOEXv3EsYZcc1HhixHFBID6vgtSwaJ0CJhf8NbIRa36n8r2hWo/ayDOmFanXXFV0BpWpP0zbv8r0Rtw4WQyRwkuTCdDEP7EsYW5HlEzpi7RyQCDDGOWfgQ2NV5JOIAeDiobqfnIMRa5rXsV6adqF/4NfTga539kRnK4UscwkgU4SCXGF0Qygto7Khbldkeq5fADn1vdLu7r/qKcLuHS356A+jqQiWj7dy0SQk/FyHWsj9dyes6qBOm4rsqr/hKUWTx+IQAVQRJ66zTch890ayAyx7o9GrX4lmKbB2F/Y4TxFc3EIhyxAaEGiNFtE9VnWotHWroU1fgBeH40axqDqMNiamh4O2hbfllAFWPg9BPXpi3YAY9NoDyWDNehvcP9PczZgp1vNOha8lMRVLDtRBW8snYZ4AorJFhkQBaLZa2taIkMtCE+PWXjtbdMp0JpQBq4ysk1Id1H+kIGi+LZxsEPZYNJNwCSKdgaLMV6Pvcm+hQ6Oobm6zVcFsLlsTFmk5pSKgF9IKWfa9L+wNV9hndcndnUc8iQdXbfqX3cNUDPa5SSq5DCScA8bXz+1D4o01vVbXNrsWzYb26T+H6l1+PYLkFHXwkg9DGQSr5LeRG0N9zAXSfQvpzGg7hETM0nHZ8QBPitx6s740/IhMr9AtXuqAOaGHUmu+yPrgEjoMZEVEdGVkTc92jZ9/Q7UHRUkG+HBfWcKzpb5eIf4PH8MrwsNdRQKLjLVhXf26y9NiHg1N4WbpR8EpeC6T/J9wfmpYE6rWxUfLXiIYk3uigY8KeHQr7CBzQ54ckeGMW7EZIjbp13THoYzMD/bvqG+ivZV9ngbqgDuhmN3xhneCiRQBAH6BkloioHVpGGYMSocHbdlVFN/UnJQHd5LAvqpCAti1GKfoUBSFHxzE6BPcPiCsFgXAzNW4Vd2yif91f3jC4UBQ//1OIUhJLq7uShLeSeDAkBU6Y7d/OfsRejjwxA+9PzV6sQuE60VX3CzI6FzTZg8rniUUA5CLdspJ7FlwxuLtQWG2oECYmzyHrGhQkPMMSK0r4vYAazTM5MCA3yh2LfwzKaJTAedBK9Kyf8CgKfMWqhwTSfuy8cnwNyeMb0XWW0QOvqKMTQYijUS809KUeZ9hrL2KjiI5JaP5Vf2Gs7sR6SE3acALCTXIXHLxQgteU+GKSk4XIxeY/yJejtClUAN1UayndBZd0ML3dCDl2GWuldcO1CK1/XifiG1JQARgVJDUMsiz8kzVql8B/UI+Mt1ngVVDU5RBG4rXAX8MypkC3R5UtGJDyYDT2BPr3HC/dq9sD6D4NyI8ouD0rEOFRgdjtxpYELYP4Qkgsmx4ujiRCjiAlFczw4+CqRZgD7/qFCC65SshMkvMoa/Yi+64WRHfxcQvqYWrcntlMrDj+GkviffG1w+ERtv5OjfBxSUDWXVJVc+s5OSHha+T+43uLVUMf24xZ9b/jse4tHD+WP75Z2uCbjNt1XsBrP9AbJ8FfLL8CFnj8paQK5i4PVhKBRl77i4sl3W1HONdPUW57RgCyqoTTFORzFNu2W6OGwF7LrMbQLVYeWf69n5WlVgJIHE9+Tr+RACUCHtYEoEbDe1CQSN8l8TFE/Wq0J0OhbgXQA9PDQUIhxoxjYzrE0YUrIXaPSa5bB0RRQCX+juZQwYVB/vcyimeBuuL6IelHAlLTUWzKT8OFIt5sVJsN3pn83l17kFifCYZ7QocIEkvnAd0z75XDOu7+xR7JmRKnEDmXo+egwdEbphWgD+qALsTQMIMYcvMXdoXYWucWOqgLBiViEAlFsAheyLC1EpFnQRaj0HMkpT+2+EZWg3Cj6CGS0j+9INVtFICEE275UE+cq3qbbjtlqikB4uhIIE9bNEDBoOADdfPu2rgd45CV3D/EC4OXR9uXYeP4qBkUYEtF7XsL1IE+VZEzF7RSPEANd4lEJIDYMmDrHgtoyO4Ub1mckiMDcKT7dVFgCoJOXG6tCOftbmg4wFwRzLWpdcPEY4Hfx1C8p7ojDQanLIxxCkYPQ+Ye2l5TQTRpiH3478WQSkOiAbRvbIjikMzzBvvfzt56h8XK1ytqyz+BOmDeIaU+4cZIctAGAj8PJliHUqsSZ3sEdpNh3TgOxIqC40i3P7x9GXx14UZKgJqFFd8cr9c0PoNaUWYIfLxMLGO1B5n/Uww38PdhX2SK0rHEcEUbEjBEuFt6ONL/xhked/3IFG0fzx7qP1X34zDVJjdXFJeqywNomHdISScIbuOiJA8P3uVJN4Phg8J8xl1ELPal1tptDF08t445EqwohRvllgsyrQnIu/k0KjrO2sUfyi19idDVtE3/MwEFOcbHGxe7JL1m+PywsmAjIIOVKyhZmQfznFsUjRuUHOOjdbZBaGjZr9jnJtb1NFLtBcyz+aOL4i+Ic60ynFx+spGV89KY/1MIkxBB9ottpsdZboEFXkYCKF04Lv1unGNxSlprbp249ExCcFlQH6Lzja2/CwNq3GQ4ZkEVwXxfovwF74tOEa+NQxMsB8Z7yLD9skSIv79oUcEjIeXRD+NiGBfep2XfZoHkt6BOPKsUwD0226dE0U3CYYkse34MIIGOhCfmDyTMygLJDlYIohsB0R/glcHfyei7qoG8jatNYAs5Kkgg6eIyH1IWPlaxWQoBxDviJ7SFZQDklqCL6dscRGTw0DXBGSd8zNbGEbko5YfRvH4e1HMML0JRu9qspxV7ko8AA/SBPbv5ENLm8htUlhlwqa7QgSgjo4PbH8jGwPnZsixDvD7ed1koVJwZAcja4XRuYX+1YIjfY+tvF9S0Tfy7YnjpltuV0e9kZI09GbeZvLhPqcyYEF4RbdOvmlEvg7ejX9D31OMHWYRfI8tyo5+PCVauQBMCYID2Avpx5TujduL4RkpJPUFeOQZklqFQJYxrCuE7e70qUd8RWgG7XwFFISI3pAbBCtkf6RUff1dzu4I7BNzNSrYZtl2Tbkm0LUENhPteRKGn99+iqMhllfbhqtP+fFCSw0cIMngE83eFhjz6IWjf+/o7LO82sNjiHpnue4EyKe9TB7UOGKDjM937rrVVt6zq1tU2N8AjshD+Rpjl9EtnZdDKBUVAKwMIUfobv0lvoiFIKtlUvvJgDfElyUTIiAOgbe/dXX3OWu9/dxWDPWpRLv3EhnybsYku2zCUnkNtkL4lJZ9FGxP03vq/0SpahvbuPgG/2HIEjh8bnREZCqIi/9D/jb/42uwtT0jgGSKZkDBB0bfx6MpL3AxphdBeABISJjGUt1mP54kC5HFRcA8JCZMJKij7QyXjfXhZoRlOzoRNUGd/UELCBEQf5LJNUEpx9INyFSnpBaaXZCQkjDP6VejTE1t/jfJXJKkV1Q+Gfb1kQkKjQAp5T5nwaww5HkDzAaUE90BCQgNDy/CmIz1DFnpHzPLqB+eKEV41mZAwEWGE/1jPN4dbp6oyx6am3pViunlhdhckJEx89MtTcv2mkz0jdjpXNSRSb8jkT0X9rdMJCWMJ3dJjCG8Vwm/Xrw0qJNqkQqKNkJAwsdCfgbzvvqM9f1DLj0bV6WHSpBWVU5U87xVISKgHSogfyaT8ylCZnhF+O3okRUgYR/QLoQQ/k99ynZ2jQV0K4GBfQ79Ov2kmNdMljCXytn35/WwmfHNTf09dIxnt9nhhXj52AtapDa8UUqyQQmWOpKkod0FCQvXoU9LZLyT0yYp8XUol+DNgM4fQJyQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQ0Nv4ZpcsPsUoadYgAAAAASUVORK5CYII=";
 var TAG$7 = "Mock IAP";
 var MockIapApi = class {
-  _hardCurrency = 100;
+  constructor() {
+    _defineProperty(this, "_hardCurrency", 100);
+  }
   get hardCurrency() {
     return this._hardCurrency;
   }
@@ -4844,7 +5673,8 @@ var MockIapApi = class {
   * so mock output never matches a `mono` request visually.
   */
   async getCurrencyIcon(options) {
-    mockLog(TAG$7, `getCurrencyIcon (variant=${options?.variant ?? "gradient"}, size=${options?.size ?? "md"})`);
+    var _options$variant, _options$size;
+    mockLog(TAG$7, `getCurrencyIcon (variant=${(_options$variant = options === null || options === void 0 ? void 0 : options.variant) !== null && _options$variant !== void 0 ? _options$variant : "gradient"}, size=${(_options$size = options === null || options === void 0 ? void 0 : options.size) !== null && _options$size !== void 0 ? _options$size : "md"})`);
     return { base64Data: mockCurrencyIconBase64 };
   }
   async getSubscriptions(tier) {
@@ -4876,17 +5706,19 @@ var MockIapApi = class {
 };
 var TAG$6 = "Mock Credits";
 var MockCreditsApi = class {
-  autoPaywallOnExhaustion = true;
-  autoRetryOnPurchase = true;
-  balance = {
-    available: 500,
-    total: 600,
-    freeDaily: {
-      dailyCredits: 100,
-      availableCredits: 100,
-      nextResetAt: "2030-01-01T00:00:00.000Z"
-    }
-  };
+  constructor() {
+    _defineProperty(this, "autoPaywallOnExhaustion", true);
+    _defineProperty(this, "autoRetryOnPurchase", true);
+    _defineProperty(this, "balance", {
+      available: 500,
+      total: 600,
+      freeDaily: {
+        dailyCredits: 100,
+        availableCredits: 100,
+        nextResetAt: "2030-01-01T00:00:00.000Z"
+      }
+    });
+  }
   async getBillingContext() {
     mockLog(TAG$6, "getBillingContext \u2192 player / enforcement off");
     return {
@@ -4933,7 +5765,8 @@ var MockCreditsApi = class {
     throw new Error("Credit estimates require a server-backed host");
   }
   async openPaywall(options) {
-    mockLog(TAG$6, `openPaywall focus=${options?.focus ?? "plans"} (mock: cancelled)`);
+    var _options$focus;
+    mockLog(TAG$6, `openPaywall focus=${(_options$focus = options === null || options === void 0 ? void 0 : options.focus) !== null && _options$focus !== void 0 ? _options$focus : "plans"} (mock: cancelled)`);
     return {
       outcome: "cancelled",
       balance: this.balance
@@ -4956,17 +5789,33 @@ var MockCreditsApi = class {
     };
   }
 };
+function scheduleMicrotask(task) {
+  if (typeof queueMicrotask === "function") {
+    queueMicrotask(task);
+    return;
+  }
+  Promise.resolve().then(() => {
+    task();
+  }).catch((error) => {
+    setTimeout(() => {
+      throw error;
+    }, 0);
+  });
+}
 var MockLifecycleApi = class {
-  pauseCallbacks = /* @__PURE__ */ new Set();
-  resumeCallbacks = /* @__PURE__ */ new Set();
-  awakeCallbacks = /* @__PURE__ */ new Set();
-  sleepCallbacks = /* @__PURE__ */ new Set();
-  quitCallbacks = /* @__PURE__ */ new Set();
-  backButtonCallbacks = /* @__PURE__ */ new Set();
-  identityChangedCallbacks = /* @__PURE__ */ new Set();
-  notificationCallbacks = /* @__PURE__ */ new Set();
-  safeAreaChangedCallbacks = /* @__PURE__ */ new Set();
-  deviceChangedCallbacks = /* @__PURE__ */ new Set();
+  constructor() {
+    _defineProperty(this, "pauseCallbacks", /* @__PURE__ */ new Set());
+    _defineProperty(this, "resumeCallbacks", /* @__PURE__ */ new Set());
+    _defineProperty(this, "awakeCallbacks", /* @__PURE__ */ new Set());
+    _defineProperty(this, "sleepCallbacks", /* @__PURE__ */ new Set());
+    _defineProperty(this, "quitCallbacks", /* @__PURE__ */ new Set());
+    _defineProperty(this, "backButtonCallbacks", /* @__PURE__ */ new Set());
+    _defineProperty(this, "identityChangedCallbacks", /* @__PURE__ */ new Set());
+    _defineProperty(this, "notificationCallbacks", /* @__PURE__ */ new Set());
+    _defineProperty(this, "safeAreaChangedCallbacks", /* @__PURE__ */ new Set());
+    _defineProperty(this, "deviceChangedCallbacks", /* @__PURE__ */ new Set());
+    _defineProperty(this, "pendingNotification", null);
+  }
   onSleep(callback) {
     this.sleepCallbacks.add(callback);
     return { unsubscribe: () => {
@@ -5048,13 +5897,12 @@ var MockLifecycleApi = class {
   triggerDeviceChanged(device) {
     for (const callback of this.deviceChangedCallbacks) callback(device);
   }
-  pendingNotification = null;
   onNotification(callback) {
     this.notificationCallbacks.add(callback);
     const pending = this.pendingNotification;
     if (pending) {
       this.pendingNotification = null;
-      queueMicrotask(() => callback(pending));
+      scheduleMicrotask(() => callback(pending));
     }
     return { unsubscribe: () => {
       this.notificationCallbacks.delete(callback);
@@ -5079,8 +5927,8 @@ var MockLoggingApi = class {
 };
 var TAG$5 = "Mock Navigation";
 var MockNavigationApi = class {
-  rundotGameApi;
   constructor(rundotGameApi) {
+    _defineProperty(this, "rundotGameApi", void 0);
     this.rundotGameApi = rundotGameApi;
   }
   async requestPopOrQuit(options) {
@@ -5119,8 +5967,8 @@ var MockNavigationApi = class {
     rundotGameApi._mock.stackState.stackHistory.push({
       appId,
       pushedAt: Date.now(),
-      contextData: options?.contextData,
-      appParams: options?.appParams
+      contextData: options === null || options === void 0 ? void 0 : options.contextData,
+      appParams: options === null || options === void 0 ? void 0 : options.appParams
     });
     rundotGameApi._mock.stackState.isInStack = true;
     rundotGameApi._mock.stackState.stackDepth++;
@@ -5134,15 +5982,16 @@ var MockNavigationApi = class {
   async navigateToGame(targetGameId, options) {
     await createMockDelay(MOCK_DELAYS.medium);
     mockLog(TAG$5, `navigateToGame targetGameId=${targetGameId}`, {
-      hasLaunchContext: !!options?.launchContext,
-      hasReturnContext: !!options?.returnContext
+      hasLaunchContext: !!(options === null || options === void 0 ? void 0 : options.launchContext),
+      hasReturnContext: !!(options === null || options === void 0 ? void 0 : options.returnContext)
     });
   }
 };
 var TAG$4 = "Mock Notifications";
 var MockNotificationsApi = class {
-  rundotGameApi;
   constructor(rundotGameApi) {
+    _defineProperty(this, "rundotGameApi", void 0);
+    _defineProperty(this, "permissionStatus", "askable");
     this.rundotGameApi = rundotGameApi;
   }
   async cancelNotification(notificationId) {
@@ -5187,19 +6036,19 @@ var MockNotificationsApi = class {
         });
       }
     }
-    const wantsServer = input.channels.includes("rcs");
-    if (wantsServer && !isWebPlatform()) {
-      results.push({
-        channel: "inbox",
-        status: "scheduled",
-        id: messageId
-      });
-      results.push({
-        channel: "rcs",
-        status: "scheduled",
-        id: `mock-rcs-${Date.now()}`
-      });
-    } else if (wantsServer && isWebPlatform()) results.push({
+    const wantsInbox = input.channels.includes("inbox");
+    const wantsRcs = input.channels.includes("rcs");
+    if (wantsInbox || wantsRcs) results.push({
+      channel: "inbox",
+      status: "scheduled",
+      id: messageId
+    });
+    if (wantsRcs && !isWebPlatform()) results.push({
+      channel: "rcs",
+      status: "scheduled",
+      id: `mock-rcs-${Date.now()}`
+    });
+    else if (wantsRcs && isWebPlatform()) results.push({
       channel: "rcs",
       status: "skipped",
       reason: "unsupported_platform"
@@ -5239,13 +6088,40 @@ var MockNotificationsApi = class {
     rundotGameApi._mock.notificationsEnabled = enabled;
     return enabled;
   }
+  async getPermissionStatusAsync() {
+    if (isWebPlatform()) return "unsupported";
+    await createMockDelay(MOCK_DELAYS.short);
+    return this.permissionStatus;
+  }
+  async requestPermissionAsync() {
+    mockLog(TAG$4, `requestPermissionAsync() from ${this.permissionStatus}`);
+    if (isWebPlatform()) return {
+      outcome: "unsupported",
+      status: "unsupported"
+    };
+    await createMockDelay(MOCK_DELAYS.short);
+    if (this.permissionStatus === "granted") return {
+      outcome: "already_granted",
+      status: "granted"
+    };
+    if (this.permissionStatus === "blocked") return {
+      outcome: "blocked",
+      status: "blocked"
+    };
+    this.permissionStatus = "granted";
+    return {
+      outcome: "granted",
+      status: "granted"
+    };
+  }
   async getRCSAvailableAsync() {
     mockLog(TAG$4, `getRCSAvailableAsync()`);
     await createMockDelay(MOCK_DELAYS.short);
     return { available: true };
   }
   async scheduleRCSAsync(input) {
-    mockLog(TAG$4, `scheduleRCSAsync title="${input.title}" triggerAt=${input.triggerAt ?? ""} delaySeconds=${input.delaySeconds ?? ""}`);
+    var _input$triggerAt, _input$delaySeconds;
+    mockLog(TAG$4, `scheduleRCSAsync title="${input.title}" triggerAt=${(_input$triggerAt = input.triggerAt) !== null && _input$triggerAt !== void 0 ? _input$triggerAt : ""} delaySeconds=${(_input$delaySeconds = input.delaySeconds) !== null && _input$delaySeconds !== void 0 ? _input$delaySeconds : ""}`);
     await createMockDelay(MOCK_DELAYS.short);
     return {
       scheduleId: `mock-rcs-${Date.now()}`,
@@ -5253,7 +6129,8 @@ var MockNotificationsApi = class {
     };
   }
   async requestRCSOptInAsync(input) {
-    mockLog(TAG$4, `requestRCSOptInAsync rewardCopy="${input?.rewardCopy ?? ""}"`);
+    var _input$rewardCopy;
+    mockLog(TAG$4, `requestRCSOptInAsync rewardCopy="${(_input$rewardCopy = input === null || input === void 0 ? void 0 : input.rewardCopy) !== null && _input$rewardCopy !== void 0 ? _input$rewardCopy : ""}"`);
     await createMockDelay(MOCK_DELAYS.short);
     return {
       status: "subscribed",
@@ -5261,15 +6138,583 @@ var MockNotificationsApi = class {
     };
   }
 };
+function generateId() {
+  return `${Date.now()}-${Math.random().toString(36).substring(2, 9)}`;
+}
+var HEX_BYTES = Array.from({ length: 256 }, (_2, i) => (i + 256).toString(16).slice(1));
+var CurrencyErrorCode = {
+  INSUFFICIENT: "insufficient_currency",
+  UNDECLARED: "currency_undeclared",
+  PREMIUM: "currency_premium",
+  SERVER_GRANT_ONLY: "currency_server_grant_only",
+  MAX_BALANCE: "currency_max_balance",
+  RATE_LIMITED: "rate_limited",
+  INVALID_ARGUMENT: "invalid_argument"
+};
+var InsufficientCurrencyError = class extends RundotApiError {
+  constructor(info, status = 0) {
+    super(CurrencyErrorCode.INSUFFICIENT, `Insufficient ${info.currencyId}`, status);
+    _defineProperty(this, "currencyId", void 0);
+    _defineProperty(this, "deficit", void 0);
+    _defineProperty(this, "balance", void 0);
+    this.name = "InsufficientCurrencyError";
+    this.currencyId = info.currencyId;
+    this.deficit = info.deficit;
+    this.balance = info.balance;
+  }
+};
+function assertCurrencyRequest(currencyId, amount, idempotencyKey) {
+  if (typeof currencyId !== "string" || currencyId.length === 0) throw new RundotApiError(CurrencyErrorCode.INVALID_ARGUMENT, "currencyId must be a non-empty string");
+  if (!Number.isSafeInteger(amount) || amount <= 0) throw new RundotApiError(CurrencyErrorCode.INVALID_ARGUMENT, "amount must be a positive integer");
+  if (typeof idempotencyKey !== "string" || idempotencyKey.length === 0) throw new RundotApiError(CurrencyErrorCode.INVALID_ARGUMENT, "idempotencyKey must be a non-empty string");
+}
+var REWARD_KINDS = [
+  "calendar",
+  "daily",
+  "gift",
+  "milestones",
+  "repeatable"
+];
+var REWARD_ID_PATTERN = "^[a-z][a-z0-9_]{0,39}$";
+var REWARD_ENTRY_ID_PATTERN = "^[A-Za-z0-9_-]{1,128}$";
+var RESERVED_MAP_KEYS = [
+  "__proto__",
+  "constructor",
+  "prototype"
+];
+var RESERVED_REWARD_IDS = ["rewards", ...RESERVED_MAP_KEYS];
+var RewardErrorCode = {
+  UNAVAILABLE: "rewards_unavailable",
+  UNKNOWN: "reward_unknown",
+  NOT_READY: "reward_not_ready",
+  ALREADY_CLAIMED: "reward_already_claimed",
+  FINISHED: "reward_finished",
+  DAILY_LIMIT: "reward_daily_limit",
+  REQUIRES: "reward_requires",
+  REQUIRES_UNAVAILABLE: "reward_requires_unavailable",
+  CLOSED: "reward_closed",
+  ENTRY_REQUIRED: "reward_entry_required",
+  INVALID_ARGUMENT: "invalid_argument",
+  UNDECLARED: "currency_undeclared",
+  MAX_BALANCE: "currency_max_balance",
+  PREMIUM: "currency_premium",
+  SERVER_GRANT_ONLY: "currency_server_grant_only",
+  RATE_LIMITED: "rate_limited",
+  GAME_SESSION_REQUIRED: "game_session_required"
+};
+var RewardError = class extends RundotApiError {
+  constructor(code, message, info = {}, status = 0) {
+    var _info$nextClaimAt, _info$currencyId, _info$requires;
+    super(code, message, status, void 0, void 0, info.retryAfterMs);
+    _defineProperty(this, "nextClaimAt", void 0);
+    _defineProperty(this, "currencyId", void 0);
+    _defineProperty(this, "requires", void 0);
+    this.name = "RewardError";
+    this.nextClaimAt = (_info$nextClaimAt = info.nextClaimAt) !== null && _info$nextClaimAt !== void 0 ? _info$nextClaimAt : null;
+    this.currencyId = (_info$currencyId = info.currencyId) !== null && _info$currencyId !== void 0 ? _info$currencyId : null;
+    this.requires = (_info$requires = info.requires) !== null && _info$requires !== void 0 ? _info$requires : null;
+  }
+};
+var ENTRY_ID_RE = new RegExp(REWARD_ENTRY_ID_PATTERN);
+var REWARD_ID_RE = new RegExp(REWARD_ID_PATTERN);
+function assertRewardClaimRequest(rewardId, entryId) {
+  if (typeof rewardId !== "string" || rewardId.length === 0) throw new RewardError(RewardErrorCode.INVALID_ARGUMENT, "rewardId must be a non-empty string");
+  if (!REWARD_ID_RE.test(rewardId)) throw new RewardError(RewardErrorCode.UNKNOWN, `reward "${rewardId}" is not in rundot/rewards.config.json`, {}, 404);
+  if (entryId !== void 0 && (typeof entryId !== "string" || !ENTRY_ID_RE.test(entryId))) throw new RewardError(RewardErrorCode.INVALID_ARGUMENT, 'entryId must be 1-128 letters, digits, "_" or "-"');
+}
+function createRewardsUnavailableError(status = 0) {
+  return new RewardError(RewardErrorCode.UNAVAILABLE, "Rewards are not available on this host", {}, status);
+}
+function readDeviceTimeZone() {
+  try {
+    const zone = new Intl.DateTimeFormat().resolvedOptions().timeZone;
+    return zone.length > 0 ? zone : void 0;
+  } catch {
+    return;
+  }
+}
+function monotonicNow() {
+  if (typeof performance !== "undefined" && typeof performance.now === "function") return performance.now();
+  return Date.now();
+}
+var RpcClient = class RpcClient2 {
+  constructor() {
+    _defineProperty(this, "pendingCalls", /* @__PURE__ */ new Map());
+    _defineProperty(this, "notificationCallbacks", /* @__PURE__ */ new Map());
+    _defineProperty(this, "onResponseSub", null);
+    _defineProperty(this, "onNotificationSub", null);
+    _defineProperty(this, "transport", null);
+    _defineProperty(this, "preStartQueue", []);
+    _defineProperty(this, "timeoutReporter", null);
+    _defineProperty(this, "suspended", false);
+  }
+  /**
+  * Called once for each call that times out, before it rejects. The timeout
+  * otherwise only reaches the game's console, so this is how the host learns
+  * a call went unanswered.
+  */
+  setTimeoutReporter(reporter) {
+    this.timeoutReporter = reporter;
+  }
+  /**
+  * @internal
+  * Pauses or resumes active RPC timeout countdowns. While suspended (e.g.
+  * backgrounded tab/WebView or fullscreen ad overlay), wall-clock time does
+  * not burn a pending call's timeout budget; on resume every active call gets
+  * at least `RESUME_GRACE_MS` to receive replies queued during wake.
+  */
+  setSuspended(suspended) {
+    if (this.suspended === suspended) return;
+    const now = monotonicNow();
+    this.suspended = suspended;
+    if (suspended) {
+      for (const pending of this.pendingCalls.values()) {
+        const ts = pending.timeoutState;
+        if (!ts) continue;
+        if (ts.timer !== null) {
+          clearTimeout(ts.timer);
+          ts.timer = null;
+        }
+        if (ts.armedAt !== null) {
+          const delta = Math.max(0, now - ts.armedAt);
+          ts.visibleElapsedMs += delta;
+          ts.remainingMs = Math.max(0, ts.remainingMs - delta);
+          ts.armedAt = null;
+        }
+      }
+      return;
+    }
+    for (const pending of this.pendingCalls.values()) {
+      const ts = pending.timeoutState;
+      if (!ts || ts.timer !== null) continue;
+      const delay = Math.max(ts.remainingMs, RpcClient2.RESUME_GRACE_MS);
+      this.armPendingTimeout(ts, delay, now);
+    }
+  }
+  start(transport) {
+    this.transport = transport;
+    this.onResponseSub = transport.onResponse(async (response) => {
+      return this.handleRpcResponse(response);
+    });
+    this.onNotificationSub = transport.onNotification(async (notification) => {
+      return this.handleRpcNotification(notification);
+    });
+    if (this.preStartQueue.length > 0) {
+      const queued = this.preStartQueue;
+      this.preStartQueue = [];
+      for (const entry of queued) if (entry.isNotify || this.pendingCalls.has(entry.request.id)) this.transport.sendRequest(entry.request);
+    }
+  }
+  stop() {
+    if (this.onResponseSub) {
+      this.onResponseSub.unsubscribe();
+      this.onResponseSub = null;
+    }
+    if (this.onNotificationSub) {
+      this.onNotificationSub.unsubscribe();
+      this.onNotificationSub = null;
+    }
+    const stoppedCalls = [...this.pendingCalls.values()];
+    this.pendingCalls.clear();
+    this.transport = null;
+    this.preStartQueue = [];
+    for (const pending of stoppedCalls) {
+      this.clearPendingTimeout(pending);
+      pending.reject(new RundotApiError("CLIENT_STOPPED", `RPC call ${pending.method} aborted: RpcClient stopped`, 0));
+    }
+  }
+  onNotification(id, callback) {
+    const typed = callback;
+    let subscribers = this.notificationCallbacks.get(id);
+    if (!subscribers) {
+      subscribers = /* @__PURE__ */ new Set();
+      this.notificationCallbacks.set(id, subscribers);
+    }
+    subscribers.add(typed);
+    return { unsubscribe: () => {
+      const set = this.notificationCallbacks.get(id);
+      if (!set) return;
+      set.delete(typed);
+      if (set.size === 0) this.notificationCallbacks.delete(id);
+    } };
+  }
+  callT(method, args, timeout = 6e4) {
+    return this.call(method, args, timeout);
+  }
+  async call(method, args, timeout = 6e4, signal) {
+    return new Promise((resolve, reject2) => {
+      if (signal === null || signal === void 0 ? void 0 : signal.aborted) {
+        reject2(signal.reason);
+        return;
+      }
+      const id = generateId();
+      const onAbort = () => {
+        if (!this.hasPendingCall(id)) return;
+        this.removePendingCall(id);
+        reject2(signal === null || signal === void 0 ? void 0 : signal.reason);
+      };
+      signal === null || signal === void 0 || signal.addEventListener("abort", onAbort, { once: true });
+      const removeAbortListener = () => {
+        signal === null || signal === void 0 || signal.removeEventListener("abort", onAbort);
+      };
+      const pending = this.addPendingCall(id, method, (value) => {
+        removeAbortListener();
+        resolve(value);
+      }, (error) => {
+        removeAbortListener();
+        reject2(error);
+      });
+      const request = {
+        type: "rpc-request",
+        id,
+        method,
+        args
+      };
+      if (this.transport) this.transport.sendRequest(request);
+      else this.enqueuePreStart({
+        request,
+        isNotify: false
+      });
+      if (timeout > 0) {
+        const wallStartAt = Date.now();
+        const monoStartAt = monotonicNow();
+        const timeoutState = {
+          method,
+          timeoutMs: timeout,
+          remainingMs: timeout,
+          armedAt: null,
+          visibleElapsedMs: 0,
+          wallStartAt,
+          timer: null,
+          onTimeout: (visibleElapsedMs) => {
+            if (this.hasPendingCall(id)) {
+              this.removePendingCall(id);
+              removeAbortListener();
+              const elapsed = Math.max(0, Date.now() - wallStartAt);
+              const roundedVisibleElapsedMs = Math.round(visibleElapsedMs);
+              console.error(`[RpcClient] TIMEOUT: ${method} after ${elapsed}ms (visible: ${roundedVisibleElapsedMs}ms, limit: ${timeout}ms)`, {
+                method,
+                id,
+                args: this.safeStringifyArgs(args).substring(0, 500),
+                timeout,
+                elapsed,
+                visibleElapsedMs: roundedVisibleElapsedMs,
+                timestamp: (/* @__PURE__ */ new Date()).toISOString()
+              });
+              try {
+                var _this$timeoutReporter;
+                (_this$timeoutReporter = this.timeoutReporter) === null || _this$timeoutReporter === void 0 || _this$timeoutReporter.call(this, {
+                  method,
+                  elapsedMs: elapsed,
+                  visibleElapsedMs: roundedVisibleElapsedMs,
+                  timeoutMs: timeout
+                });
+              } catch {
+              }
+              reject2(new RundotApiError("TIMEOUT", `RPC call ${method} timed out after ${elapsed}ms`, 0));
+            }
+          }
+        };
+        pending.timeoutState = timeoutState;
+        if (!this.suspended) this.armPendingTimeout(timeoutState, timeout, monoStartAt);
+      }
+    });
+  }
+  /**
+  * Send a fire-and-forget RPC request.
+  *
+  * Unlike `call()`, `notify()`:
+  *   - does NOT register a pending call,
+  *   - does NOT arm a timeout,
+  *   - does NOT await or surface the host's response.
+  *
+  * Use this for telemetry / cleanup RPCs where the caller does not care about
+  * the result and does not want spurious timeout errors when the iframe is
+  * throttled (e.g. backgrounded tab) or the host's response is otherwise
+  * late. Host-side errors are NOT surfaced to the caller.
+  *
+  * The wire format is identical to `call()` (an `rpc-request` with a
+  * generated id), so any late response from the host is harmlessly dropped
+  * by `handleRpcResponse` — there is no entry in `pendingCalls` to match.
+  */
+  notify(method, args) {
+    const request = {
+      type: "rpc-request",
+      id: generateId(),
+      method,
+      args
+    };
+    if (this.transport) this.transport.sendRequest(request);
+    else this.enqueuePreStart({
+      request,
+      isNotify: true
+    });
+  }
+  enqueuePreStart(entry) {
+    if (this.preStartQueue.length >= RpcClient2.MAX_PRE_START_QUEUE) {
+      const evicted = this.preStartQueue.shift();
+      if (evicted && !evicted.isNotify) {
+        const pending = this.getPendingCall(evicted.request.id);
+        if (pending) {
+          this.removePendingCall(evicted.request.id);
+          pending.reject(new RundotApiError("QUEUE_OVERFLOW", `RPC call ${evicted.request.method} evicted: pre-start queue exceeded ${RpcClient2.MAX_PRE_START_QUEUE} entries`, 0));
+        }
+      }
+    }
+    this.preStartQueue.push(entry);
+  }
+  hasPendingCall(id) {
+    return this.pendingCalls.has(id);
+  }
+  safeStringifyArgs(args) {
+    if (args === void 0) return "undefined";
+    if (args === null) return "null";
+    try {
+      const serialized = JSON.stringify(args);
+      if (serialized === void 0) return "undefined";
+      return serialized;
+    } catch (error) {
+      return `[unserializable args: ${String(error)}]`;
+    }
+  }
+  armPendingTimeout(ts, delayMs, now) {
+    ts.armedAt = now;
+    const expectedMonoFireAt = now + delayMs;
+    const expectedWallFireAt = Date.now() + delayMs;
+    ts.timer = setTimeout(() => {
+      ts.timer = null;
+      const firedAt = monotonicNow();
+      const delta = ts.armedAt !== null ? Math.max(0, firedAt - ts.armedAt) : 0;
+      const monoOverrun = firedAt - expectedMonoFireAt;
+      const wallOverrun = Date.now() - expectedWallFireAt;
+      ts.armedAt = null;
+      if (!ts.lateFireGraceGranted && (monoOverrun > RpcClient2.LATE_FIRE_THRESHOLD_MS || wallOverrun > RpcClient2.LATE_FIRE_THRESHOLD_MS)) {
+        ts.lateFireGraceGranted = true;
+        ts.visibleElapsedMs += Math.min(delta, delayMs);
+        ts.remainingMs = 0;
+        if (!this.suspended) this.armPendingTimeout(ts, RpcClient2.RESUME_GRACE_MS, firedAt);
+        return;
+      }
+      ts.visibleElapsedMs += delta;
+      ts.remainingMs = 0;
+      ts.onTimeout(ts.visibleElapsedMs);
+    }, delayMs);
+  }
+  clearPendingTimeout(pending) {
+    const ts = pending === null || pending === void 0 ? void 0 : pending.timeoutState;
+    if (!ts) return;
+    if (ts.timer !== null) {
+      clearTimeout(ts.timer);
+      ts.timer = null;
+    }
+    ts.armedAt = null;
+  }
+  addPendingCall(id, method, resolve, reject2) {
+    const pending = {
+      id,
+      method,
+      resolve,
+      reject: reject2
+    };
+    this.pendingCalls.set(id, pending);
+    return pending;
+  }
+  removePendingCall(id) {
+    const existing = this.pendingCalls.get(id);
+    if (existing) {
+      this.clearPendingTimeout(existing);
+      this.pendingCalls.delete(id);
+    }
+  }
+  getPendingCall(id) {
+    return this.pendingCalls.get(id);
+  }
+  handleRpcResponse(response) {
+    const pending = this.getPendingCall(response.id);
+    if (!pending) return false;
+    this.removePendingCall(response.id);
+    if (response.error) {
+      const { message, code, detail, errorDetail, retryAfterMs, currencyShortfall, rewardRefusal } = response.error;
+      if (code === "RATE_LIMITED") {
+        pending.reject(new RateLimitedError(retryAfterMs !== null && retryAfterMs !== void 0 ? retryAfterMs : 1e3, message));
+        return true;
+      }
+      if (code === CurrencyErrorCode.INSUFFICIENT && currencyShortfall) {
+        pending.reject(new InsufficientCurrencyError(currencyShortfall));
+        return true;
+      }
+      if (rewardRefusal) {
+        pending.reject(new RewardError(code !== null && code !== void 0 ? code : "UNKNOWN", message, rewardRefusal));
+        return true;
+      }
+      pending.reject(new RundotApiError(code !== null && code !== void 0 ? code : "UNKNOWN", message, 0, detail, errorDetail, retryAfterMs));
+      return true;
+    }
+    pending.resolve(response.result);
+    return true;
+  }
+  handleRpcNotification(notification) {
+    const subscribers = this.notificationCallbacks.get(notification.id);
+    if (!subscribers) return;
+    for (const callback of [...subscribers]) callback(notification.payload);
+  }
+};
+_defineProperty(RpcClient, "MAX_PRE_START_QUEUE", 100);
+_defineProperty(RpcClient, "RESUME_GRACE_MS", 2e3);
+_defineProperty(RpcClient, "LATE_FIRE_THRESHOLD_MS", 1e3);
+var STORAGE_PREFIX = "rundot_sdk_deprecation_note_";
+function defaultGetLastNotedDay(key) {
+  try {
+    if (typeof localStorage === "undefined") return null;
+    return localStorage.getItem(`${STORAGE_PREFIX}${key}`);
+  } catch {
+    return null;
+  }
+}
+function defaultSetLastNotedDay(key, day) {
+  try {
+    if (typeof localStorage === "undefined") return;
+    localStorage.setItem(`${STORAGE_PREFIX}${key}`, day);
+  } catch {
+  }
+}
+function defaultToday() {
+  return (/* @__PURE__ */ new Date()).toISOString().slice(0, 10);
+}
+function noteDeprecationOncePerUtcDay(key, message, eventName, deps = {}) {
+  var _deps$today, _deps$getLastNotedDay, _deps$setLastNotedDay, _deps$warn, _deps$recordEvent;
+  const today = (_deps$today = deps.today) !== null && _deps$today !== void 0 ? _deps$today : defaultToday;
+  const getLastNotedDay = (_deps$getLastNotedDay = deps.getLastNotedDay) !== null && _deps$getLastNotedDay !== void 0 ? _deps$getLastNotedDay : defaultGetLastNotedDay;
+  const setLastNotedDay = (_deps$setLastNotedDay = deps.setLastNotedDay) !== null && _deps$setLastNotedDay !== void 0 ? _deps$setLastNotedDay : defaultSetLastNotedDay;
+  const warn = (_deps$warn = deps.warn) !== null && _deps$warn !== void 0 ? _deps$warn : ((m2) => console.warn(m2));
+  const day = today();
+  if (getLastNotedDay(key) === day) return;
+  setLastNotedDay(key, day);
+  warn(message);
+  (_deps$recordEvent = deps.recordEvent) === null || _deps$recordEvent === void 0 || _deps$recordEvent.call(deps, eventName);
+}
+var RpcNotificationsApi = class {
+  constructor(rpcClient, options = {}) {
+    _defineProperty(this, "rpcClient", void 0);
+    _defineProperty(this, "options", void 0);
+    this.rpcClient = rpcClient;
+    this.options = options;
+  }
+  async submitMessageAsync(input) {
+    return await this.rpcClient.call("H5_MESSAGING_SUBMIT_MESSAGE", input);
+  }
+  async scheduleAsync(title, body, seconds, notificationId, options) {
+    noteDeprecationOncePerUtcDay("schedule_async", 'scheduleAsync is deprecated; use submitMessageAsync({ channels: ["local"], ... }) instead.', "sdk_deprecated_schedule_async", this.deprecationDeps());
+    const { priority = 50, groupId, payload } = options || {};
+    const local = (await this.submitMessageAsync({
+      channels: ["local"],
+      title,
+      body,
+      delaySeconds: seconds,
+      notificationId,
+      priority,
+      groupId,
+      payload
+    })).results.find((r2) => r2.channel === "local");
+    if ((local === null || local === void 0 ? void 0 : local.status) === "scheduled" && local.id) return local.id;
+    return null;
+  }
+  async cancelNotification(id) {
+    var _ref, _result$cancelled;
+    const result = await this.rpcClient.call("H5_CANCEL_LOCAL_NOTIFICATION", { id });
+    return (_ref = (_result$cancelled = result.cancelled) !== null && _result$cancelled !== void 0 ? _result$cancelled : result.canceled) !== null && _ref !== void 0 ? _ref : false;
+  }
+  async getAllScheduledLocalNotifications() {
+    return (await this.rpcClient.call("H5_GET_ALL_SCHEDULED_LOCAL_NOTIFICATIONS", {})).notifications.map((notif) => {
+      return {
+        id: notif.identifier,
+        title: notif.content.title,
+        body: notif.content.body,
+        payload: notif.content.data,
+        trigger: notif.trigger
+      };
+    });
+  }
+  async isLocalNotificationsEnabled() {
+    return (await this.rpcClient.call("H5_IS_LOCAL_NOTIFICATIONS_ENABLED", {})).enabled;
+  }
+  async setLocalNotificationsEnabled(enabled) {
+    return (await this.rpcClient.call("H5_SET_LOCAL_NOTIFICATIONS_ENABLED", { enabled })).enabled;
+  }
+  async getPermissionStatusAsync() {
+    try {
+      return (await this.rpcClient.call("H5_GET_NOTIFICATION_PERMISSION_STATUS", {})).status;
+    } catch (error) {
+      if (isUnsupportedMessageError(error)) return "unknown";
+      throw error;
+    }
+  }
+  async requestPermissionAsync() {
+    try {
+      return await this.rpcClient.call("H5_REQUEST_NOTIFICATION_PERMISSION", {});
+    } catch (error) {
+      if (isUnsupportedMessageError(error)) return {
+        outcome: "unknown",
+        status: "unknown"
+      };
+      throw error;
+    }
+  }
+  async getRCSAvailableAsync() {
+    return await this.rpcClient.call("H5_MESSAGING_GET_RCS_AVAILABLE", {});
+  }
+  async scheduleRCSAsync(input) {
+    noteDeprecationOncePerUtcDay("schedule_rcs_async", 'scheduleRCSAsync is deprecated; use submitMessageAsync({ channels: ["rcs"], ... }) instead.', "sdk_deprecated_schedule_rcs", this.deprecationDeps());
+    const result = await this.submitMessageAsync({
+      channels: ["rcs"],
+      title: input.title,
+      body: input.body,
+      ctaUrl: input.ctaUrl,
+      continuationParams: input.continuationParams,
+      image: input.image,
+      triggerAt: input.triggerAt,
+      delaySeconds: input.delaySeconds
+    });
+    const rcs = result.results.find((r2) => r2.channel === "rcs");
+    if ((rcs === null || rcs === void 0 ? void 0 : rcs.status) === "scheduled" && rcs.id) return {
+      scheduleId: rcs.id,
+      status: "pending"
+    };
+    if ((rcs === null || rcs === void 0 ? void 0 : rcs.status) === "skipped") return {
+      scheduleId: result.messageId,
+      status: "skipped",
+      ...rcs.reason !== void 0 ? { reason: rcs.reason } : {}
+    };
+    return {
+      scheduleId: result.messageId,
+      status: "failed"
+    };
+  }
+  async requestRCSOptInAsync(input) {
+    return await this.rpcClient.call("H5_MESSAGING_REQUEST_RCS_OPT_IN", input !== null && input !== void 0 ? input : {});
+  }
+  deprecationDeps() {
+    return {
+      today: this.options.today,
+      getLastNotedDay: this.options.getLastNotedDay,
+      setLastNotedDay: this.options.setLastNotedDay,
+      warn: this.options.warn,
+      recordEvent: this.options.recordDeprecationEvent
+    };
+  }
+};
+function initializeLocalNotifications(rundotGameApi, host) {
+  rundotGameApi.notifications = host.notifications;
+}
 var MockPopupsApi = class {
-  overlay;
   constructor(override) {
+    _defineProperty(this, "overlay", void 0);
     this.overlay = override;
   }
   async showToast(message, options) {
-    options?.variant;
-    options?.duration;
-    const action = options?.action;
+    options === null || options === void 0 || options.variant;
+    options === null || options === void 0 || options.duration;
+    const action = options === null || options === void 0 ? void 0 : options.action;
     if (action) {
       if (window.confirm(`${message}
 
@@ -5303,9 +6748,6 @@ var MockPopupsApi = class {
     };
   }
 };
-function generateId() {
-  return `${Date.now()}-${Math.random().toString(36).substring(2, 9)}`;
-}
 var MAX_KEY_BYTES = 256;
 var MAX_VALUE_BYTES = 1e6;
 var MAX_BATCH_ITEMS = 400;
@@ -5331,7 +6773,6 @@ function validateStorageMultiGetSize(keyCount) {
   if (keyCount > MAX_MULTI_GET_KEYS) throw new RundotApiError("INVALID_ARGUMENT", `Multi-get exceeds maximum key count of ${MAX_MULTI_GET_KEYS}`, 400);
 }
 var ValidatingStorageApi = class {
-  delegate;
   constructor(delegate) {
     this.delegate = delegate;
   }
@@ -5408,22 +6849,23 @@ function createMockStorageApi(storageType, appUrl, store) {
       throw new Error(`Unknown storage type: ${storageType}`);
   }
   prefix = !appIdentifier ? `${prefix}:` : `${prefix}:${appIdentifier}:`;
-  const api = new MockStorageApi(prefix, syncDelay, store);
-  return storageType === "deviceCache" ? api : new ValidatingStorageApi(api);
+  const api2 = new MockStorageApi(prefix, syncDelay, store);
+  return storageType === "deviceCache" ? api2 : new ValidatingStorageApi(api2);
 }
 var MockStorageApi = class {
-  prefix;
-  syncDelay;
-  orderStorageKey;
-  backingStore;
   constructor(prefix, syncDelay, store) {
+    _defineProperty(this, "prefix", void 0);
+    _defineProperty(this, "syncDelay", void 0);
+    _defineProperty(this, "orderStorageKey", void 0);
+    _defineProperty(this, "backingStore", void 0);
     this.prefix = prefix;
     this.syncDelay = syncDelay;
     this.orderStorageKey = `${prefix}__order__`;
     this.backingStore = store;
   }
   get store() {
-    return this.backingStore ?? localStorage;
+    var _this$backingStore;
+    return (_this$backingStore = this.backingStore) !== null && _this$backingStore !== void 0 ? _this$backingStore : localStorage;
   }
   async clear() {
     const keysToRemove = [];
@@ -5677,16 +7119,16 @@ function isPacificDaylightTime(date) {
   return date >= dstStart && date < dstEnd;
 }
 var MockTimeApi = class {
-  rundotGameApi;
   constructor(rundotGameApi) {
+    _defineProperty(this, "rundotGameApi", void 0);
     this.rundotGameApi = rundotGameApi;
   }
   formatNumber(value, options) {
     const locale = this.rundotGameApi.getLocale();
     const numberOptions = {
-      style: options?.style || "decimal",
-      minimumFractionDigits: options?.minimumFractionDigits || 0,
-      maximumFractionDigits: options?.maximumFractionDigits || 2,
+      style: (options === null || options === void 0 ? void 0 : options.style) || "decimal",
+      minimumFractionDigits: (options === null || options === void 0 ? void 0 : options.minimumFractionDigits) || 0,
+      maximumFractionDigits: (options === null || options === void 0 ? void 0 : options.maximumFractionDigits) || 2,
       ...options
     };
     return value.toLocaleString(locale, numberOptions);
@@ -5706,16 +7148,16 @@ var MockTimeApi = class {
     const timeInfo = await this.requestTimeAsync();
     const serverTime = new Date(timeInfo.serverTime);
     const result = new Date(serverTime);
-    if (options?.days) result.setDate(result.getDate() + options.days);
-    if (options?.hours) result.setHours(result.getHours() + options.hours);
-    if (options?.minutes) result.setMinutes(result.getMinutes() + options.minutes);
-    if (options?.timeOfDay) {
+    if (options === null || options === void 0 ? void 0 : options.days) result.setDate(result.getDate() + options.days);
+    if (options === null || options === void 0 ? void 0 : options.hours) result.setHours(result.getHours() + options.hours);
+    if (options === null || options === void 0 ? void 0 : options.minutes) result.setMinutes(result.getMinutes() + options.minutes);
+    if (options === null || options === void 0 ? void 0 : options.timeOfDay) {
       const { hour = 0, minute = 0, second = 0 } = options.timeOfDay;
       timeInfo.timezoneOffset || (/* @__PURE__ */ new Date()).getTimezoneOffset();
       const localHour = hour;
       result.setHours(localHour, minute, second, 0);
     }
-    if (options?.timezone) switch (options?.timezone.toUpperCase()) {
+    if (options === null || options === void 0 ? void 0 : options.timezone) switch (options === null || options === void 0 ? void 0 : options.timezone.toUpperCase()) {
       case "PT":
       case "PST":
       case "PDT": {
@@ -5735,6 +7177,7 @@ var MockTimeApi = class {
     return result.getTime();
   }
   async requestTimeAsync() {
+    var _rundotGameApi$_mock$;
     await createMockDelay(MOCK_DELAYS.short);
     const rundotGameApi = this.rundotGameApi;
     const mockOffset = rundotGameApi._mock.serverTimeOffset || 2500;
@@ -5746,13 +7189,70 @@ var MockTimeApi = class {
       localTime,
       timezoneOffset,
       formattedTime: new Date(localTime).toISOString(),
-      locale: rundotGameApi._mock.user?.locale || "en-US"
+      locale: ((_rundotGameApi$_mock$ = rundotGameApi._mock.user) === null || _rundotGameApi$_mock$ === void 0 ? void 0 : _rundotGameApi$_mock$.locale) || "en-US"
     };
   }
 };
+var SDK_VERSION = "5.50.0";
+var BalanceListeners = class {
+  constructor() {
+    _defineProperty(this, "listeners", /* @__PURE__ */ new Set());
+  }
+  add(listener) {
+    this.listeners.add(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
+  }
+  emit(balance) {
+    for (const listener of [...this.listeners]) try {
+      listener({ ...balance });
+    } catch (error) {
+      console.warn("[RUN] currency onBalanceChanged listener threw", error);
+    }
+  }
+};
+var SHORT_BALANCE_CODES = /* @__PURE__ */ new Set(["insufficient-quantity", "not-found"]);
+function isShortBalanceError(error) {
+  return error instanceof RundotApiError && SHORT_BALANCE_CODES.has(error.code);
+}
+async function readBalanceOrNull(entitlements, currencyId) {
+  try {
+    return await entitlements.getQuantity(currencyId);
+  } catch {
+    return null;
+  }
+}
+async function buildInsufficientError(entitlements, currencyId, amount, status) {
+  const balance = await readBalanceOrNull(entitlements, currencyId);
+  return new InsufficientCurrencyError({
+    currencyId,
+    deficit: balance === null ? null : Math.max(amount - balance, 0),
+    balance
+  }, status);
+}
+async function readCurrencyBalance(entitlements, currencyId) {
+  const quantity = await entitlements.getQuantity(currencyId);
+  return Math.max(quantity, 0);
+}
+async function spendCurrencyEntitlement(entitlements, currencyId, amount, idempotencyKey) {
+  assertCurrencyRequest(currencyId, amount, idempotencyKey);
+  try {
+    return {
+      currencyId,
+      balance: (await entitlements.consumeEntitlement(currencyId, amount, void 0, void 0, idempotencyKey)).quantity
+    };
+  } catch (error) {
+    if (!isShortBalanceError(error)) throw error;
+    const status = error.status;
+    throw await buildInsufficientError(entitlements, currencyId, amount, status);
+  }
+}
 var TAG$3 = "Mock Stats";
 var MockStatsApi = class {
-  values = /* @__PURE__ */ new Map();
+  constructor() {
+    _defineProperty(this, "values", /* @__PURE__ */ new Map());
+  }
   async submit(statId, value) {
     if (typeof statId !== "string" || statId.trim().length === 0) throw new Error("statId is required");
     if (typeof value !== "number" || !Number.isFinite(value)) throw new Error("value must be a valid number");
@@ -5762,34 +7262,44 @@ var MockStatsApi = class {
     return { grants: [] };
   }
   async getValue(statId) {
-    return this.values.has(statId) ? this.values.get(statId) ?? null : null;
+    var _this$values$get;
+    return this.values.has(statId) ? (_this$values$get = this.values.get(statId)) !== null && _this$values$get !== void 0 ? _this$values$get : null : null;
   }
   async getAllValues() {
-    return Object.fromEntries(this.values);
+    const out = {};
+    for (const [statId, value] of this.values) Object.defineProperty(out, statId, {
+      value,
+      enumerable: true,
+      writable: true,
+      configurable: true
+    });
+    return out;
   }
 };
 var TAG$2 = "Mock Collectibles";
 var MockCollectiblesApi = class {
-  cards = [{
-    cardId: "curse_of_marble_ep1_intro",
-    storyId: "curse_of_marble",
-    episodeId: "ep1",
-    type: "free",
-    rarity: "common",
-    title: "The Beginning",
-    description: "Marble's first day at the academy.",
-    artPath: "Cards/curse_of_marble/ep1_intro.png",
-    thumbPath: "Cards/curse_of_marble/ep1_intro_thumb.png"
-  }, {
-    cardId: "curse_of_marble_vip",
-    storyId: "curse_of_marble",
-    type: "vip",
-    rarity: "legendary",
-    title: "Marble Ascended",
-    description: "Only for dedicated viewers.",
-    artPath: "Cards/curse_of_marble/vip.png",
-    thumbPath: "Cards/curse_of_marble/vip_thumb.png"
-  }];
+  constructor() {
+    _defineProperty(this, "cards", [{
+      cardId: "curse_of_marble_ep1_intro",
+      storyId: "curse_of_marble",
+      episodeId: "ep1",
+      type: "free",
+      rarity: "common",
+      title: "The Beginning",
+      description: "Marble's first day at the academy.",
+      artPath: "Cards/curse_of_marble/ep1_intro.png",
+      thumbPath: "Cards/curse_of_marble/ep1_intro_thumb.png"
+    }, {
+      cardId: "curse_of_marble_vip",
+      storyId: "curse_of_marble",
+      type: "vip",
+      rarity: "legendary",
+      title: "Marble Ascended",
+      description: "Only for dedicated viewers.",
+      artPath: "Cards/curse_of_marble/vip.png",
+      thumbPath: "Cards/curse_of_marble/vip_thumb.png"
+    }]);
+  }
   async listCards() {
     mockLog(TAG$2, `listCards (${this.cards.length} cards)`);
     return [...this.cards];
@@ -5850,19 +7360,20 @@ function withGlinWarnSuppressed(fn) {
 }
 async function checkText(text, options) {
   try {
+    var _policy$ignoreWords, _options$customWords;
     const { checkProfanity: checkProfanity2 } = await loadGlin();
-    const policy = options?.policy === "lenient" ? LENIENT_PROFANITY_POLICY : STRICT_PROFANITY_POLICY;
+    const policy = (options === null || options === void 0 ? void 0 : options.policy) === "lenient" ? LENIENT_PROFANITY_POLICY : STRICT_PROFANITY_POLICY;
     const result = withGlinWarnSuppressed(() => checkProfanity2(text, {
       allLanguages: policy.allLanguages,
       languages: policy.languages,
       allowObfuscatedMatch: policy.allowObfuscatedMatch,
       wordBoundaries: policy.wordBoundaries,
       fuzzyToleranceLevel: policy.fuzzyToleranceLevel,
-      customWords: options?.customWords
+      customWords: options === null || options === void 0 ? void 0 : options.customWords
     }));
     const matched = result.containsProfanity ? result.profaneWords : [];
-    const ignore = new Set((policy.ignoreWords ?? []).map((word) => word.toLowerCase()));
-    const custom = new Set((options?.customWords ?? []).map((word) => word.toLowerCase()));
+    const ignore = new Set(((_policy$ignoreWords = policy.ignoreWords) !== null && _policy$ignoreWords !== void 0 ? _policy$ignoreWords : []).map((word) => word.toLowerCase()));
+    const custom = new Set(((_options$customWords = options === null || options === void 0 ? void 0 : options.customWords) !== null && _options$customWords !== void 0 ? _options$customWords : []).map((word) => word.toLowerCase()));
     const profaneWords = matched.filter((word) => custom.has(word.toLowerCase()) || !ignore.has(word.toLowerCase()));
     return {
       clean: profaneWords.length === 0,
@@ -5985,18 +7496,18 @@ ${link}` : text
   return `${subreddit ? `https://www.reddit.com/r/${subreddit}/submit` : "https://www.reddit.com/submit"}?${params.toString()}`;
 }
 var AccessDeniedError = class extends Error {
-  requiredTier;
-  action;
   constructor(requiredTier, action) {
     super(`[RUN] Access denied. Required tier: ${requiredTier}. Action: ${action}`);
+    _defineProperty(this, "requiredTier", void 0);
+    _defineProperty(this, "action", void 0);
     this.name = "AccessDeniedError";
     this.requiredTier = requiredTier;
     this.action = action;
   }
 };
-function createAccessGatedApi(api, gatedMethods, requiredTier, config) {
+function createAccessGatedApi(api2, gatedMethods, requiredTier, config) {
   const gatedSet = new Set(gatedMethods);
-  return new Proxy(api, { get(target, prop, receiver) {
+  return new Proxy(api2, { get(target, prop, receiver) {
     const value = Reflect.get(target, prop, receiver);
     if (!gatedSet.has(prop) || typeof value !== "function") return value;
     return function gatedCall(...args) {
@@ -6020,12 +7531,20 @@ function gateStreaming(streamFn, config, requiredTier = "authenticated_18plus") 
   } });
 }
 var GATED_MULTIPLAYER_METHODS = {
-  createRoom: "ticket-minting",
-  joinOrCreateRoom: "ticket-minting",
-  joinRoomByCode: "ticket-minting",
-  matchmakeRoom: "ticket-minting",
-  getUserRooms: "listing",
-  connectWithTicket: "ticket-minting"
+  createRoom: "gated",
+  joinOrCreateRoom: "gated",
+  joinRoomByCode: "gated",
+  joinRoomById: "gated",
+  matchmakeRoom: "gated",
+  getUserRooms: "gated",
+  listPublicRooms: "gated",
+  invitePlayers: "gated",
+  createStagedLobby: "gated",
+  commitStagedLobby: "gated",
+  transferStagedLobby: "gated",
+  cancelStagedLobby: "gated",
+  joinRoomWithAirlockTicket: "gated",
+  addClientCapability: "ungated"
 };
 var GATED_IMAGE_GEN_METHODS = {
   generate: "gated",
@@ -6034,6 +7553,51 @@ var GATED_IMAGE_GEN_METHODS = {
   upscaleImage: "gated",
   listModels: "ungated",
   getCompletedJobs: "ungated"
+};
+var GATED_TEXT_GEN_METHODS = {
+  requestChatCompletionAsync: "gated",
+  requestPromptCompletionAsync: "gated",
+  getAvailableCompletionModels: "gated",
+  decide: "gated"
+};
+var GATED_TEXT_GEN_STREAM_METHODS = {
+  requestChatCompletionStreamAsync: "gated",
+  requestPromptCompletionStreamAsync: "gated"
+};
+var GATED_AUDIO_GEN_METHODS = {
+  generate: "gated",
+  designVoices: "gated",
+  saveDesignedVoice: "gated"
+};
+var GATED_SPRITE_GEN_METHODS = {
+  generate: "gated",
+  animate: "gated"
+};
+var GATED_THREE_D_GEN_METHODS = {
+  generate: "gated",
+  remesh: "gated",
+  rig: "gated",
+  animate: "gated"
+};
+var GATED_UGC_METHODS = {
+  create: "gated",
+  update: "gated",
+  delete: "gated",
+  like: "gated",
+  unlike: "gated",
+  report: "gated"
+};
+var GATED_SURFACE_METHODS = {
+  textGen: {
+    ...GATED_TEXT_GEN_METHODS,
+    ...GATED_TEXT_GEN_STREAM_METHODS
+  },
+  imageGen: GATED_IMAGE_GEN_METHODS,
+  audioGen: GATED_AUDIO_GEN_METHODS,
+  spriteGen: GATED_SPRITE_GEN_METHODS,
+  threeDGen: GATED_THREE_D_GEN_METHODS,
+  ugc: GATED_UGC_METHODS,
+  multiplayer: GATED_MULTIPLAYER_METHODS
 };
 function applyAccessGates(host) {
   const gateFor = (feature) => ({
@@ -6047,54 +7611,108 @@ function applyAccessGates(host) {
   const baseTextGen = host.textGen;
   const gatedStream = gateStreaming((request, options) => baseTextGen.requestChatCompletionStreamAsync(request, options), aiChatGate);
   const gatedPromptStream = gateStreaming((request, options) => baseTextGen.requestPromptCompletionStreamAsync(request, options), aiChatGate);
-  const gatedTextGen = createAccessGatedApi(baseTextGen, [
-    "requestChatCompletionAsync",
-    "requestPromptCompletionAsync",
-    "getAvailableCompletionModels",
-    "decide"
-  ], "authenticated_18plus", aiChatGate);
+  const gatedTextGen = createAccessGatedApi(baseTextGen, Object.keys(GATED_TEXT_GEN_METHODS), "authenticated_18plus", aiChatGate);
   host.textGen = new Proxy(gatedTextGen, { get(target, prop, receiver) {
     if (prop === "requestChatCompletionStreamAsync") return gatedStream;
     if (prop === "requestPromptCompletionStreamAsync") return gatedPromptStream;
     return Reflect.get(target, prop, receiver);
   } });
-  const imageGenKeys = Object.keys(GATED_IMAGE_GEN_METHODS);
-  host.imageGen = createAccessGatedApi(host.imageGen, imageGenKeys.filter((k2) => GATED_IMAGE_GEN_METHODS[k2] === "gated"), "authenticated_18plus", aiGenerationGate);
-  host.audioGen = createAccessGatedApi(host.audioGen, [
-    "generate",
-    "designVoices",
-    "saveDesignedVoice"
-  ], "authenticated_18plus", aiGenerationGate);
-  host.spriteGen = createAccessGatedApi(host.spriteGen, ["generate", "animate"], "authenticated_18plus", aiGenerationGate);
-  host.threeDGen = createAccessGatedApi(host.threeDGen, [
-    "generate",
-    "remesh",
-    "rig",
-    "animate"
-  ], "authenticated_18plus", aiGenerationGate);
-  host.ugc = createAccessGatedApi(host.ugc, [
-    "create",
-    "update",
-    "delete",
-    "like",
-    "unlike",
-    "report"
-  ], "authenticated_18plus", gateFor("user-content"));
-  const multiplayerKeys = Object.keys(GATED_MULTIPLAYER_METHODS);
-  const ticketMinting = multiplayerKeys.filter((k2) => GATED_MULTIPLAYER_METHODS[k2] === "ticket-minting");
-  const listing = multiplayerKeys.filter((k2) => GATED_MULTIPLAYER_METHODS[k2] === "listing");
-  const multiplayerGateConfig = {
-    ...multiplayerGate,
-    isAnonymous: () => multiplayerGate.isAnonymous() && !(host.anonymousMultiplayerAllowed?.() ?? false)
-  };
-  host.multiplayer = createAccessGatedApi(host.multiplayer, ticketMinting, "authenticated_18plus", multiplayerGateConfig);
-  host.multiplayer = createAccessGatedApi(host.multiplayer, listing, "authenticated_18plus", multiplayerGate);
+  host.imageGen = createAccessGatedApi(host.imageGen, Object.keys(GATED_IMAGE_GEN_METHODS).filter((k2) => GATED_IMAGE_GEN_METHODS[k2] === "gated"), "authenticated_18plus", aiGenerationGate);
+  host.audioGen = createAccessGatedApi(host.audioGen, Object.keys(GATED_AUDIO_GEN_METHODS), "authenticated_18plus", aiGenerationGate);
+  host.spriteGen = createAccessGatedApi(host.spriteGen, Object.keys(GATED_SPRITE_GEN_METHODS), "authenticated_18plus", aiGenerationGate);
+  host.threeDGen = createAccessGatedApi(host.threeDGen, Object.keys(GATED_THREE_D_GEN_METHODS), "authenticated_18plus", aiGenerationGate);
+  host.ugc = createAccessGatedApi(host.ugc, Object.keys(GATED_UGC_METHODS), "authenticated_18plus", gateFor("user-content"));
+  host.multiplayer = gateMultiplayer(host, multiplayerGate);
+  host.accessGate.requiresSignIn = (call) => requiresSignInFor(host, call);
+}
+function gateMultiplayer(host, gate) {
+  const api2 = host.multiplayer;
+  const methods = new Set(Object.keys(GATED_MULTIPLAYER_METHODS).filter((method) => GATED_MULTIPLAYER_METHODS[method] === "gated"));
+  return new Proxy(api2, { get(target, prop, receiver) {
+    const value = Reflect.get(target, prop, receiver);
+    if (!methods.has(prop) || typeof value !== "function") return value;
+    const call = `multiplayer.${String(prop)}`;
+    return async function gatedCall(...args) {
+      var _host$guestCalls;
+      if (!gate.isAnonymous()) return value.apply(target, args);
+      const signal = abortSignalOf(args);
+      const guestCalls = (_host$guestCalls = host.guestCalls) === null || _host$guestCalls === void 0 ? void 0 : _host$guestCalls.call(host);
+      if (guestCalls !== void 0 && !guestCalls.has(call)) {
+        await signIn(gate, signal);
+        return value.apply(target, args);
+      }
+      try {
+        return await value.apply(target, args);
+      } catch (error) {
+        if (!isGuestRefusal(error)) throw error;
+        await signIn(gate, signal);
+        return value.apply(target, args);
+      }
+    };
+  } });
+}
+function isGuestRefusal(error) {
+  if (typeof error !== "object" || error === null) return false;
+  const { code, message } = error;
+  return code === "anonymous_not_permitted" || message === "Access denied: authentication required";
+}
+function abortSignalOf(args) {
+  const options = args[args.length - 1];
+  if (typeof options !== "object" || options === null) return void 0;
+  const { signal } = options;
+  return isAbortSignal(signal) ? signal : void 0;
+}
+function isAbortSignal(value) {
+  if (typeof value !== "object" || value === null) return false;
+  const candidate = value;
+  return typeof candidate.aborted === "boolean" && typeof candidate.addEventListener === "function" && typeof candidate.removeEventListener === "function";
+}
+async function signIn(gate, signal) {
+  if (signal === null || signal === void 0 ? void 0 : signal.aborted) throw signal.reason;
+  if (!gate.isAutoPromptEnabled()) throw new AccessDeniedError("authenticated_18plus", "prompt_login");
+  const result = await untilAborted(gate.promptLogin(), signal);
+  if (signal === null || signal === void 0 ? void 0 : signal.aborted) throw signal.reason;
+  if (!result.success) throw new AccessDeniedError("authenticated_18plus", "prompt_login");
+}
+function untilAborted(work, signal) {
+  if (signal === void 0) return work;
+  return new Promise((resolve, reject2) => {
+    if (signal.aborted) {
+      work.catch(() => void 0);
+      reject2(signal.reason);
+      return;
+    }
+    const onAbort = () => reject2(signal.reason);
+    signal.addEventListener("abort", onAbort, { once: true });
+    work.then((value) => {
+      signal.removeEventListener("abort", onAbort);
+      resolve(value);
+    }, (error) => {
+      signal.removeEventListener("abort", onAbort);
+      reject2(error);
+    });
+  });
+}
+function requiresSignInFor(host, call) {
+  const dot = call.indexOf(".");
+  if (dot < 0) return false;
+  const surface = call.slice(0, dot);
+  const method = call.slice(dot + 1);
+  if (!host.accessGate.isAnonymous()) return false;
+  if (surface === "multiplayer") {
+    var _host$guestCalls$has, _host$guestCalls2;
+    if (!Object.hasOwn(GATED_MULTIPLAYER_METHODS, method)) return false;
+    if (GATED_MULTIPLAYER_METHODS[method] !== "gated") return false;
+    return !((_host$guestCalls$has = (_host$guestCalls2 = host.guestCalls) === null || _host$guestCalls2 === void 0 || (_host$guestCalls2 = _host$guestCalls2.call(host)) === null || _host$guestCalls2 === void 0 ? void 0 : _host$guestCalls2.has(call)) !== null && _host$guestCalls$has !== void 0 ? _host$guestCalls$has : false);
+  }
+  if (!Object.hasOwn(GATED_SURFACE_METHODS, surface)) return false;
+  const surfaceRecord = GATED_SURFACE_METHODS[surface];
+  return Object.hasOwn(surfaceRecord, method) && surfaceRecord[method] === "gated";
 }
 var MockAccessGateApi = class {
-  rundotGameApi;
-  autoPromptLogin = true;
   constructor(rundotGameApi) {
     this.rundotGameApi = rundotGameApi;
+    _defineProperty(this, "autoPromptLogin", true);
   }
   getAccessTier() {
     const profile = this.rundotGameApi._profileData;
@@ -6104,8 +7722,18 @@ var MockAccessGateApi = class {
   isAnonymous() {
     return this.getAccessTier() === "anonymous";
   }
+  /**
+  * `applyAccessGates` replaces this method on every host it wires, because
+  * only it knows the gated calls and the per-game guest opt-in. A call that
+  * reaches this method means the host was not wired, so it throws.
+  */
+  requiresSignIn(call) {
+    throw new Error(`requiresSignIn("${call}"): applyAccessGates did not wire this host`);
+  }
   async promptLogin() {
-    if (this.rundotGameApi._mock?.accessGate?.simulateLoginSuccess) {
+    var _this$rundotGameApi$_;
+    const mockConfig = (_this$rundotGameApi$_ = this.rundotGameApi._mock) === null || _this$rundotGameApi$_ === void 0 ? void 0 : _this$rundotGameApi$_.accessGate;
+    if (mockConfig === null || mockConfig === void 0 ? void 0 : mockConfig.simulateLoginSuccess) {
       if (this.rundotGameApi._profileData) this.rundotGameApi._profileData = {
         ...this.rundotGameApi._profileData,
         isAnonymous: false
@@ -6120,174 +7748,37 @@ var MockAccessGateApi = class {
     return { success: false };
   }
 };
-var AirlockCancellationRejectedError = class extends Error {
-  constructor(message) {
-    super(message);
-    this.name = "AirlockCancellationRejectedError";
-  }
-};
-var MockSpokeSession = class {
-  raidId;
-  slot = 0;
-  listeners = /* @__PURE__ */ new Set();
-  currentTick = 0;
-  isExtracted = false;
-  constructor(raidId) {
-    this.raidId = raidId;
-  }
-  submitIntent(_intent) {
-    this.currentTick++;
-    for (const l of this.listeners) l(this.currentTick, { tick: this.currentTick });
-  }
-  onConfirmedTick(callback) {
-    this.listeners.add(callback);
-    return () => this.listeners.delete(callback);
-  }
-  async requestExtractionAsync(_options) {
-    this.isExtracted = true;
-    return {
-      success: true,
-      extracted: true
-    };
-  }
-  async waitForDebriefAsync() {
-    return {
-      v: 1,
-      settled: true,
-      raidId: this.raidId,
-      receiptId: `receipt_${this.raidId}`,
-      outcomeId: `outcome_${this.raidId}`,
-      outcomeDigest: "mock_digest_valid",
-      throughTick: this.currentTick,
-      transfers: [],
-      participantResults: [{
-        profileId: "mock_user",
-        releasedEscrowIds: ["mock_escrow_1"],
-        inventoryRevision: 2,
-        activeRaidCleared: true
-      }],
-      committedAtMs: Date.now()
-    };
-  }
-  async leaveAsync() {
-    this.listeners.clear();
-  }
-};
-var MockAirlockSession = class {
-  handoffId;
-  raidId;
-  sector;
-  _state = "PREPARED";
-  stateListeners = /* @__PURE__ */ new Set();
-  refundCallback;
-  constructor(sector, refundCallback) {
-    this.handoffId = `mock_handoff_${Date.now()}`;
-    this.raidId = `mock_raid_${Date.now()}`;
-    this.sector = sector;
-    this.refundCallback = refundCallback;
-  }
-  get state() {
-    return this._state;
-  }
-  setState(state) {
-    this._state = state;
-    for (const l of this.stateListeners) l(state);
-  }
-  onStateChange(callback) {
-    this.stateListeners.add(callback);
-    return () => this.stateListeners.delete(callback);
-  }
-  async enterAsync() {
-    if (this._state === "CANCELLED") throw new Error("[MockAirlockSession] Cannot enter cancelled airlock");
-    this.setState("COMMITTED");
-    this.setState("ACTIVE");
-    return new MockSpokeSession(this.raidId);
-  }
-  async cancelAsync() {
-    if (this._state === "COMMITTED" || this._state === "ACTIVE") throw new AirlockCancellationRejectedError(`[MockAirlockSession] Cannot cancel after commit (state: ${this._state})`);
-    this.setState("CANCELLED");
-    this.refundCallback();
-    return { refunded: true };
-  }
-};
-var MockHubSession = class {
-  hubId;
-  stash = {
-    carbine_rifle: "1",
-    shotgun: "1",
-    medkit: "5",
-    ammo_rifle: "90",
-    ammo_shotgun: "24"
-  };
-  listeners = /* @__PURE__ */ new Set();
-  constructor(hubId) {
-    this.hubId = hubId;
-  }
-  async getStashAsync() {
-    return { ...this.stash };
-  }
-  onInventoryChange(callback) {
-    this.listeners.add(callback);
-    return () => this.listeners.delete(callback);
-  }
-  notify() {
-    for (const l of this.listeners) l({ ...this.stash });
-  }
-  async prepareRaidAsync(options) {
-    const reserved = {};
-    for (const item of options.loadout) {
-      const current = parseInt(this.stash[item.itemId] || "0", 10);
-      const req = parseInt(item.quantity, 10);
-      if (current < req) throw new Error(`[MockHubSession] Insufficient stash for ${item.itemId}`);
-      this.stash[item.itemId] = String(current - req);
-      reserved[item.itemId] = item.quantity;
-    }
-    this.notify();
-    return new MockAirlockSession(options.sector, () => {
-      for (const [id, qty] of Object.entries(reserved)) {
-        const cur = parseInt(this.stash[id] || "0", 10);
-        this.stash[id] = String(cur + parseInt(qty, 10));
-      }
-      this.notify();
-    });
-  }
-  async leaveAsync() {
-    this.listeners.clear();
-  }
-};
-var MockExtractionApi = class {
-  hubSession = null;
-  async openHubAsync(options) {
-    if (!this.hubSession || this.hubSession.hubId !== (options?.hub ?? "hideout")) this.hubSession = new MockHubSession(options?.hub ?? "hideout");
-    return this.hubSession;
-  }
-  async prepareRaidAsync(options) {
-    return (await this.openHubAsync()).prepareRaidAsync(options);
-  }
-  async getDebriefAsync(raidId) {
-    return {
-      v: 1,
-      settled: true,
-      raidId,
-      receiptId: `receipt_${raidId}`,
-      outcomeId: `outcome_${raidId}`,
-      outcomeDigest: "mock_digest_valid",
-      throughTick: 120,
-      transfers: [],
-      participantResults: [{
-        profileId: "mock_user",
-        releasedEscrowIds: ["mock_escrow_1"],
-        inventoryRevision: 2,
-        activeRaidCleared: true
-      }],
-      committedAtMs: Date.now()
-    };
-  }
-};
-function initializeExtractionApi(rundotGameApi, host) {
-  rundotGameApi.extraction = host.extraction;
+function initializeAccessGate(rundotGameApi, host) {
+  rundotGameApi.accessGate = host.accessGate;
 }
+var MULTIPLAYER_UNAVAILABLE = "MULTIPLAYER_UNAVAILABLE";
+var MultiplayerUnavailableError = class extends Error {
+  constructor() {
+    super(`[RUN] Multiplayer isn't connected: no room server is configured where this game is running. Test multiplayer on Playground, or add rundotMultiplayerPlugin() to vite.config.ts to run a local room server. See "Testing multiplayer" in the Multiplayer API docs.`);
+    _defineProperty(this, "code", MULTIPLAYER_UNAVAILABLE);
+    this.name = "MultiplayerUnavailableError";
+  }
+};
+var PUBLIC_ROOMS_UNSUPPORTED = "PUBLIC_ROOMS_UNSUPPORTED";
+var STAGED_ADMISSION_UNSUPPORTED = "STAGED_ADMISSION_UNSUPPORTED";
 var ABNORMAL_CLOSE_CODE = 1006;
+var MAX_CLOSE_REASON_BYTES = 123;
+function truncateCloseReason(reason) {
+  let bytes = 0;
+  let result = "";
+  for (const ch of reason) {
+    const codePoint = ch.codePointAt(0);
+    if (codePoint === void 0) break;
+    const charBytes = codePoint <= 127 ? 1 : codePoint <= 2047 ? 2 : codePoint <= 65535 ? 3 : 4;
+    if (bytes + charBytes > MAX_CLOSE_REASON_BYTES) break;
+    bytes += charBytes;
+    result += ch;
+  }
+  return result;
+}
+function isPageLifecycle(value) {
+  return typeof value === "object" && value !== null && "addEventListener" in value && typeof value.addEventListener === "function" && "removeEventListener" in value && typeof value.removeEventListener === "function";
+}
 var IDLE_LISTENER = {
   onOpen: () => {
   },
@@ -6297,15 +7788,18 @@ var IDLE_LISTENER = {
   }
 };
 var ServerWebSocket = class {
-  url;
-  ws = null;
-  listener = IDLE_LISTENER;
-  isFinished = false;
   constructor(url) {
     this.url = url;
+    _defineProperty(this, "ws", null);
+    _defineProperty(this, "listener", IDLE_LISTENER);
+    _defineProperty(this, "isFinished", false);
+    _defineProperty(this, "pageLifecycle", void 0);
+    _defineProperty(this, "onPageHide", (event) => {
+      if (!event.persisted) this.close();
+    });
   }
   get isOpen() {
-    return this.ws !== null && this.ws.readyState === WebSocket.OPEN;
+    return !this.isFinished && this.ws !== null && this.ws.readyState === WebSocket.OPEN;
   }
   /** Hands the socket's events to a new owner. */
   listen(listener) {
@@ -6318,17 +7812,23 @@ var ServerWebSocket = class {
       this.ws = this.createWebSocket();
     } catch (error) {
       console.error(`[RUN:transport] could not open ${this.url}`, error);
-      queueMicrotask(() => this.finish(ABNORMAL_CLOSE_CODE));
+      scheduleMicrotask(() => this.finish(ABNORMAL_CLOSE_CODE));
+      return;
+    }
+    const browserWindow = typeof globalThis !== "undefined" ? globalThis.window : void 0;
+    if (isPageLifecycle(browserWindow)) {
+      browserWindow.addEventListener("pagehide", this.onPageHide);
+      this.pageLifecycle = browserWindow;
     }
   }
   send(frame) {
-    if (this.ws === null || !this.isOpen) return;
+    if (this.isFinished || this.ws === null || !this.isOpen) return;
     const text = JSON.stringify(frame);
     this.ws.send(text);
   }
   /** A binary WebSocket frame. */
   sendBinary(bytes) {
-    if (this.ws === null || !this.isOpen) return;
+    if (this.isFinished || this.ws === null || !this.isOpen) return;
     this.ws.send(bytes);
   }
   /** Closes the connection; the listener hears nothing more from it. */
@@ -6337,13 +7837,17 @@ var ServerWebSocket = class {
     this.listener = IDLE_LISTENER;
     const ws = this.ws;
     if (ws === null) return;
+    this.ws = null;
     this.detach(ws);
-    ws.close(code, reason);
+    ws.close(code, truncateCloseReason(reason));
   }
   createWebSocket() {
     const ws = new WebSocket(this.url);
     ws.binaryType = "arraybuffer";
-    ws.onopen = () => this.listener.onOpen();
+    ws.onopen = () => {
+      if (this.isFinished) return;
+      this.listener.onOpen();
+    };
     ws.onmessage = (event) => this.receive(event.data);
     ws.onclose = (event) => this.finish(event.code);
     ws.onerror = () => {
@@ -6351,9 +7855,11 @@ var ServerWebSocket = class {
     return ws;
   }
   receive(data) {
+    if (this.isFinished) return;
     if (data instanceof ArrayBuffer) {
+      var _this$listener$onBina, _this$listener;
       const bytes = new Uint8Array(data);
-      this.listener.onBinaryFrame?.(bytes);
+      (_this$listener$onBina = (_this$listener = this.listener).onBinaryFrame) === null || _this$listener$onBina === void 0 || _this$listener$onBina.call(_this$listener, bytes);
       return;
     }
     const text = typeof data === "string" ? data : String(data);
@@ -6371,10 +7877,15 @@ var ServerWebSocket = class {
     this.isFinished = true;
     const listener = this.listener;
     this.listener = IDLE_LISTENER;
-    if (this.ws !== null) this.detach(this.ws);
+    const ws = this.ws;
+    this.ws = null;
+    if (ws !== null) this.detach(ws);
     listener.onClose(code);
   }
   detach(ws) {
+    var _this$pageLifecycle;
+    (_this$pageLifecycle = this.pageLifecycle) === null || _this$pageLifecycle === void 0 || _this$pageLifecycle.removeEventListener("pagehide", this.onPageHide);
+    this.pageLifecycle = void 0;
     ws.onopen = null;
     ws.onmessage = null;
     ws.onclose = null;
@@ -6433,7 +7944,7 @@ function findFrameReader(type) {
   return FRAME_READERS[type];
 }
 function isFrameType(type) {
-  return Object.hasOwn(FRAME_READERS, type);
+  return Object.prototype.hasOwnProperty.call(FRAME_READERS, type);
 }
 function readWireFrame(value) {
   if (typeof value !== "object" || value === null || !("type" in value)) return null;
@@ -6455,6 +7966,7 @@ function readJoined(frame) {
     _roomId,
     ...seat.value
   };
+  if (isNonEmptyString(frame.persistentKey)) joined.persistentKey = frame.persistentKey;
   const players = readPlayers(frame.players);
   if (players !== void 0) joined.players = players;
   if (isFiniteNumber(maxPlayers)) joined.maxPlayers = maxPlayers;
@@ -6473,11 +7985,13 @@ function readMoved(frame) {
   if (typeof roomCode !== "string" || typeof _roomId !== "string") return reject("roomCode and _roomId must be strings");
   const seat = readSeatResumeFields(frame);
   if (!seat.ok) return seat;
+  const persistentKey = isNonEmptyString(frame.persistentKey) ? frame.persistentKey : void 0;
   return accept({
     type: "room:moved",
     roomCode,
     _roomId,
-    ...seat.value
+    ...seat.value,
+    ...persistentKey && { persistentKey }
   });
 }
 function readSeatResumeFields(frame) {
@@ -6704,21 +8218,35 @@ function isNonEmptyString(value) {
 function isFiniteNumber(value) {
   return typeof value === "number" && Number.isFinite(value);
 }
-var RawMessageDispatcher = class RawMessageDispatcher2 {
-  static MAX_PENDING = 256;
-  static MAX_PENDING_TYPES = 32;
-  handlers = /* @__PURE__ */ new Map();
-  pending = /* @__PURE__ */ new Map();
+var MAX_PENDING = 256;
+var MAX_PENDING_TYPES = 32;
+var RawMessageDispatcher = class {
+  constructor() {
+    _defineProperty(this, "handlers", /* @__PURE__ */ new Map());
+    _defineProperty(this, "pending", /* @__PURE__ */ new Map());
+    _defineProperty(this, "closed", false);
+  }
+  /** Stops any active flush and drops all handlers and buffered payloads. */
+  close() {
+    this.closed = true;
+    this.handlers.clear();
+    this.pending.clear();
+  }
   /** Registers the handler and flushes what arrived for it first. */
   register(msgType, handler) {
+    if (this.closed) return;
     this.handlers.set(msgType, handler);
     const buffered = this.pending.get(msgType);
     if (buffered === void 0) return;
     this.pending.delete(msgType);
-    for (const data of buffered) handler(data);
+    for (const data of buffered) {
+      if (this.closed) return;
+      handler(data);
+    }
   }
   /** True when a handler took the payload; otherwise it is kept, bounded, for a later {@link register}. */
   deliver(msgType, data) {
+    if (this.closed) return false;
     const handler = this.handlers.get(msgType);
     if (handler !== void 0) {
       handler(data);
@@ -6730,11 +8258,19 @@ var RawMessageDispatcher = class RawMessageDispatcher2 {
   keep(msgType, data) {
     let buffered = this.pending.get(msgType);
     if (buffered === void 0) {
-      if (this.pending.size >= RawMessageDispatcher2.MAX_PENDING_TYPES) return;
+      if (this.pending.size >= MAX_PENDING_TYPES) return;
       buffered = [];
       this.pending.set(msgType, buffered);
     }
-    if (buffered.length < RawMessageDispatcher2.MAX_PENDING) buffered.push(data);
+    if (buffered.length < MAX_PENDING) buffered.push(data);
+  }
+};
+var RoomReconnectError = class extends Error {
+  constructor(code, message) {
+    super(message);
+    _defineProperty(this, "code", void 0);
+    this.name = "RoomReconnectError";
+    this.code = code;
   }
 };
 var BINARY_FRAMES_CAPABILITY = "binary-frames-v1";
@@ -6748,14 +8284,16 @@ var HEADER_BYTES = 2;
 var utf8;
 var strictUtf8;
 function encodeUtf8(text) {
-  utf8 ??= new TextEncoder();
+  var _utf;
+  (_utf = utf8) !== null && _utf !== void 0 || (utf8 = new TextEncoder());
   return utf8.encode(text);
 }
 function decodeUtf8(bytes) {
-  strictUtf8 ??= new TextDecoder("utf-8", {
+  var _strictUtf;
+  (_strictUtf = strictUtf8) !== null && _strictUtf !== void 0 || (strictUtf8 = new TextDecoder("utf-8", {
     fatal: true,
     ignoreBOM: true
-  });
+  }));
   return strictUtf8.decode(bytes);
 }
 function encodeBinaryRoomFrame(kind, msgType, payload) {
@@ -6814,35 +8352,54 @@ var RESUME_MAX_DELAY_MS = 5e3;
 var RESUME_HANDSHAKE_TIMEOUT_MS = 1e4;
 var SERVER_CLOSE_CODE_FLOOR = 4e3;
 var REFUSED_CLOSE_CODE = 4001;
+var MEMBER_REFUSED_CLOSE_CODE = 4003;
+var INTERNAL_ERROR_CLOSE_CODE = 1011;
 var LEGACY_SEAT = { kind: "legacy" };
+var rundotServerRoomDebug = false;
 var RundotServerRoom = class RundotServerRoom2 {
-  /** The shareable room code (e.g. "HX9KWR"). Updated if the server moves us. */
-  roomCode;
-  playerId;
-  url;
-  _locked = false;
-  playersById = /* @__PURE__ */ new Map();
-  _maxPlayers;
-  _isCreator;
-  state;
-  scheduledClose = null;
-  events = {};
-  raw = new RawMessageDispatcher();
-  binary = new RawMessageDispatcher();
-  supportsBinaryMessages;
-  _latency = 0;
-  _serverTimeOffset = 0;
   /** Set to true to enable debug logging */
-  static debug = false;
+  static get debug() {
+    return rundotServerRoomDebug;
+  }
+  static set debug(value) {
+    rundotServerRoomDebug = value;
+  }
   constructor(joined, socket) {
+    var _joined$locked, _joined$maxPlayers, _joined$isCreator, _joined$capabilities$, _joined$capabilities, _joined$players;
+    _defineProperty(
+      this,
+      /** The shareable room code (e.g. "HX9KWR"). Updated if the server moves us. */
+      "roomCode",
+      void 0
+    );
+    _defineProperty(this, "roomId", void 0);
+    _defineProperty(this, "persistentKey", void 0);
+    _defineProperty(this, "playerId", void 0);
+    _defineProperty(this, "url", void 0);
+    _defineProperty(this, "_locked", false);
+    _defineProperty(this, "playersById", /* @__PURE__ */ new Map());
+    _defineProperty(this, "_maxPlayers", void 0);
+    _defineProperty(this, "_isCreator", void 0);
+    _defineProperty(this, "state", void 0);
+    _defineProperty(this, "scheduledClose", null);
+    _defineProperty(this, "events", {});
+    _defineProperty(this, "raw", new RawMessageDispatcher());
+    _defineProperty(this, "binary", new RawMessageDispatcher());
+    _defineProperty(this, "rawHandlers", /* @__PURE__ */ new Map());
+    _defineProperty(this, "binaryHandlers", /* @__PURE__ */ new Map());
+    _defineProperty(this, "supportsBinaryMessages", void 0);
+    _defineProperty(this, "_latency", 0);
+    _defineProperty(this, "_serverTimeOffset", 0);
     this.roomCode = joined.roomCode;
+    this.roomId = joined._roomId;
+    this.persistentKey = joined.persistentKey;
     this.playerId = joined.playerId;
     this.url = socket.url;
-    this._locked = joined.locked ?? false;
-    this._maxPlayers = joined.maxPlayers ?? 1;
-    this._isCreator = joined.isCreator ?? false;
-    this.supportsBinaryMessages = joined.capabilities?.includes("binary-frames-v1") ?? false;
-    const players = joined.players ?? [{
+    this._locked = (_joined$locked = joined.locked) !== null && _joined$locked !== void 0 ? _joined$locked : false;
+    this._maxPlayers = (_joined$maxPlayers = joined.maxPlayers) !== null && _joined$maxPlayers !== void 0 ? _joined$maxPlayers : 1;
+    this._isCreator = (_joined$isCreator = joined.isCreator) !== null && _joined$isCreator !== void 0 ? _joined$isCreator : false;
+    this.supportsBinaryMessages = (_joined$capabilities$ = (_joined$capabilities = joined.capabilities) === null || _joined$capabilities === void 0 ? void 0 : _joined$capabilities.includes("binary-frames-v1")) !== null && _joined$capabilities$ !== void 0 ? _joined$capabilities$ : false;
+    const players = (_joined$players = joined.players) !== null && _joined$players !== void 0 ? _joined$players : [{
       id: joined.playerId,
       username: ""
     }];
@@ -6868,8 +8425,8 @@ var RundotServerRoom = class RundotServerRoom2 {
     return this._latency;
   }
   get connectionState() {
-    const state = this.state;
-    switch (state.kind) {
+    const state2 = this.state;
+    switch (state2.kind) {
       case "active":
         return "connected";
       case "resuming":
@@ -6878,11 +8435,12 @@ var RundotServerRoom = class RundotServerRoom2 {
       case "left":
         return "disconnected";
       default:
-        return assertNever$1(state);
+        return assertNever$1(state2);
     }
   }
   get pendingClose() {
-    return this.scheduledClose?.pending ?? null;
+    var _this$scheduledClose$, _this$scheduledClose;
+    return (_this$scheduledClose$ = (_this$scheduledClose = this.scheduledClose) === null || _this$scheduledClose === void 0 ? void 0 : _this$scheduledClose.pending) !== null && _this$scheduledClose$ !== void 0 ? _this$scheduledClose$ : null;
   }
   on(events) {
     this.events = {
@@ -6920,17 +8478,19 @@ var RundotServerRoom = class RundotServerRoom2 {
   * `msgType` reaches it untouched, and skips the typed `onMessage`/`onPrivateMessage` path.
   */
   onRaw(msgType, handler) {
+    this.rawHandlers.set(msgType, handler);
     this.raw.register(msgType, handler);
   }
   sendBinaryMessage(msgType, bytes) {
     if (!this.supportsBinaryMessages) throw new Error("This room server does not support binary messages");
     const payload = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
     const frame = encodeBinaryRoomFrame(BINARY_FRAME_KIND.clientMessage, msgType, payload);
-    const state = this.state;
-    if (state.kind !== "active" || state.worker !== "running") return;
-    state.socket.sendBinary(frame);
+    const state2 = this.state;
+    if (state2.kind !== "active" || state2.worker !== "running") return;
+    state2.socket.sendBinary(frame);
   }
   onBinaryMessage(msgType, handler) {
+    this.binaryHandlers.set(msgType, handler);
     this.binary.register(msgType, (delivery) => handler(delivery.bytes, delivery.from));
   }
   sendChat(text) {
@@ -6947,12 +8507,49 @@ var RundotServerRoom = class RundotServerRoom2 {
       data: { limit }
     });
   }
+  /**
+  * Close the current socket without leaving the seat, clear stale buffered payloads,
+  * and start the existing resume cycle on a new socket.
+  */
+  reconnect(reason) {
+    if (typeof reason !== "string" || reason.trim().length === 0) throw new RoomReconnectError("INVALID_REASON", "Reconnect reason must be a non-empty string.");
+    const state2 = this.state;
+    switch (state2.kind) {
+      case "ended":
+        throw new RoomReconnectError("ROOM_ENDED", "Cannot reconnect a room that has ended.");
+      case "left":
+        throw new RoomReconnectError("ROOM_LEFT", "Cannot reconnect a room after leave().");
+      case "active": {
+        var _this$events$onReconn, _this$events;
+        if (state2.resume.kind !== "resumable") throw new RoomReconnectError("RESUME_UNAVAILABLE", "Cannot reconnect this room because no resume key is available.");
+        this.log(`explicit reconnect: ${reason}`);
+        clearInterval(state2.ping);
+        this.resetPendingMessageQueues();
+        const dial = this.waitToDial(1);
+        this.state = {
+          kind: "resuming",
+          resume: state2.resume,
+          attempt: 1,
+          dial
+        };
+        state2.socket.close(1e3, reason);
+        if (state2.worker === "running") (_this$events$onReconn = (_this$events = this.events).onReconnecting) === null || _this$events$onReconn === void 0 || _this$events$onReconn.call(_this$events);
+        return;
+      }
+      case "resuming":
+        this.log(`explicit reconnect ignored while resuming: ${reason}`);
+        this.resetPendingMessageQueues();
+        return;
+      default:
+        assertNever$1(state2);
+    }
+  }
   /** Leave the room and close the connection. A handle that left reports nothing more. */
   leave() {
-    const state = this.state;
-    switch (state.kind) {
+    const state2 = this.state;
+    switch (state2.kind) {
       case "active":
-        state.socket.send({ type: "room:leave" });
+        state2.socket.send({ type: "room:leave" });
         break;
       case "resuming":
         break;
@@ -6960,9 +8557,11 @@ var RundotServerRoom = class RundotServerRoom2 {
       case "left":
         return;
       default:
-        assertNever$1(state);
+        assertNever$1(state2);
     }
-    this.release(state);
+    this.raw.close();
+    this.binary.close();
+    this.release(state2);
     this.state = { kind: "left" };
     this.scheduledClose = null;
   }
@@ -6986,8 +8585,8 @@ var RundotServerRoom = class RundotServerRoom2 {
     };
   }
   findActive(socket) {
-    const state = this.state;
-    return state.kind === "active" && state.socket === socket ? state : null;
+    const state2 = this.state;
+    return state2.kind === "active" && state2.socket === socket ? state2 : null;
   }
   receiveActiveFrame(socket, value) {
     if (this.findActive(socket) === null) return;
@@ -7010,23 +8609,29 @@ var RundotServerRoom = class RundotServerRoom2 {
     });
   }
   handleActiveClose(socket, code) {
-    const state = this.findActive(socket);
-    if (state === null) return;
-    const next = decideAfterClose(code, state.resume);
+    const state2 = this.findActive(socket);
+    if (state2 === null) return;
+    const next = decideAfterClose(code, state2.resume);
     this.log(`socket closed code=${code}, then ${next.kind}`);
     switch (next.kind) {
-      case "end":
-        this.end("lost");
+      case "end": {
+        const detail = code === REFUSED_CLOSE_CODE || code === MEMBER_REFUSED_CLOSE_CODE ? "room-refused" : code === 4011 ? "ended" : "socket-failed";
+        this.end("lost", {
+          detail,
+          closeCode: code
+        });
         return;
+      }
       case "resume":
-        this.beginResuming(state, next.resume);
+        this.beginResuming(state2, next.resume);
         return;
       default:
         assertNever$1(next);
     }
   }
-  beginResuming(state, resume) {
-    clearInterval(state.ping);
+  beginResuming(state2, resume) {
+    var _this$events$onReconn2, _this$events2;
+    clearInterval(state2.ping);
     const dial = this.waitToDial(1);
     this.state = {
       kind: "resuming",
@@ -7034,7 +8639,7 @@ var RundotServerRoom = class RundotServerRoom2 {
       attempt: 1,
       dial
     };
-    if (state.worker === "running") this.events.onReconnecting?.();
+    if (state2.worker === "running") (_this$events$onReconn2 = (_this$events2 = this.events).onReconnecting) === null || _this$events$onReconn2 === void 0 || _this$events$onReconn2.call(_this$events2);
   }
   waitToDial(attempt) {
     const delay = readResumeDelay(attempt);
@@ -7044,8 +8649,8 @@ var RundotServerRoom = class RundotServerRoom2 {
     };
   }
   dial() {
-    const state = this.state;
-    if (state.kind !== "resuming" || state.dial.kind !== "waiting") return;
+    const state2 = this.state;
+    if (state2.kind !== "resuming" || state2.dial.kind !== "waiting") return;
     const socket = new ServerWebSocket(this.url);
     socket.listen({
       onOpen: () => this.sendResume(socket),
@@ -7054,14 +8659,14 @@ var RundotServerRoom = class RundotServerRoom2 {
     });
     const deadline = setTimeout(() => this.abandonDial(socket), RESUME_HANDSHAKE_TIMEOUT_MS);
     this.state = {
-      ...state,
+      ...state2,
       dial: {
         kind: "handshaking",
         socket,
         deadline
       }
     };
-    this.log(`resume attempt ${state.attempt}`);
+    this.log(`resume attempt ${state2.attempt}`);
     socket.connect();
   }
   findHandshake(socket) {
@@ -7080,22 +8685,31 @@ var RundotServerRoom = class RundotServerRoom2 {
       resumeKey: handshake.room.resume.resumeKey
     });
   }
-  /** A resume's first answer is final: `room:resumed` puts the socket back in its seat, and anything else ends the handle. */
+  /**
+  * A resume's answer is final: `room:resumed` puts the socket back in its seat, and anything else ends the handle.
+  * A coded `room:error` is not the answer. The close code that follows it is.
+  */
   answerResume(socket, value) {
+    var _frame$type;
     const handshake = this.findHandshake(socket);
     if (handshake === null) return;
     const read = readServerMessage(value);
     const frame = this.acceptFrame(read);
-    if (frame?.type === "room:resumed") {
+    if ((frame === null || frame === void 0 ? void 0 : frame.type) === "room:resumed") {
       this.completeResume(handshake, frame);
       return;
     }
-    if (frame?.type === "room:ended") {
-      this.end(frame.reason);
+    if ((frame === null || frame === void 0 ? void 0 : frame.type) === "room:ended") {
+      const detail = frame.reason === "closed" ? "closed" : "ended";
+      this.end(frame.reason, { detail });
       return;
     }
-    console.error(`[RUN:transport] a resume was answered with ${frame?.type ?? "an unreadable frame"}`);
-    this.end("lost");
+    if ((frame === null || frame === void 0 ? void 0 : frame.type) === "room:error" && frame.code !== void 0) {
+      this.log(`resume got room:error ${frame.code}; waiting for the close`);
+      return;
+    }
+    console.error(`[RUN:transport] a resume was answered with ${(_frame$type = frame === null || frame === void 0 ? void 0 : frame.type) !== null && _frame$type !== void 0 ? _frame$type : "an unreadable frame"}`);
+    this.end("lost", { detail: "socket-failed" });
   }
   completeResume(handshake, resumed) {
     clearTimeout(handshake.dial.deadline);
@@ -7104,7 +8718,8 @@ var RundotServerRoom = class RundotServerRoom2 {
     const change = this.applyResumedClose(resumed.pendingClose);
     this.log(`resumed after ${room.attempt} attempt(s)`);
     try {
-      this.events.onReconnected?.();
+      var _this$events$onReconn3, _this$events3;
+      (_this$events$onReconn3 = (_this$events3 = this.events).onReconnected) === null || _this$events$onReconn3 === void 0 || _this$events$onReconn3.call(_this$events3, { cause: "socket" });
     } finally {
       this.announceCloseChange(change);
     }
@@ -7114,8 +8729,19 @@ var RundotServerRoom = class RundotServerRoom2 {
     const handshake = this.findHandshake(socket);
     if (handshake === null) return;
     clearTimeout(handshake.dial.deadline);
+    if (code === INTERNAL_ERROR_CLOSE_CODE) {
+      this.end("lost", {
+        detail: "socket-failed",
+        closeCode: code
+      });
+      return;
+    }
     if (code >= SERVER_CLOSE_CODE_FLOOR) {
-      this.end("lost");
+      const detail = code === 4011 ? "ended" : code === REFUSED_CLOSE_CODE || code === MEMBER_REFUSED_CLOSE_CODE ? "room-refused" : "socket-failed";
+      this.end("lost", {
+        detail,
+        closeCode: code
+      });
       return;
     }
     this.retryResume(handshake.room);
@@ -7129,7 +8755,10 @@ var RundotServerRoom = class RundotServerRoom2 {
   retryResume(room) {
     const attempt = room.attempt + 1;
     if (attempt > RESUME_MAX_ATTEMPTS) {
-      this.end("lost");
+      this.end("lost", {
+        detail: "reconnect-exhausted",
+        attempts: RESUME_MAX_ATTEMPTS
+      });
       return;
     }
     const dial = this.waitToDial(attempt);
@@ -7140,10 +8769,12 @@ var RundotServerRoom = class RundotServerRoom2 {
     };
   }
   /** Ends the handle once: its socket and timers go, then the game hears why. */
-  end(reason) {
-    const state = this.state;
-    if (state.kind === "ended" || state.kind === "left") return;
-    this.release(state);
+  end(reason, info) {
+    const state2 = this.state;
+    if (state2.kind === "ended" || state2.kind === "left") return;
+    this.raw.close();
+    this.binary.close();
+    this.release(state2);
     this.state = {
       kind: "ended",
       reason
@@ -7151,22 +8782,30 @@ var RundotServerRoom = class RundotServerRoom2 {
     this.scheduledClose = null;
     this.log(`ended: ${reason}`);
     try {
-      this.events.onEnded?.({ reason });
+      var _this$events$onEnded, _this$events4;
+      const ending = {
+        reason,
+        ...(info === null || info === void 0 ? void 0 : info.detail) !== void 0 ? { detail: info.detail } : {},
+        ...(info === null || info === void 0 ? void 0 : info.closeCode) !== void 0 ? { closeCode: info.closeCode } : {},
+        ...(info === null || info === void 0 ? void 0 : info.attempts) !== void 0 ? { attempts: info.attempts } : {}
+      };
+      (_this$events$onEnded = (_this$events4 = this.events).onEnded) === null || _this$events$onEnded === void 0 || _this$events$onEnded.call(_this$events4, ending);
     } finally {
-      this.events.onDisconnect?.();
+      var _this$events$onDiscon, _this$events5;
+      (_this$events$onDiscon = (_this$events5 = this.events).onDisconnect) === null || _this$events$onDiscon === void 0 || _this$events$onDiscon.call(_this$events5);
     }
   }
-  release(state) {
-    switch (state.kind) {
+  release(state2) {
+    switch (state2.kind) {
       case "active":
-        clearInterval(state.ping);
-        state.socket.close();
+        clearInterval(state2.ping);
+        state2.socket.close();
         return;
       case "resuming":
-        this.releaseDial(state.dial);
+        this.releaseDial(state2.dial);
         return;
       default:
-        assertNever$1(state);
+        assertNever$1(state2);
     }
   }
   releaseDial(dial) {
@@ -7186,9 +8825,9 @@ var RundotServerRoom = class RundotServerRoom2 {
     return this.state.kind === "active" || this.state.kind === "resuming";
   }
   sendLive(frame) {
-    const state = this.state;
-    if (state.kind !== "active" || state.worker !== "running") return;
-    state.socket.send(frame);
+    const state2 = this.state;
+    if (state2.kind !== "active" || state2.worker !== "running") return;
+    state2.socket.send(frame);
   }
   sendPing(socket) {
     const ts = Date.now();
@@ -7196,6 +8835,17 @@ var RundotServerRoom = class RundotServerRoom2 {
       type: "ping",
       ts
     });
+  }
+  /** Closes the old dispatchers so active flushes stop, then restores registered handlers. */
+  resetPendingMessageQueues() {
+    this.raw.close();
+    this.binary.close();
+    const raw = new RawMessageDispatcher();
+    for (const [msgType, handler] of this.rawHandlers) raw.register(msgType, handler);
+    this.raw = raw;
+    const binary = new RawMessageDispatcher();
+    for (const [msgType, handler] of this.binaryHandlers) binary.register(msgType, (delivery) => handler(delivery.bytes, delivery.from));
+    this.binary = binary;
   }
   /** Unknown and malformed frames are logged as errors and go no further. */
   acceptFrame(read) {
@@ -7257,19 +8907,23 @@ var RundotServerRoom = class RundotServerRoom2 {
         return;
       case "room:closed":
         this.log(`close ${msg.closeId} ended the room`);
-        this.end("closed");
+        this.end("closed", { detail: "closed" });
         return;
-      case "room:ended":
-        this.end(msg.reason);
+      case "room:ended": {
+        const detail = msg.reason === "closed" ? "closed" : "ended";
+        this.end(msg.reason, { detail });
         return;
+      }
       case "pong":
         this.onPongMessageReceived(msg);
         return;
       case "chat:message":
-        this.events.onChat?.(msg.data);
+        var _this$events$onChat, _this$events6;
+        (_this$events$onChat = (_this$events6 = this.events).onChat) === null || _this$events$onChat === void 0 || _this$events$onChat.call(_this$events6, msg.data);
         return;
       case "chat:history":
-        this.events.onChatHistory?.(msg.data.messages);
+        var _this$events$onChatHi, _this$events7;
+        (_this$events$onChatHi = (_this$events7 = this.events).onChatHistory) === null || _this$events$onChatHi === void 0 || _this$events$onChatHi.call(_this$events7, msg.data.messages);
         return;
       case "room:joined":
       case "room:resumed":
@@ -7283,26 +8937,30 @@ var RundotServerRoom = class RundotServerRoom2 {
     }
   }
   onBroadcastMessageReceived(msg) {
+    var _this$events$onMessag, _this$events10;
     this.log(`broadcast msgType=${msg.msgType}`);
     if (this.raw.deliver(msg.msgType, msg.data)) return;
     if (msg.msgType === "world:delta") {
+      var _this$events$onDelta, _this$events8, _data$delta;
       const data = msg.data;
-      this.events.onDelta?.(data?.delta ?? msg.data);
+      (_this$events$onDelta = (_this$events8 = this.events).onDelta) === null || _this$events$onDelta === void 0 || _this$events$onDelta.call(_this$events8, (_data$delta = data === null || data === void 0 ? void 0 : data.delta) !== null && _data$delta !== void 0 ? _data$delta : msg.data);
       return;
     }
     if (msg.msgType === "world:resync") {
+      var _this$events$onResync, _this$events9, _data$reason;
       const data = msg.data;
-      this.events.onResync?.(data?.reason ?? "resync");
+      (_this$events$onResync = (_this$events9 = this.events).onResync) === null || _this$events$onResync === void 0 || _this$events$onResync.call(_this$events9, (_data$reason = data === null || data === void 0 ? void 0 : data.reason) !== null && _data$reason !== void 0 ? _data$reason : "resync");
       return;
     }
     const message = this.toMessage(msg.msgType, msg.data);
-    this.events.onMessage?.(message);
+    (_this$events$onMessag = (_this$events10 = this.events).onMessage) === null || _this$events$onMessag === void 0 || _this$events$onMessag.call(_this$events10, message);
   }
   onSendToMessageReceived(msg) {
+    var _this$events$onPrivat, _this$events11;
     this.log(`sendTo msgType=${msg.msgType}`);
     if (this.raw.deliver(msg.msgType, msg.data)) return;
     const message = this.toMessage(msg.msgType, msg.data);
-    this.events.onPrivateMessage?.(message);
+    (_this$events$onPrivat = (_this$events11 = this.events).onPrivateMessage) === null || _this$events$onPrivat === void 0 || _this$events$onPrivat.call(_this$events11, message);
   }
   toMessage(msgType, data) {
     return {
@@ -7311,64 +8969,75 @@ var RundotServerRoom = class RundotServerRoom2 {
     };
   }
   onLockMessageReceived() {
+    var _this$events$onLock, _this$events12;
     this._locked = true;
-    this.events.onLock?.();
+    (_this$events$onLock = (_this$events12 = this.events).onLock) === null || _this$events$onLock === void 0 || _this$events$onLock.call(_this$events12);
   }
   onUnlockMessageReceived() {
+    var _this$events$onUnlock, _this$events13;
     this._locked = false;
-    this.events.onUnlock?.();
+    (_this$events$onUnlock = (_this$events13 = this.events).onUnlock) === null || _this$events$onUnlock === void 0 || _this$events$onUnlock.call(_this$events13);
   }
   onPlayerJoinedMessageReceived(msg) {
+    var _this$events$onPlayer, _this$events14;
     const player = {
       id: msg.playerId,
       username: msg.username,
       avatarUrl: msg.avatarUrl
     };
     this.playersById.set(msg.playerId, player);
-    this.events.onPlayerJoined?.(player);
+    (_this$events$onPlayer = (_this$events14 = this.events).onPlayerJoined) === null || _this$events$onPlayer === void 0 || _this$events$onPlayer.call(_this$events14, player);
   }
   onPlayerLeftMessageReceived(msg) {
+    var _this$events$onPlayer2, _this$events15;
     this.playersById.delete(msg.playerId);
-    this.events.onPlayerLeft?.(msg.playerId);
+    (_this$events$onPlayer2 = (_this$events15 = this.events).onPlayerLeft) === null || _this$events$onPlayer2 === void 0 || _this$events$onPlayer2.call(_this$events15, msg.playerId);
   }
   onErrorMessageReceived(msg) {
+    var _this$events$onError, _this$events16;
     this.log(`error: ${msg.message}`);
-    this.events.onError?.(msg.message);
+    (_this$events$onError = (_this$events16 = this.events).onError) === null || _this$events$onError === void 0 || _this$events$onError.call(_this$events16, msg.message, msg.code !== void 0 ? { code: msg.code } : {});
   }
   onWorkerRecovering() {
-    const state = this.state;
-    if (state.kind !== "active" || state.worker === "recovering") return;
+    var _this$events$onReconn4, _this$events17;
+    const state2 = this.state;
+    if (state2.kind !== "active" || state2.worker === "recovering") return;
     this.state = {
-      ...state,
+      ...state2,
       worker: "recovering"
     };
-    this.events.onReconnecting?.();
+    (_this$events$onReconn4 = (_this$events17 = this.events).onReconnecting) === null || _this$events$onReconn4 === void 0 || _this$events$onReconn4.call(_this$events17);
   }
   onWorkerRecovered() {
-    const state = this.state;
-    if (state.kind !== "active" || state.worker === "running") return;
+    var _this$events$onReconn5, _this$events18;
+    const state2 = this.state;
+    if (state2.kind !== "active" || state2.worker === "running") return;
     this.state = {
-      ...state,
+      ...state2,
       worker: "running"
     };
-    this.events.onReconnected?.();
+    (_this$events$onReconn5 = (_this$events18 = this.events).onReconnected) === null || _this$events$onReconn5 === void 0 || _this$events$onReconn5.call(_this$events18, { cause: "worker" });
   }
   onMovedMessageReceived(msg) {
-    const state = this.state;
-    if (state.kind !== "active") return;
+    const state2 = this.state;
+    if (state2.kind !== "active") return;
     this.log(`moved to room=${msg._roomId} code=${msg.roomCode}`);
     const resume = readResumeCapability(msg);
     this.state = {
-      ...state,
+      ...state2,
       resume
     };
     this.roomCode = msg.roomCode;
+    this.roomId = msg._roomId;
+    this.persistentKey = msg.persistentKey;
     const isCloseDropped = this.scheduledClose !== null;
     this.scheduledClose = null;
     try {
-      this.events.onMoved?.(msg._roomId);
+      var _this$events$onMoved, _this$events19;
+      (_this$events$onMoved = (_this$events19 = this.events).onMoved) === null || _this$events$onMoved === void 0 || _this$events$onMoved.call(_this$events19, msg._roomId);
     } finally {
-      if (isCloseDropped && this.isLive()) this.events.onCloseCancelled?.("cancelled");
+      var _this$events$onCloseC, _this$events20;
+      if (isCloseDropped && this.isLive()) (_this$events$onCloseC = (_this$events20 = this.events).onCloseCancelled) === null || _this$events$onCloseC === void 0 || _this$events$onCloseC.call(_this$events20, "cancelled");
     }
   }
   onClosingMessageReceived(msg) {
@@ -7377,10 +9046,11 @@ var RundotServerRoom = class RundotServerRoom2 {
     this.announceCloseChange(change);
   }
   onCloseCancelledMessageReceived(msg) {
-    if (this.scheduledClose?.closeId !== msg.closeId) return;
+    var _this$scheduledClose2, _this$events$onCloseC2, _this$events21;
+    if (((_this$scheduledClose2 = this.scheduledClose) === null || _this$scheduledClose2 === void 0 ? void 0 : _this$scheduledClose2.closeId) !== msg.closeId) return;
     this.scheduledClose = null;
     this.log(`close ${msg.closeId} cancelled (${msg.reason})`);
-    this.events.onCloseCancelled?.(msg.reason);
+    (_this$events$onCloseC2 = (_this$events21 = this.events).onCloseCancelled) === null || _this$events$onCloseC2 === void 0 || _this$events$onCloseC2.call(_this$events21, msg.reason);
   }
   /** The countdown the server holds for the room now. A cancel it sent while we were away never reached us. */
   applyResumedClose(pending) {
@@ -7391,8 +9061,9 @@ var RundotServerRoom = class RundotServerRoom2 {
   }
   /** Turns the time left into a deadline on this device's clock. A close seen before only moves its deadline. */
   scheduleClose(closeId, remainingMs) {
+    var _this$scheduledClose3;
     const closeAt = Date.now() + remainingMs;
-    const isNewClose = this.scheduledClose?.closeId !== closeId;
+    const isNewClose = ((_this$scheduledClose3 = this.scheduledClose) === null || _this$scheduledClose3 === void 0 ? void 0 : _this$scheduledClose3.closeId) !== closeId;
     this.scheduledClose = {
       closeId,
       pending: { closeAt }
@@ -7412,10 +9083,12 @@ var RundotServerRoom = class RundotServerRoom2 {
       case "unchanged":
         return;
       case "cancelled":
-        this.events.onCloseCancelled?.("cancelled");
+        var _this$events$onCloseC3, _this$events22;
+        (_this$events$onCloseC3 = (_this$events22 = this.events).onCloseCancelled) === null || _this$events$onCloseC3 === void 0 || _this$events$onCloseC3.call(_this$events22, "cancelled");
         return;
       case "scheduled":
-        this.events.onCloseScheduled?.(change.close);
+        var _this$events$onCloseS, _this$events23;
+        (_this$events$onCloseS = (_this$events23 = this.events).onCloseScheduled) === null || _this$events$onCloseS === void 0 || _this$events$onCloseS.call(_this$events23, change.close);
         return;
       default:
         assertNever$1(change);
@@ -7440,7 +9113,7 @@ function readResumeCapability(fields) {
   };
 }
 function decideAfterClose(code, resume) {
-  if (code === 4011 || code === REFUSED_CLOSE_CODE) return { kind: "end" };
+  if (code === 4011 || code === REFUSED_CLOSE_CODE || code === MEMBER_REFUSED_CLOSE_CODE) return { kind: "end" };
   switch (resume.kind) {
     case "legacy":
       return { kind: "end" };
@@ -7461,192 +9134,31 @@ function readResumeDelay(attempt) {
 function assertNever$1(value) {
   throw new Error(`Unhandled client room case ${JSON.stringify(value)}`);
 }
-var GatewayServerRoom = class {
-  roomCode;
-  playerId;
-  slot;
-  ws;
-  _locked = false;
-  playersById = /* @__PURE__ */ new Map();
-  _phase = "active";
-  events = {};
-  raw = new RawMessageDispatcher();
-  signal;
-  abortHandler = () => this.abort();
-  _latency = 0;
-  _serverTimeOffset = 0;
-  /** The gateway never resumes: the room is done when its socket closes or the signal aborts. */
-  constructor(opts, ws, signal) {
-    this.roomCode = opts.raidId;
-    this.playerId = opts.playerId;
-    this.slot = opts.slot;
-    this.ws = ws;
-    this.signal = signal;
-    this.playersById.set(opts.playerId, {
-      id: opts.playerId,
-      username: ""
-    });
-    ws.listen({
-      onOpen: () => {
-      },
-      onFrame: (value) => this.onMessageReceived(value),
-      onClose: () => this.disconnect()
-    });
-    signal?.addEventListener("abort", this.abortHandler, { once: true });
-  }
-  get locked() {
-    return this._locked;
-  }
-  get players() {
-    return [...this.playersById.values()];
-  }
-  get maxPlayers() {
-    return 4;
-  }
-  get isCreator() {
-    return false;
-  }
-  get latency() {
-    return this._latency;
-  }
-  get connectionState() {
-    return this._phase === "active" ? "connected" : "disconnected";
-  }
-  /** The raid gateway doesn't schedule closes. */
-  get pendingClose() {
-    return null;
-  }
-  on(events) {
-    this.events = {
-      ...this.events,
-      ...events
-    };
-  }
-  setSeatingOpen(_open) {
-  }
-  sendChat(text) {
-    this.sendRaw("chat:send", { text });
-  }
-  fetchChatHistory(limit) {
-    this.sendRaw("chat:history", { limit });
-  }
-  send(message) {
-    if (this._phase === "dead") return;
-    const isInput = message.type === "combat_input" || message.type === "input";
-    this.ws.send({
-      type: isInput ? "combat_input" : "custom",
-      payload: message
-    });
-  }
-  sendTo(playerId, message) {
-    if (this._phase === "dead") return;
-    this.ws.send({
-      type: "custom",
-      targetPlayerId: playerId,
-      payload: message
-    });
-  }
-  sendRaw(msgType, data) {
-    if (this._phase === "dead") return;
-    this.ws.send({
-      type: "custom",
-      payload: {
-        msgType,
-        data
-      }
-    });
-  }
-  onRaw(msgType, handler) {
-    this.raw.register(msgType, handler);
-  }
-  /** The raid gateway has no binary channel. */
-  get supportsBinaryMessages() {
-    return false;
-  }
-  sendBinaryMessage(_msgType, _bytes) {
-    throw new Error("This room server does not support binary messages");
-  }
-  onBinaryMessage(_msgType, _handler) {
-  }
-  /** Unlike a room server's room, a gateway room reports its own leave as a disconnect, as it always has. */
-  leave() {
-    if (this._phase === "dead") return;
-    this.ws.send({ type: "room:leave" });
-    this.disconnect();
-  }
-  getServerTime() {
-    return Date.now() + this._serverTimeOffset;
-  }
-  onMessageReceived(msg) {
-    if (!msg || typeof msg !== "object") return;
-    const record = msg;
-    if ("kind" in record && "payload" in record) {
-      const payload = record.payload;
-      if (record.kind === "disconnect") {
-        const targetId = payload?.playerId ?? this.playerId;
-        this.playersById.delete(targetId);
-        this.events.onPlayerLeft?.(targetId);
-        return;
-      }
-      this.dispatchPayload(payload);
-      return;
-    }
-    if (record.type === "room_activated" || record.type === "auth_success") return;
-    if (record.type === "room:broadcast" && record.data) {
-      const dataObj = record.data;
-      if (dataObj.msgType) {
-        this.dispatchRaw(dataObj.msgType, dataObj.data);
-        return;
-      }
-    }
-    this.dispatchPayload(record);
-  }
-  dispatchPayload(payload) {
-    if (!payload || typeof payload !== "object") return;
-    const obj = payload;
-    if (typeof obj.msgType === "string") {
-      this.dispatchRaw(obj.msgType, obj.data);
-      return;
-    }
-    if (typeof obj.type === "string") {
-      const message = {
-        ...obj,
-        type: obj.type
-      };
-      this.events.onMessage?.(message);
-    }
-  }
-  dispatchRaw(msgType, data) {
-    this.raw.deliver(msgType, data);
-  }
-  disconnect() {
-    if (this._phase === "dead") return;
-    this.finish();
-    this.events.onDisconnect?.();
-  }
-  abort() {
-    if (this._phase === "dead") return;
-    this.disconnect();
-    const reason = describeAbortReason(this.signal?.reason);
-    this.events.onError?.(reason);
-  }
-  finish() {
-    this._phase = "dead";
-    this.signal?.removeEventListener("abort", this.abortHandler);
-    this.ws.close();
-  }
-};
-function describeAbortReason(reason) {
-  if (reason instanceof Error) return reason.message;
-  if (typeof reason === "string") return reason;
-  return "This operation was aborted";
+var STAGED_ADMISSION_CAPABILITY = "staged-admission";
+function isValidAirlockTicket(value, nowMs2) {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
+  const rec = value;
+  return rec.v === 1 && typeof rec.ticketId === "string" && rec.ticketId.length > 0 && typeof rec.gameId === "string" && rec.gameId.length > 0 && typeof rec.destinationRoomId === "string" && rec.destinationRoomId.length > 0 && typeof rec.handoffId === "string" && rec.handoffId.length > 0 && typeof rec.admissionId === "string" && rec.admissionId.length > 0 && typeof rec.squadId === "string" && rec.squadId.length > 0 && typeof rec.profileId === "string" && rec.profileId.length > 0 && typeof rec.slot === "number" && Number.isInteger(rec.slot) && rec.slot >= 0 && typeof rec.runtimeDigest === "string" && rec.runtimeDigest.length > 0 && typeof rec.manifestHash === "string" && rec.manifestHash.length > 0 && typeof rec.expiresAtMs === "number" && Number.isInteger(rec.expiresAtMs) && rec.expiresAtMs > 0 && (nowMs2 === void 0 || rec.expiresAtMs > nowMs2) && typeof rec.nonce === "string" && rec.nonce.length > 0 && typeof rec.signature === "string" && /^[0-9a-f]{64}$/i.test(rec.signature);
+}
+async function joinRoomWithAirlockTicket(multiplayer, ticket, opts) {
+  if (!isValidAirlockTicket(ticket, Date.now())) throw new Error("joinRoomWithAirlockTicket: invalid or expired airlock ticket");
+  if (typeof multiplayer.joinRoomById !== "function") throw new Error("joinRoomWithAirlockTicket: multiplayer host does not support joinRoomById");
+  return multiplayer.joinRoomById(ticket.destinationRoomId, {
+    ...opts,
+    airlockTicket: ticket
+  });
 }
 var logged = false;
 function maybeLogPlaygroundDuplicateSessionHint(code) {
   if (code !== "DUPLICATE_SESSION" || logged) return;
-  if (!globalThis.__RUNDOT_GAME_PLAYGROUND__?.enabled) return;
+  if (typeof globalThis === "undefined") return;
+  const playground = globalThis.__RUNDOT_GAME_PLAYGROUND__;
+  if (!(playground === null || playground === void 0 ? void 0 : playground.enabled)) return;
   logged = true;
   console.warn('[RUN:playground] DUPLICATE_SESSION: two clients joined with the SAME player identity. Every browser instance sharing one playground base identity (one Google account or one pk_ key) needs its own player. Canonical fixes (see "Test multiple players" in the playground docs):\n  \u2022 Same browser: open players as tabs in one window \u2014 distinct players are assigned automatically.\n  \u2022 Separate browsers/profiles/automation contexts: pin each one with a distinct value, e.g. ?rundotPlayer=player2 (any [a-zA-Z0-9_]{1,32} value, unique per instance).');
+}
+function assertClientCapabilityName(name) {
+  if (typeof name !== "string" || name.length === 0) throw new TypeError(`addClientCapability: the name must be a non-empty string, got ${name === null ? "null" : typeof name}${typeof name === "string" ? " (empty)" : ""}`);
 }
 var CONNECT_TIMEOUT_MS = 15e3;
 var MATCHMAKE_TIMEOUT_MS = 12e4;
@@ -7658,85 +9170,135 @@ var RETRYABLE_JOIN_CODES = /* @__PURE__ */ new Set([
   "DISCONNECTED"
 ]);
 var JOIN_MAX_RETRIES = 8;
+var FIXED_CLIENT_CAPABILITIES = [BINARY_FRAMES_CAPABILITY, STAGED_ADMISSION_CAPABILITY];
 var WsMultiplayerApi = class {
-  serverUrl;
-  ticketProvider;
-  inputOwnershipSupport;
-  listUserRooms;
   constructor(config) {
+    var _config$inputOwnershi;
+    _defineProperty(this, "serverUrl", void 0);
+    _defineProperty(this, "ticketProvider", void 0);
+    _defineProperty(this, "inputOwnershipSupport", void 0);
+    _defineProperty(this, "listUserRooms", void 0);
+    _defineProperty(this, "listPublicRoomsRpc", void 0);
+    _defineProperty(this, "inviteToRoom", void 0);
+    _defineProperty(this, "stagedAdmissionRpc", void 0);
+    _defineProperty(this, "addedCapabilities", /* @__PURE__ */ new Set());
     this.serverUrl = config.serverUrl;
     this.ticketProvider = config.ticketProvider;
-    this.inputOwnershipSupport = config.inputOwnershipSupport ?? true;
+    this.inputOwnershipSupport = (_config$inputOwnershi = config.inputOwnershipSupport) !== null && _config$inputOwnershi !== void 0 ? _config$inputOwnershi : true;
     this.listUserRooms = config.listUserRooms;
+    this.listPublicRoomsRpc = config.listPublicRooms;
+    this.inviteToRoom = config.inviteToRoom;
+    this.stagedAdmissionRpc = config.stagedAdmission;
+  }
+  addClientCapability(name) {
+    assertClientCapabilityName(name);
+    if (FIXED_CLIENT_CAPABILITIES.includes(name)) return;
+    this.addedCapabilities.add(name);
   }
   async createRoom(roomType, opts) {
-    return this.joinRoom(buildRoomRequest(roomType, "create", opts));
+    return this.joinRoom(buildRoomRequest(roomType, "create", opts), void 0, opts === null || opts === void 0 ? void 0 : opts.signal, void 0, opts === null || opts === void 0 ? void 0 : opts.loadout);
   }
-  async joinRoomByCode(code) {
+  async joinRoomByCode(code, opts) {
     return this.joinRoom({
       roomType: "",
       action: "joinByCode",
       roomCode: code
-    });
+    }, void 0, opts === null || opts === void 0 ? void 0 : opts.signal, opts === null || opts === void 0 ? void 0 : opts.airlockTicket, opts === null || opts === void 0 ? void 0 : opts.loadout);
+  }
+  async joinRoomById(roomId, opts) {
+    return this.joinRoom({
+      roomType: "",
+      action: "joinRoom",
+      roomId
+    }, void 0, opts === null || opts === void 0 ? void 0 : opts.signal, opts === null || opts === void 0 ? void 0 : opts.airlockTicket, opts === null || opts === void 0 ? void 0 : opts.loadout);
+  }
+  async listPublicRooms(options) {
+    if (!this.listPublicRoomsRpc) {
+      const error = /* @__PURE__ */ new Error("Public room directory listing is not supported by this host");
+      error.code = PUBLIC_ROOMS_UNSUPPORTED;
+      throw error;
+    }
+    return this.listPublicRoomsRpc(options);
   }
   async joinOrCreateRoom(roomType, opts) {
-    return this.joinRoom(buildRoomRequest(roomType, "joinOrCreate", opts));
+    return this.joinRoom(buildRoomRequest(roomType, "joinOrCreate", opts), void 0, opts === null || opts === void 0 ? void 0 : opts.signal, void 0, opts === null || opts === void 0 ? void 0 : opts.loadout);
   }
   async matchmakeRoom(roomType, opts) {
     return this.joinRoom({
       roomType,
       action: "matchmake",
-      criteria: opts?.criteria
-    }, opts);
+      criteria: opts === null || opts === void 0 ? void 0 : opts.criteria
+    }, opts, opts === null || opts === void 0 ? void 0 : opts.signal, void 0, opts === null || opts === void 0 ? void 0 : opts.loadout);
   }
   async getUserRooms(options) {
     if (!this.listUserRooms) throw new Error("getUserRooms is not available in this environment");
     return this.listUserRooms(options);
   }
-  /**
-  * Connect to a turnkey raid room or authority gateway using a preissued ticket grant.
-  *
-  * Unlike standard matchmaking join/create, this connects directly to grant.wsUrl,
-  * never reconnects (the grant is single use), supports AbortSignal cancellation,
-  * and builds the room synchronously upon receiving the join confirmation.
-  */
-  async connectWithTicket(grant, options) {
-    const signal = options?.signal;
-    if (signal?.aborted) throw readAbortReason(signal);
-    if (!grant || typeof grant !== "object" || !grant.wsUrl || !grant.raidId || !grant.profileId) throw new Error("INVALID_GATEWAY_GRANT");
-    const socket = new ServerWebSocket(grant.wsUrl);
-    const outcome = await attemptJoin({
-      socket,
-      authMessage: buildGrantAuthMessage(grant),
-      timeoutMs: CONNECT_TIMEOUT_MS,
-      timeoutMessage: `Gateway connection timed out after ${CONNECT_TIMEOUT_MS}ms`,
-      disconnectMessage: "Gateway connection disconnected before room was joined",
-      signal,
-      onFrame: (value) => classifyGatewayMessage(value, grant, socket, signal)
-    });
-    if (outcome.kind === "joined") return outcome.room;
-    throw outcome.error;
+  async invitePlayers(roomId, recipientProfileIds, opts) {
+    if (!this.inviteToRoom) throw new MultiplayerUnavailableError();
+    return this.inviteToRoom(roomId, recipientProfileIds, opts);
   }
-  async joinRoom(req, matchmake) {
+  requireStagedAdmissionRpc() {
+    if (!this.stagedAdmissionRpc) {
+      const error = /* @__PURE__ */ new Error("Staged squad admission is not supported by this host");
+      error.code = STAGED_ADMISSION_UNSUPPORTED;
+      throw error;
+    }
+    return this.stagedAdmissionRpc;
+  }
+  async createStagedLobby(req) {
+    if (!req.roomType || !Number.isInteger(req.expectedSeats) || req.expectedSeats < 1) throw new Error("createStagedLobby: roomType and positive integer expectedSeats are required");
+    return this.requireStagedAdmissionRpc().createLobby(req);
+  }
+  async commitStagedLobby(req) {
+    if (!req.lobbyId || !req.idempotencyKey) throw new Error("commitStagedLobby: lobbyId and idempotencyKey are required");
+    const response = await this.requireStagedAdmissionRpc().commitLobby(req);
+    if (!isValidAirlockTicket(response.ticket)) throw new Error("commitStagedLobby: server returned an invalid airlock ticket");
+    return response;
+  }
+  async transferStagedLobby(req) {
+    if (!req.targetLobbyId || !req.sourceRoomId || !req.idempotencyKey) throw new Error("transferStagedLobby: targetLobbyId, sourceRoomId, and idempotencyKey are required");
+    const response = await this.requireStagedAdmissionRpc().transferLobby(req);
+    if (!isValidAirlockTicket(response.ticket)) throw new Error("transferStagedLobby: server returned an invalid airlock ticket");
+    return response;
+  }
+  async cancelStagedLobby(req) {
+    if (!req.lobbyId) throw new Error("cancelStagedLobby: lobbyId is required");
+    return this.requireStagedAdmissionRpc().cancelLobby(req);
+  }
+  async joinRoomWithAirlockTicket(ticket, opts) {
+    return joinRoomWithAirlockTicket(this, ticket, opts);
+  }
+  async joinRoom(req, matchmake, signal, airlockTicket, loadout) {
     const budget = createJoinBudget(req, matchmake);
     let retries = 0;
     for (let attempt = 0; ; attempt++) {
+      if (signal === null || signal === void 0 ? void 0 : signal.aborted) throw readAbortReason(signal);
       if (readAttemptTimeoutMs(budget) === 0) throw new Error(budget.timeoutMessage);
-      const issued = await settleWithin(budget, this.ticketProvider.requestTicket(req));
+      const issued = await settleWithin(budget, signal !== void 0 ? this.ticketProvider.requestTicket(req, { signal }) : this.ticketProvider.requestTicket(req), signal);
+      if (signal === null || signal === void 0 ? void 0 : signal.aborted) throw readAbortReason(signal);
       const timeoutMs = readAttemptTimeoutMs(budget);
       if (timeoutMs === 0) throw new Error(budget.timeoutMessage);
-      const outcome = await this.attemptRoomJoin(req, issued, timeoutMs, budget.timeoutMessage, matchmake);
-      if (outcome.kind === "joined") return outcome.room;
+      const outcome = await this.attemptRoomJoin(req, issued, timeoutMs, budget.timeoutMessage, matchmake, signal, airlockTicket, loadout);
+      if (outcome.kind === "joined") {
+        if (signal === null || signal === void 0 ? void 0 : signal.aborted) {
+          outcome.room.leave();
+          throw readAbortReason(signal);
+        }
+        return outcome.room;
+      }
+      if (signal === null || signal === void 0 ? void 0 : signal.aborted) throw readAbortReason(signal);
+      if (outcome.code === "ABORTED") throw outcome.error;
       if (outcome.code === "DUPLICATE_SESSION" && attempt === 0) {
         console.warn(`[WsMultiplayerApi] DUPLICATE_SESSION, retrying join in ${DUPLICATE_SESSION_RETRY_DELAY_MS}ms...`);
-        await waitWithin(budget, DUPLICATE_SESSION_RETRY_DELAY_MS);
+        await waitWithin(budget, DUPLICATE_SESSION_RETRY_DELAY_MS, signal);
         continue;
       }
       if (RETRYABLE_JOIN_CODES.has(outcome.code) && retries < JOIN_MAX_RETRIES) {
         const delayMs = readJoinRetryDelayMs(retries);
         retries++;
         console.warn(`[WsMultiplayerApi] ${outcome.code}, retrying join ${retries}/${JOIN_MAX_RETRIES} in ${delayMs}ms...`);
-        await waitWithin(budget, delayMs);
+        await waitWithin(budget, delayMs, signal);
         continue;
       }
       throw outcome.error;
@@ -7746,20 +9308,23 @@ var WsMultiplayerApi = class {
   * Matchmaking (Req 18) parks the socket in the server lobby: while the server
   * reports `matchmaking:pending` the client polls the pool until `room:joined`.
   */
-  attemptRoomJoin(req, issued, timeoutMs, timeoutMessage, matchmake) {
+  attemptRoomJoin(req, issued, timeoutMs, timeoutMessage, matchmake, signal, airlockTicket, loadout) {
+    var _issued$wsUrl, _matchmake$pollInterv;
     const isMatchmake = req.action === "matchmake";
     const authMessage = {
       type: "auth",
       protocolVersion: 1,
       ...this.inputOwnershipSupport ? { syncplayInputOwnership: "adopt" } : {},
-      capabilities: [BINARY_FRAMES_CAPABILITY],
+      capabilities: [...FIXED_CLIENT_CAPABILITIES, ...this.addedCapabilities],
       ticket: issued.ticket,
+      ...airlockTicket ? { airlockTicket } : {},
+      ...loadout ? { loadout } : {},
       roomType: req.roomType,
       action: req.action,
       roomCode: req.roomCode
     };
-    const socket = new ServerWebSocket(issued.wsUrl ?? this.buildLaunchWsUrl());
-    const pollIntervalMs = matchmake?.pollIntervalMs ?? MATCHMAKE_POLL_INTERVAL_MS;
+    const socket = new ServerWebSocket((_issued$wsUrl = issued.wsUrl) !== null && _issued$wsUrl !== void 0 ? _issued$wsUrl : this.buildLaunchWsUrl());
+    const pollIntervalMs = (_matchmake$pollInterv = matchmake === null || matchmake === void 0 ? void 0 : matchmake.pollIntervalMs) !== null && _matchmake$pollInterv !== void 0 ? _matchmake$pollInterv : MATCHMAKE_POLL_INTERVAL_MS;
     const poller = isMatchmake ? new MatchmakePoller(socket, pollIntervalMs) : void 0;
     return attemptJoin({
       socket,
@@ -7767,10 +9332,11 @@ var WsMultiplayerApi = class {
       timeoutMs,
       timeoutMessage,
       disconnectMessage: "Connection closed before the room was joined",
+      signal,
       onFrame: (value) => classifyRoomFrame(value, socket, poller),
       onFinish: (outcome) => {
-        poller?.stop();
-        if (isMatchmake && outcome.kind === "failed" && outcome.code === "TIMEOUT") socket.send({
+        poller === null || poller === void 0 || poller.stop();
+        if (isMatchmake && outcome.kind === "failed" && (outcome.code === "TIMEOUT" || outcome.code === "ABORTED")) socket.send({
           type: "message",
           msgType: "matchmaking:cancel",
           data: {}
@@ -7779,16 +9345,17 @@ var WsMultiplayerApi = class {
     });
   }
   buildLaunchWsUrl() {
-    return (typeof this.serverUrl === "function" ? this.serverUrl() : this.serverUrl).replace(/^http/, "ws") + "/ws";
+    return roomServerWsUrl(typeof this.serverUrl === "function" ? this.serverUrl() : this.serverUrl);
   }
 };
 function createJoinBudget(req, matchmake) {
+  var _matchmake$matchmakeT;
   if (req.action !== "matchmake") return {
     kind: "perAttempt",
     timeoutMs: CONNECT_TIMEOUT_MS,
     timeoutMessage: "Connection timeout"
   };
-  const timeoutMs = matchmake?.matchmakeTimeoutMs ?? MATCHMAKE_TIMEOUT_MS;
+  const timeoutMs = (_matchmake$matchmakeT = matchmake === null || matchmake === void 0 ? void 0 : matchmake.matchmakeTimeoutMs) !== null && _matchmake$matchmakeT !== void 0 ? _matchmake$matchmakeT : MATCHMAKE_TIMEOUT_MS;
   return {
     kind: "deadline",
     at: Date.now() + timeoutMs,
@@ -7807,15 +9374,26 @@ function readAttemptTimeoutMs(budget) {
       return assertNever(budget);
   }
 }
-function settleWithin(budget, work) {
-  switch (budget.kind) {
-    case "perAttempt":
-      return work;
-    case "deadline":
-      return settleBefore(budget, work);
-    default:
-      return assertNever(budget);
+function settleWithin(budget, work, signal) {
+  if (signal === null || signal === void 0 ? void 0 : signal.aborted) {
+    work.catch(() => void 0);
+    return Promise.reject(readAbortReason(signal));
   }
+  const timed = budget.kind === "perAttempt" ? work : settleBefore(budget, work);
+  if (signal === void 0) return timed;
+  return new Promise((resolve, reject2) => {
+    const onAbort = () => {
+      reject2(readAbortReason(signal));
+    };
+    signal.addEventListener("abort", onAbort, { once: true });
+    timed.then((value) => {
+      signal.removeEventListener("abort", onAbort);
+      resolve(value);
+    }, (error) => {
+      signal.removeEventListener("abort", onAbort);
+      reject2(error);
+    });
+  });
 }
 function settleBefore(budget, work) {
   const remainingMs = readAttemptTimeoutMs(budget);
@@ -7830,9 +9408,10 @@ function settleBefore(budget, work) {
     });
   });
 }
-function waitWithin(budget, delayMs) {
+function waitWithin(budget, delayMs, signal) {
+  if (signal === null || signal === void 0 ? void 0 : signal.aborted) return Promise.reject(readAbortReason(signal));
   const remainingMs = readAttemptTimeoutMs(budget);
-  return wait(Math.min(delayMs, remainingMs));
+  return wait(Math.min(delayMs, remainingMs), signal);
 }
 function readJoinRetryDelayMs(retry) {
   const jitter = Math.floor(Math.random() * 250);
@@ -7860,15 +9439,14 @@ function classifyRoomMessage(msg, socket, poller) {
         room: new RundotServerRoom(msg, socket)
       };
     case "room:error":
+      var _msg$code;
       maybeLogPlaygroundDuplicateSessionHint(msg.code);
       console.error(`[WsMultiplayerApi] room:error code=${msg.code} message=${msg.message}`);
-      return {
-        kind: "failed",
-        code: msg.code ?? "ROOM_ERROR",
-        error: new Error(msg.message)
-      };
+      return failed((_msg$code = msg.code) !== null && _msg$code !== void 0 ? _msg$code : "ROOM_ERROR", msg.message);
+    case "room:ended":
+      return failed("ROOM_CLOSING", `The room ended during the join (${msg.reason})`);
     case "matchmaking:pending":
-      poller?.start();
+      poller === null || poller === void 0 || poller.onPending();
       return;
     case "matchmaking:idle":
       return failed("MATCHMAKING_IDLE", "Matchmaking is no longer active (pool expired or cancelled)");
@@ -7890,7 +9468,6 @@ function classifyRoomMessage(msg, socket, poller) {
     case "room:closing":
     case "room:closeCancelled":
     case "room:closed":
-    case "room:ended":
     case "chat:message":
     case "chat:history":
       return;
@@ -7901,6 +9478,11 @@ function classifyRoomMessage(msg, socket, poller) {
 function attemptJoin(attempt) {
   const socket = attempt.socket;
   const signal = attempt.signal;
+  if (signal === null || signal === void 0 ? void 0 : signal.aborted) return Promise.resolve({
+    kind: "failed",
+    code: "ABORTED",
+    error: readAbortReason(signal)
+  });
   return new Promise((resolve) => {
     let finished = false;
     const timer = setTimeout(() => finish(failed("TIMEOUT", attempt.timeoutMessage)), attempt.timeoutMs);
@@ -7912,11 +9494,12 @@ function attemptJoin(attempt) {
       });
     };
     function finish(outcome) {
+      var _attempt$onFinish;
       if (finished) return;
       finished = true;
       clearTimeout(timer);
-      signal?.removeEventListener("abort", onAbort);
-      attempt.onFinish?.(outcome);
+      signal === null || signal === void 0 || signal.removeEventListener("abort", onAbort);
+      (_attempt$onFinish = attempt.onFinish) === null || _attempt$onFinish === void 0 || _attempt$onFinish.call(attempt, outcome);
       if (outcome.kind === "failed") socket.close();
       resolve(outcome);
     }
@@ -7927,120 +9510,104 @@ function attemptJoin(attempt) {
         const outcome = attempt.onFrame(value);
         if (outcome) finish(outcome);
       },
-      onClose: () => finish(failed("DISCONNECTED", attempt.disconnectMessage))
+      onClose: (code) => finish(code === 4011 ? failed("ROOM_CLOSING", "The room ended during the join") : failed("DISCONNECTED", attempt.disconnectMessage))
     });
-    signal?.addEventListener("abort", onAbort, { once: true });
+    signal === null || signal === void 0 || signal.addEventListener("abort", onAbort, { once: true });
     socket.connect();
   });
-}
-function classifyGatewayMessage(value, grant, socket, signal) {
-  const msg = readGatewayPreJoinMessage(value);
-  if (msg === null) return void 0;
-  switch (msg.type) {
-    case "room:joined":
-    case "auth_success":
-      return {
-        kind: "joined",
-        room: new GatewayServerRoom({
-          raidId: grant.raidId,
-          playerId: grant.profileId,
-          slot: grant.slot,
-          authorityEpoch: grant.epoch
-        }, socket, signal)
-      };
-    case "room:error":
-    case "auth_error":
-    case "error":
-      return failed("GATEWAY_ERROR", msg.message ?? msg.reason ?? "Gateway authentication error");
-    default:
-      return;
-  }
-}
-function readGatewayPreJoinMessage(value) {
-  if (typeof value !== "object" || value === null) return null;
-  const type = "type" in value ? value.type : void 0;
-  const message = "message" in value ? value.message : void 0;
-  const reason = "reason" in value ? value.reason : void 0;
-  if (typeof type !== "string") return null;
-  return {
-    type,
-    ...typeof message === "string" ? { message } : {},
-    ...typeof reason === "string" ? { reason } : {}
-  };
 }
 function buildRoomRequest(roomType, action, opts) {
   return {
     roomType,
     action,
-    criteria: opts?.criteria,
-    createOptions: opts?.createOptions,
-    persistentKey: opts?.persistentKey
-  };
-}
-function buildGrantAuthMessage(grant) {
-  const nonce = grant.nonce ?? grant.jti;
-  const signedNonce = grant.signature ? `${nonce}:${grant.signature}` : void 0;
-  return {
-    type: "auth",
-    protocolVersion: 1,
-    ticket: grant.ticket ?? signedNonce ?? nonce ?? "",
-    action: "joinByGrant",
-    roomCode: grant.raidId,
-    _roomId: grant.raidId,
-    grant
+    criteria: opts === null || opts === void 0 ? void 0 : opts.criteria,
+    createOptions: opts === null || opts === void 0 ? void 0 : opts.createOptions,
+    persistentKey: opts === null || opts === void 0 ? void 0 : opts.persistentKey
   };
 }
 var MatchmakePoller = class {
-  socket;
-  intervalMs;
-  timer = null;
-  poll = {
-    type: "message",
-    msgType: "matchmaking:poll",
-    data: {}
-  };
   constructor(socket, intervalMs) {
     this.socket = socket;
     this.intervalMs = intervalMs;
+    _defineProperty(this, "timer", null);
+    _defineProperty(this, "stopped", false);
+    _defineProperty(this, "poll", {
+      type: "message",
+      msgType: "matchmaking:poll",
+      data: {}
+    });
   }
-  start() {
-    if (this.timer !== null) return;
-    this.timer = setInterval(() => this.socket.send(this.poll), this.intervalMs);
+  onPending() {
+    if (this.stopped || this.timer !== null) return;
+    this.timer = setTimeout(() => {
+      this.timer = null;
+      if (this.stopped) return;
+      this.socket.send(this.poll);
+    }, this.intervalMs);
   }
   stop() {
-    if (this.timer !== null) clearInterval(this.timer);
+    this.stopped = true;
+    if (this.timer !== null) clearTimeout(this.timer);
     this.timer = null;
   }
 };
 function failed(code, message) {
+  const error = new Error(message);
+  error.code = code;
   return {
     kind: "failed",
     code,
-    error: new Error(message)
+    error
   };
 }
 function readAbortReason(signal) {
-  return signal?.reason ?? /* @__PURE__ */ new Error("This operation was aborted");
+  return signal === void 0 ? /* @__PURE__ */ new Error("This operation was aborted") : signal.reason;
 }
-function wait(ms) {
-  return new Promise((resolve) => setTimeout(resolve, ms));
+function wait(ms, signal) {
+  if (signal === null || signal === void 0 ? void 0 : signal.aborted) return Promise.reject(readAbortReason(signal));
+  return new Promise((resolve, reject2) => {
+    const onAbort = () => {
+      clearTimeout(timer);
+      reject2(readAbortReason(signal));
+    };
+    const timer = setTimeout(() => {
+      signal === null || signal === void 0 || signal.removeEventListener("abort", onAbort);
+      resolve();
+    }, ms);
+    signal === null || signal === void 0 || signal.addEventListener("abort", onAbort, { once: true });
+  });
 }
 function assertNever(value) {
   throw new Error(`Unhandled join case ${JSON.stringify(value)}`);
 }
-var MULTIPLAYER_UNAVAILABLE = "MULTIPLAYER_UNAVAILABLE";
-var MultiplayerUnavailableError = class extends Error {
-  code = MULTIPLAYER_UNAVAILABLE;
-  constructor() {
-    super(`[RUN] Multiplayer isn't connected: no room server is configured where this game is running. Test multiplayer on Playground, or add rundotMultiplayerPlugin() to vite.config.ts to run a local room server. See "Testing multiplayer" in the Multiplayer API docs.`);
-    this.name = "MultiplayerUnavailableError";
-  }
-};
+function roomServerWsUrl(origin) {
+  const url = new URL("/ws", origin);
+  if (url.protocol === "http:") url.protocol = "ws:";
+  else if (url.protocol === "https:") url.protocol = "wss:";
+  else if (url.protocol !== "ws:" && url.protocol !== "wss:") throw new Error("Invalid room server origin");
+  return url.href;
+}
+var TICKET_NETWORK_FAILED = "TICKET_NETWORK_FAILED";
+function toTicketFetchError(error, signal) {
+  if ((signal === null || signal === void 0 ? void 0 : signal.aborted) === true) return signal.reason;
+  if (error instanceof TypeError) return Object.assign(new Error(`Ticket request failed: ${error.message}`, { cause: error }), { code: TICKET_NETWORK_FAILED });
+  return error;
+}
 var UnavailableMultiplayerApi = class {
+  /**
+  * This API sends no auth frame, so it keeps no name. It does not throw
+  * MultiplayerUnavailableError: the join that follows reports that error.
+  */
+  addClientCapability(name) {
+    assertClientCapabilityName(name);
+  }
   async createRoom() {
     throw new MultiplayerUnavailableError();
   }
   async joinRoomByCode() {
+    throw new MultiplayerUnavailableError();
+  }
+  async joinRoomById() {
     throw new MultiplayerUnavailableError();
   }
   async joinOrCreateRoom() {
@@ -8050,6 +9617,27 @@ var UnavailableMultiplayerApi = class {
     throw new MultiplayerUnavailableError();
   }
   async getUserRooms() {
+    throw new MultiplayerUnavailableError();
+  }
+  async listPublicRooms() {
+    throw new MultiplayerUnavailableError();
+  }
+  async invitePlayers() {
+    throw new MultiplayerUnavailableError();
+  }
+  async createStagedLobby() {
+    throw new MultiplayerUnavailableError();
+  }
+  async commitStagedLobby() {
+    throw new MultiplayerUnavailableError();
+  }
+  async transferStagedLobby() {
+    throw new MultiplayerUnavailableError();
+  }
+  async cancelStagedLobby() {
+    throw new MultiplayerUnavailableError();
+  }
+  async joinRoomWithAirlockTicket() {
     throw new MultiplayerUnavailableError();
   }
 };
@@ -8104,7 +9692,8 @@ function getOrCreateFakeTabProfile() {
   return profile;
 }
 function isPlaygroundActive() {
-  return typeof window !== "undefined" && !!window.__RUNDOT_GAME_PLAYGROUND__?.enabled;
+  var _RUNDOT_GAME_PLAYGROU;
+  return typeof window !== "undefined" && !!((_RUNDOT_GAME_PLAYGROU = window.__RUNDOT_GAME_PLAYGROUND__) === null || _RUNDOT_GAME_PLAYGROU === void 0 ? void 0 : _RUNDOT_GAME_PLAYGROU.enabled);
 }
 function readDevServerUrl() {
   return typeof window !== "undefined" ? window.__RUNDOT_MULTIPLAYER_DEV_SERVER__ : void 0;
@@ -8118,21 +9707,19 @@ function resolveDevIdentity(getProfile) {
       avatarUrl: fakeProfile.avatarUrl
     };
   }
-  const profile = getProfile?.();
+  const profile = getProfile === null || getProfile === void 0 ? void 0 : getProfile();
   return {
-    profileId: profile?.id,
-    username: profile?.username,
-    avatarUrl: profile?.avatarUrl
+    profileId: profile === null || profile === void 0 ? void 0 : profile.id,
+    username: profile === null || profile === void 0 ? void 0 : profile.username,
+    avatarUrl: profile === null || profile === void 0 ? void 0 : profile.avatarUrl
   };
 }
 var DevServerTicketProvider = class {
-  serverUrl;
-  getProfile;
   constructor(serverUrl, getProfile) {
     this.serverUrl = serverUrl;
     this.getProfile = getProfile;
   }
-  async requestTicket(req) {
+  async requestTicket(req, options) {
     const identity = resolveDevIdentity(this.getProfile);
     const body = {
       ...req,
@@ -8141,11 +9728,17 @@ var DevServerTicketProvider = class {
       username: identity.username,
       avatarUrl: identity.avatarUrl
     };
-    const resp = await fetch(`${this.serverUrl}/tickets`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body)
-    });
+    let resp;
+    try {
+      resp = await fetch(`${this.serverUrl}/tickets`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+        ...(options === null || options === void 0 ? void 0 : options.signal) !== void 0 ? { signal: options.signal } : {}
+      });
+    } catch (error) {
+      throw toTicketFetchError(error, options === null || options === void 0 ? void 0 : options.signal);
+    }
     if (!resp.ok) {
       const err = await resp.json().catch(() => ({ error: "Ticket request failed" }));
       throw new Error(err.error || "Ticket request failed");
@@ -8157,26 +9750,71 @@ function createDevDelegate(serverUrl, getProfile) {
   return new WsMultiplayerApi({
     serverUrl,
     ticketProvider: new DevServerTicketProvider(serverUrl, getProfile),
-    listUserRooms: async (_options) => {
+    listUserRooms: async (options) => {
       const { profileId } = resolveDevIdentity(getProfile);
-      const url = profileId ? `${serverUrl}/rooms?profileId=${encodeURIComponent(profileId)}` : `${serverUrl}/rooms`;
-      const resp = await fetch(url);
-      if (!resp.ok) throw new Error("Failed to list rooms");
+      const trimmedProfileId = typeof profileId === "string" ? profileId.trim() : "";
+      if (!trimmedProfileId) throw new Error("Not authenticated");
+      const params = new URLSearchParams({ profileId: trimmedProfileId });
+      if ((options === null || options === void 0 ? void 0 : options.includeSleeping) !== void 0) params.set("includeSleeping", String(options.includeSleeping));
+      if ((options === null || options === void 0 ? void 0 : options.includeDisposed) !== void 0) params.set("includeDisposed", String(options.includeDisposed));
+      const resp = await fetch(`${serverUrl}/rooms?${params.toString()}`);
+      if (!resp.ok) {
+        const err = await resp.json().catch(() => ({ error: "Failed to list rooms" }));
+        throw new Error(err.error || "Failed to list rooms");
+      }
       return (await resp.json()).rooms;
+    },
+    listPublicRooms: async (options) => {
+      const params = new URLSearchParams();
+      if ((options === null || options === void 0 ? void 0 : options.roomType) !== void 0) params.set("roomType", options.roomType);
+      if ((options === null || options === void 0 ? void 0 : options.limit) !== void 0) params.set("limit", String(options.limit));
+      const resp = await fetch(`${serverUrl}/v1/public-rooms?${params.toString()}`, { ...(options === null || options === void 0 ? void 0 : options.signal) !== void 0 ? { signal: options.signal } : {} });
+      if (!resp.ok) {
+        const err = await resp.json().catch(() => ({ error: "Failed to list public rooms" }));
+        throw new Error(err.error || "Failed to list public rooms");
+      }
+      return (await resp.json()).rooms;
+    },
+    inviteToRoom: async (roomId, recipientProfileIds, opts) => {
+      const { profileId } = resolveDevIdentity(getProfile);
+      const resp = await fetch(`${serverUrl}/__mp/invite`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          roomId,
+          recipientProfileIds,
+          ...profileId ? { senderProfileId: profileId } : {},
+          ...opts !== null && opts !== void 0 ? opts : {}
+        })
+      });
+      if (!resp.ok) {
+        const err = await resp.json().catch(() => ({ error: "Failed to send room invite" }));
+        throw new Error(err.error || "Failed to send room invite");
+      }
+      return await resp.json();
     }
   });
 }
 var DevServerMultiplayerApi = class {
-  delegate;
   constructor(serverUrl, options) {
-    this.delegate = createDevDelegate(serverUrl, options?.getProfile);
+    _defineProperty(this, "delegate", void 0);
+    this.delegate = createDevDelegate(serverUrl, options === null || options === void 0 ? void 0 : options.getProfile);
+  }
+  addClientCapability(name) {
+    this.delegate.addClientCapability(name);
   }
   async createRoom(roomType, opts) {
     validateRoomOptions(opts);
     return this.delegate.createRoom(roomType, opts);
   }
-  async joinRoomByCode(code) {
-    return this.delegate.joinRoomByCode(code);
+  async joinRoomByCode(code, opts) {
+    return this.delegate.joinRoomByCode(code, opts);
+  }
+  async joinRoomById(roomId, opts) {
+    return this.delegate.joinRoomById(roomId, opts);
+  }
+  async listPublicRooms(options) {
+    return this.delegate.listPublicRooms(options);
   }
   async joinOrCreateRoom(roomType, opts) {
     validateRoomOptions(opts);
@@ -8188,6 +9826,24 @@ var DevServerMultiplayerApi = class {
   }
   async getUserRooms(options) {
     return this.delegate.getUserRooms(options);
+  }
+  async invitePlayers(roomId, recipientProfileIds, opts) {
+    return this.delegate.invitePlayers(roomId, recipientProfileIds, opts);
+  }
+  async createStagedLobby(req) {
+    return this.delegate.createStagedLobby(req);
+  }
+  async commitStagedLobby(req) {
+    return this.delegate.commitStagedLobby(req);
+  }
+  async transferStagedLobby(req) {
+    return this.delegate.transferStagedLobby(req);
+  }
+  async cancelStagedLobby(req) {
+    return this.delegate.cancelStagedLobby(req);
+  }
+  async joinRoomWithAirlockTicket(ticket, opts) {
+    return this.delegate.joinRoomWithAirlockTicket(ticket, opts);
   }
 };
 function createLocalMultiplayerApi(options) {
@@ -8227,13 +9883,48 @@ function isActivityActionEvent(value) {
   if (candidate.activityId.trim().length === 0) return false;
   return isMediaPlaybackAction(candidate.action);
 }
+var RpcActivityApi = class {
+  constructor(rpcClient) {
+    this.rpcClient = rpcClient;
+  }
+  async startActivityAsync(intent) {
+    try {
+      return await this.rpcClient.call("H5_ACTIVITY_START", intent);
+    } catch (error) {
+      if (isUnsupportedMessageError(error)) return {
+        activityId: `unsupported:${intent.key}`,
+        status: "skipped",
+        reason: "unsupported_surface"
+      };
+      throw error;
+    }
+  }
+  updateActivity(input) {
+    this.rpcClient.notify("H5_ACTIVITY_UPDATE", input);
+  }
+  async endActivityAsync(input) {
+    try {
+      await this.rpcClient.call("H5_ACTIVITY_END", input);
+    } catch (error) {
+      if (isUnsupportedMessageError(error)) return;
+      throw error;
+    }
+  }
+  onActivityAction(callback) {
+    return this.rpcClient.onNotification("ACTIVITY_ACTION", (payload) => {
+      if (!isActivityActionEvent(payload)) return;
+      callback(payload);
+    });
+  }
+};
 var TAG = "Mock Activity";
 var MockActivityApi = class {
-  active = /* @__PURE__ */ new Map();
-  listeners = /* @__PURE__ */ new Set();
-  supported;
   constructor(options = {}) {
-    this.supported = options.supported ?? true;
+    var _options$supported;
+    _defineProperty(this, "active", /* @__PURE__ */ new Map());
+    _defineProperty(this, "listeners", /* @__PURE__ */ new Set());
+    _defineProperty(this, "supported", void 0);
+    this.supported = (_options$supported = options.supported) !== null && _options$supported !== void 0 ? _options$supported : true;
   }
   async startActivityAsync(intent) {
     const activityId = `mock-activity:${intent.key}`;
@@ -8276,16 +9967,19 @@ var MockActivityApi = class {
     for (const listener of [...this.listeners]) listener(event);
   }
 };
+function initializeActivity(rundotGameApi, host) {
+  rundotGameApi.activity = host.activity;
+}
 function createRpcAdminGenApi(rpcClient, messageIds) {
   return {
     async browse(params) {
-      return rpcClient.call(messageIds.browse, params ?? {});
+      return rpcClient.call(messageIds.browse, params !== null && params !== void 0 ? params : {});
     },
     async removeEntry(generationId) {
       await rpcClient.call(messageIds.removeEntry, { generationId });
     },
     async listReports(params) {
-      return rpcClient.call(messageIds.listReports, params ?? {});
+      return rpcClient.call(messageIds.listReports, params !== null && params !== void 0 ? params : {});
     },
     async resolveReport(reportId, action) {
       await rpcClient.call(messageIds.resolveReport, {
@@ -8341,15 +10035,14 @@ var MOCK_RELEASE_NOTES = [{
   publishedAt: (/* @__PURE__ */ new Date(Date.now() - 6048e5)).toISOString()
 }];
 var MockAppApi = class {
-  rundotGameApi;
-  adminUgc;
-  adminImageGen;
-  adminVideoGen;
-  adminSpriteGen;
-  adminAudioGen;
-  adminThreeDGen;
   constructor(rundotGameApi) {
     this.rundotGameApi = rundotGameApi;
+    _defineProperty(this, "adminUgc", void 0);
+    _defineProperty(this, "adminImageGen", void 0);
+    _defineProperty(this, "adminVideoGen", void 0);
+    _defineProperty(this, "adminSpriteGen", void 0);
+    _defineProperty(this, "adminAudioGen", void 0);
+    _defineProperty(this, "adminThreeDGen", void 0);
     this.adminUgc = new MockAdminUgcApi();
     this.adminImageGen = createMockAdminGenApi("adminImageGen");
     this.adminVideoGen = createMockAdminGenApi("adminVideoGen");
@@ -8358,7 +10051,8 @@ var MockAppApi = class {
     this.adminThreeDGen = createMockAdminGenApi("adminThreeDGen");
   }
   async getMyRole() {
-    const mockRole = this.rundotGameApi._mock?.app?.role;
+    var _this$rundotGameApi$_;
+    const mockRole = (_this$rundotGameApi$_ = this.rundotGameApi._mock) === null || _this$rundotGameApi$_ === void 0 || (_this$rundotGameApi$_ = _this$rundotGameApi$_.app) === null || _this$rundotGameApi$_ === void 0 ? void 0 : _this$rundotGameApi$_.role;
     if (mockRole === "owner" || mockRole === "editor" || mockRole === "none") {
       console.warn(`[RUN:mock] app.getMyRole() returning mock role: '${mockRole}'`);
       return mockRole;
@@ -8367,7 +10061,8 @@ var MockAppApi = class {
     return "none";
   }
   async resolveLaunchIntent(_options) {
-    const mockIntent = this.rundotGameApi._mock?.app?.launchIntent;
+    var _this$rundotGameApi$_2;
+    const mockIntent = (_this$rundotGameApi$_2 = this.rundotGameApi._mock) === null || _this$rundotGameApi$_2 === void 0 || (_this$rundotGameApi$_2 = _this$rundotGameApi$_2.app) === null || _this$rundotGameApi$_2 === void 0 ? void 0 : _this$rundotGameApi$_2.launchIntent;
     if (mockIntent) {
       console.warn(`[RUN:mock] app.resolveLaunchIntent() returning mock intent: '${mockIntent.kind}'`);
       return mockIntent;
@@ -8402,27 +10097,28 @@ var MockAttributionApi = class {
   }
 };
 var MockPlayableApi = class {
-  rundotGameApi;
-  preSaveHooks = /* @__PURE__ */ new Set();
-  _isPlayableMock = false;
-  /** Every cta() call, in order, for game tests. */
-  ctaCalls = [];
   constructor(rundotGameApi) {
+    _defineProperty(this, "rundotGameApi", void 0);
+    _defineProperty(this, "preSaveHooks", /* @__PURE__ */ new Set());
+    _defineProperty(this, "_isPlayableMock", false);
+    _defineProperty(this, "ctaCalls", []);
     this.rundotGameApi = rundotGameApi;
   }
   setPlayableMock(value) {
     this._isPlayableMock = value;
   }
   isPlayable() {
+    var _env$capabilities;
     const env = this.rundotGameApi._environmentData;
-    if (env?.executionMode === "playable" || env?.capabilities?.cta === true) return true;
+    if ((env === null || env === void 0 ? void 0 : env.executionMode) === "playable" || (env === null || env === void 0 || (_env$capabilities = env.capabilities) === null || _env$capabilities === void 0 ? void 0 : _env$capabilities.cta) === true) return true;
     return this._isPlayableMock;
   }
   async cta(options) {
+    var _env$capabilities2;
     console.info("[RUN:mock] Playable CTA triggered:", options);
-    this.ctaCalls.push(options ?? {});
+    this.ctaCalls.push(options !== null && options !== void 0 ? options : {});
     const env = this.rundotGameApi._environmentData;
-    if (options?.prompt && env?.capabilities?.ctaGate === true) return {
+    if ((options === null || options === void 0 ? void 0 : options.prompt) && (env === null || env === void 0 || (_env$capabilities2 = env.capabilities) === null || _env$capabilities2 === void 0 ? void 0 : _env$capabilities2.ctaGate) === true) return {
       completed: true,
       gate: "shown"
     };
@@ -8445,6 +10141,356 @@ var MockPlayableApi = class {
     for (const hook of this.preSaveHooks) await hook();
   }
 };
+function getPlaygroundConfig() {
+  if (typeof globalThis === "undefined") return null;
+  const config = globalThis.__RUNDOT_GAME_PLAYGROUND__;
+  if (!(config === null || config === void 0 ? void 0 : config.enabled)) return null;
+  return config;
+}
+var HOST_MOUNT_PARAM = "_pid";
+function mountParams(win) {
+  try {
+    var _win$location$search, _win$location;
+    return new URLSearchParams((_win$location$search = (_win$location = win.location) === null || _win$location === void 0 ? void 0 : _win$location.search) !== null && _win$location$search !== void 0 ? _win$location$search : "");
+  } catch {
+    return null;
+  }
+}
+function isInsideHostedEnvironment(win) {
+  if (!win) return false;
+  const params = mountParams(win);
+  if ((params === null || params === void 0 ? void 0 : params.get("forceLocal")) === "true") return false;
+  if (typeof win.ReactNativeWebView !== "undefined") return true;
+  return (params === null || params === void 0 ? void 0 : params.has(HOST_MOUNT_PARAM)) === true;
+}
+function parseMountConfig(win) {
+  var _win$location$search, _win$location, _win$location$hash, _win$location2;
+  const params = new URLSearchParams((_win$location$search = (_win$location = win.location) === null || _win$location === void 0 ? void 0 : _win$location.search) !== null && _win$location$search !== void 0 ? _win$location$search : "");
+  if (!params.has("_pid")) return null;
+  const hashParams = new URLSearchParams(((_win$location$hash = (_win$location2 = win.location) === null || _win$location2 === void 0 ? void 0 : _win$location2.hash) !== null && _win$location$hash !== void 0 ? _win$location$hash : "").replace(/^#/, ""));
+  return {
+    poolId: params.get("_pid") || "",
+    nonce: hashParams.get("_nonce") || params.get("_nonce") || "",
+    parentOrigin: params.get("_parent") || "",
+    appId: params.get("_appId") || "",
+    debug: params.get("_dbg") === "1"
+  };
+}
+function getMountConfig(win = typeof window !== "undefined" ? window : void 0) {
+  if (!win) return null;
+  if (win.__rundotConfig) return win.__rundotConfig;
+  const parsed = parseMountConfig(win);
+  if (!parsed) return null;
+  win.__rundotConfig = parsed;
+  if (!win.rundotGame) win.rundotGame = {};
+  win.rundotGame._config = {
+    ...win.rundotGame._config,
+    ...parsed
+  };
+  return parsed;
+}
+var RundotGameTransport = class {
+  constructor(pinnedParent) {
+    _defineProperty(this, "messageHandler", void 0);
+    _defineProperty(this, "onNotificationCallbacks", []);
+    _defineProperty(this, "onRundotGameMessageCallbacks", []);
+    _defineProperty(this, "onResponseCallbacks", []);
+    _defineProperty(this, "_instanceId", null);
+    _defineProperty(this, "isStarted", false);
+    _defineProperty(this, "isProcessingMessage", false);
+    _defineProperty(this, "pinnedParent", void 0);
+    this.pinnedParent = pinnedParent !== null && pinnedParent !== void 0 ? pinnedParent : null;
+    this.messageHandler = async (event) => {
+      const cfg = getMountConfig();
+      const expectedParentOrigin = this.parentOriginFor(cfg);
+      const expectedNonce = cfg && cfg.nonce || "";
+      if (!(this.pinnedParent === null && event.origin === "" && event.source == null)) {
+        if (expectedParentOrigin && event.origin !== expectedParentOrigin) return;
+        if (typeof window !== "undefined" && event.source !== window.parent) return;
+      }
+      this.isProcessingMessage = true;
+      let message;
+      if (typeof event.data === "string") try {
+        message = JSON.parse(event.data);
+      } catch {
+        this.isProcessingMessage = false;
+        return;
+      }
+      else message = event.data;
+      if (!message || typeof message.type !== "string") {
+        this.logInfo("No message found. Ignoring message...");
+        this.isProcessingMessage = false;
+        return;
+      }
+      if (expectedNonce && message.nonce !== expectedNonce) {
+        this.isProcessingMessage = false;
+        return;
+      }
+      this.notifyRundotGameMessageReceived(message);
+      if (message.type === "PAUSE" || message.type === "RESUME" || message.type === "AWAKE" || message.type === "SLEEP" || message.type === "QUIT" || message.type === "IDENTITY_CHANGED" || message.type === "BACK_BUTTON" || message.type === "H5_SYSTEM_FULLSCREEN_STATE_CHANGED" || message.type === "H5_SYSTEM_POINTER_INPUT" || message.type === "H5_SAFE_AREA_CHANGED" || message.type === "H5_DEVICE_CHANGED") {
+        const notification = {
+          type: "rpc-notification",
+          id: message.type,
+          payload: message.data
+        };
+        this.handleNotification(notification);
+        this.isProcessingMessage = false;
+        return;
+      }
+      const messageData = message.data;
+      if (!messageData) {
+        this.logWarn("No data found. Ignoring message...");
+        this.isProcessingMessage = false;
+        return;
+      }
+      if (message.type === "H5_SIMULATION_UPDATE") {
+        const notification = {
+          type: "rpc-notification",
+          id: message.type,
+          payload: message.data
+        };
+        this.handleNotification(notification);
+        this.isProcessingMessage = false;
+        return;
+      }
+      if (message.type === "H5_VIDEO_RESUME_FROM_NATIVE_PLAYBACK" || message.type === "H5_VIDEO_NATIVE_PLAYBACK_ERROR") {
+        const notification = {
+          type: "rpc-notification",
+          id: message.type,
+          payload: message.data
+        };
+        this.handleNotification(notification);
+        this.isProcessingMessage = false;
+        return;
+      }
+      if (message.type === "H5_VIDEO_GEN_JOB_STARTED") {
+        const notification = {
+          type: "rpc-notification",
+          id: message.type,
+          payload: message.data
+        };
+        this.handleNotification(notification);
+        this.isProcessingMessage = false;
+        return;
+      }
+      if (message.type === "NOTIFICATION_PARAMS_UPDATE") {
+        const notification = {
+          type: "rpc-notification",
+          id: message.type,
+          payload: message.data
+        };
+        this.handleNotification(notification);
+        this.isProcessingMessage = false;
+        return;
+      }
+      if (message.type === "CREDITS_BALANCE_UPDATE" || message.type === "CURRENCY_BALANCE_UPDATE") {
+        const notification = {
+          type: "rpc-notification",
+          id: message.type,
+          payload: message.data
+        };
+        this.handleNotification(notification);
+        this.isProcessingMessage = false;
+        return;
+      }
+      if (message.type === "H5_SUBS_STATUS_CHANGED") {
+        const notification = {
+          type: "rpc-notification",
+          id: message.type,
+          payload: message.data
+        };
+        this.handleNotification(notification);
+        this.isProcessingMessage = false;
+        return;
+      }
+      if (message.type === "ACTIVITY_ACTION") {
+        const notification = {
+          type: "rpc-notification",
+          id: message.type,
+          payload: message.data
+        };
+        this.handleNotification(notification);
+        this.isProcessingMessage = false;
+        return;
+      }
+      if (message.type === "GAMEPAD_SNAPSHOT" || message.type === "GAMEPAD_CONNECTED" || message.type === "GAMEPAD_DISCONNECTED") {
+        const notification = {
+          type: "rpc-notification",
+          id: message.type,
+          payload: message.data
+        };
+        this.handleNotification(notification);
+        this.isProcessingMessage = false;
+        return;
+      }
+      if (message.type === "H5_AI_CHAT_COMPLETION_STREAM_CHUNK" || message.type === "H5_AI_CHAT_COMPLETION_STREAM_DONE" || message.type === "H5_AI_CHAT_COMPLETION_STREAM_ERROR") {
+        const notification = {
+          type: "rpc-notification",
+          id: message.type,
+          payload: message.data
+        };
+        this.handleNotification(notification);
+        this.isProcessingMessage = false;
+        return;
+      }
+      if (message.type === "HOST_FLUSH_STATE") {
+        const notification = {
+          type: "rpc-notification",
+          id: message.type,
+          payload: message.data
+        };
+        this.handleNotification(notification);
+        this.isProcessingMessage = false;
+        return;
+      }
+      const requestId = messageData.requestId;
+      if (!requestId) {
+        this.logWarn("No requestId. Ignoring message...");
+        this.isProcessingMessage = false;
+        return;
+      }
+      if (message.type !== "H5_RESPONSE") {
+        this.logWarn(`Ignoring unknown message type: ${message.type}`);
+        this.isProcessingMessage = false;
+        return;
+      }
+      const success = messageData.success;
+      let error = void 0;
+      if (!success) error = {
+        message: messageData.error || "Unknown error",
+        ...messageData.errorCode ? { code: messageData.errorCode } : {},
+        ...messageData.errorDetail ? { detail: messageData.errorDetail } : {},
+        ...messageData.errorInfo ? { errorDetail: messageData.errorInfo } : {},
+        ...messageData.currencyShortfall ? { currencyShortfall: messageData.currencyShortfall } : {},
+        ...messageData.rewardRefusal ? { rewardRefusal: messageData.rewardRefusal } : {},
+        ...messageData.retryAfterMs !== void 0 ? { retryAfterMs: messageData.retryAfterMs } : {}
+      };
+      let result = messageData.value;
+      if (result === void 0) result = messageData.data;
+      const response = {
+        type: "rpc-response",
+        id: requestId,
+        result,
+        method: message.type,
+        error
+      };
+      await this.handleResponse(response);
+      this.isProcessingMessage = false;
+    };
+  }
+  onNotification(callback) {
+    this.onNotificationCallbacks.push(callback);
+    let unsubscribed = false;
+    return { unsubscribe: () => {
+      if (unsubscribed) return;
+      unsubscribed = true;
+      this.removeOnNotificationCallback(callback);
+    } };
+  }
+  onRequest(callback) {
+    throw new Error("Method not implemented.");
+  }
+  onResponse(callback) {
+    this.onResponseCallbacks.push(callback);
+    let unsubscribed = false;
+    return { unsubscribe: () => {
+      if (unsubscribed) return;
+      unsubscribed = true;
+      this.removeOnResponseCallback(callback);
+    } };
+  }
+  get instanceId() {
+    return this._instanceId;
+  }
+  set instanceId(instanceId) {
+    this._instanceId = instanceId;
+  }
+  sendRequest(request) {
+    const instanceId = this.instanceId || "unknown";
+    const message = {
+      type: request.method,
+      direction: "H5_TO_APP",
+      data: {
+        ...request.args && typeof request.args === "object" ? request.args : {},
+        requestId: request.id
+      },
+      instanceId,
+      timestamp: Date.now()
+    };
+    this.sendRundotGameMessage(message);
+  }
+  sendRundotGameMessage(message) {
+    const cfg = getMountConfig();
+    const nonce = cfg && cfg.nonce || "";
+    if (nonce && !message.nonce) message.nonce = nonce;
+    const messageAsString = JSON.stringify(message, null, 2);
+    const reactNativeWebView = this.pinnedParent === null ? window.ReactNativeWebView : void 0;
+    if (reactNativeWebView) reactNativeWebView.postMessage(messageAsString);
+    else {
+      const parentOrigin = this.parentOriginFor(cfg) || "*";
+      window.parent.postMessage(messageAsString, parentOrigin);
+    }
+  }
+  parentOriginFor(cfg) {
+    var _this$pinnedParent$pa;
+    if (this.pinnedParent) return (_this$pinnedParent$pa = this.pinnedParent.parentOrigin) !== null && _this$pinnedParent$pa !== void 0 ? _this$pinnedParent$pa : "";
+    return cfg && cfg.parentOrigin || "";
+  }
+  sendResponse(response) {
+    throw new Error("Method not implemented.");
+  }
+  start() {
+    if (this.isStarted) return;
+    this.isStarted = true;
+    getMountConfig();
+    window.addEventListener("message", this.messageHandler, true);
+    this.logInfo(`Started`);
+  }
+  stop() {
+    if (!this.isStarted) return;
+    this.isStarted = false;
+    window.removeEventListener("message", this.messageHandler, true);
+    this.logInfo(`Stopped`);
+  }
+  handleNotification(notification) {
+    for (const callback of [...this.onNotificationCallbacks]) {
+      if (!this.onNotificationCallbacks.includes(callback)) continue;
+      callback(notification);
+    }
+  }
+  async handleResponse(response) {
+    for (const callback of [...this.onResponseCallbacks]) {
+      if (!this.onResponseCallbacks.includes(callback)) continue;
+      if (await callback(response)) break;
+    }
+  }
+  removeOnResponseCallback(callback) {
+    const index = this.onResponseCallbacks.indexOf(callback);
+    if (index !== -1) this.onResponseCallbacks.splice(index, 1);
+  }
+  removeOnNotificationCallback(callback) {
+    const index = this.onNotificationCallbacks.indexOf(callback);
+    if (index !== -1) this.onNotificationCallbacks.splice(index, 1);
+  }
+  logInfo(message, ...params) {
+  }
+  logWarn(message, ...params) {
+    console.warn(`[RUN:transport] ${message}`, ...params);
+  }
+  onRundotGameMessage(callback) {
+    this.onRundotGameMessageCallbacks.push(callback);
+    let unsubscribed = false;
+    return { unsubscribe: () => {
+      if (unsubscribed) return;
+      unsubscribed = true;
+      const index = this.onRundotGameMessageCallbacks.indexOf(callback);
+      if (index !== -1) this.onRundotGameMessageCallbacks.splice(index, 1);
+    } };
+  }
+  notifyRundotGameMessageReceived(message) {
+    for (const callback of this.onRundotGameMessageCallbacks) callback(message);
+  }
+};
 var CLIP_CONTENT_TYPE = "clip";
 var PREFERRED_MIME_TYPES = [
   "video/mp4;codecs=h264,aac",
@@ -8464,32 +10510,39 @@ function selectMimeType(override) {
   throw new Error("[clips] no supported MediaRecorder mime type found");
 }
 function normalizeAudio(audio) {
+  var _audio$microphone, _audio$gameAudio;
   return {
-    microphone: audio?.microphone ?? true,
-    gameAudio: audio?.gameAudio ?? true
+    microphone: (_audio$microphone = audio === null || audio === void 0 ? void 0 : audio.microphone) !== null && _audio$microphone !== void 0 ? _audio$microphone : true,
+    gameAudio: (_audio$gameAudio = audio === null || audio === void 0 ? void 0 : audio.gameAudio) !== null && _audio$gameAudio !== void 0 ? _audio$gameAudio : true
   };
 }
 function resolveCanvas(target) {
   if (target instanceof HTMLCanvasElement) return target;
-  const selector = target ?? "canvas";
+  const selector = target !== null && target !== void 0 ? target : "canvas";
   const el = document.querySelector(selector);
   if (!(el instanceof HTMLCanvasElement)) throw new Error(`[clips] no <canvas> found for "${selector}"; pass options.canvas explicitly`);
   return el;
 }
 function isRecordingSupported() {
+  var _g$HTMLCanvasElement;
   const g = globalThis;
-  return typeof g.MediaRecorder !== "undefined" && typeof g.HTMLCanvasElement?.prototype?.captureStream === "function";
+  return typeof g.MediaRecorder !== "undefined" && typeof ((_g$HTMLCanvasElement = g.HTMLCanvasElement) === null || _g$HTMLCanvasElement === void 0 || (_g$HTMLCanvasElement = _g$HTMLCanvasElement.prototype) === null || _g$HTMLCanvasElement === void 0 ? void 0 : _g$HTMLCanvasElement.captureStream) === "function";
+}
+function isOpaqueOrigin() {
+  return typeof self !== "undefined" && self.origin === "null";
 }
 function isMicrophoneSupported() {
-  return typeof navigator !== "undefined" && typeof navigator.mediaDevices?.getUserMedia === "function";
+  var _navigator$mediaDevic;
+  return typeof navigator !== "undefined" && typeof ((_navigator$mediaDevic = navigator.mediaDevices) === null || _navigator$mediaDevic === void 0 ? void 0 : _navigator$mediaDevic.getUserMedia) === "function" && !isOpaqueOrigin();
 }
 function isCameraSupported() {
-  return typeof navigator !== "undefined" && typeof navigator.mediaDevices?.getUserMedia === "function" && typeof HTMLVideoElement !== "undefined";
+  var _navigator$mediaDevic2;
+  return typeof navigator !== "undefined" && typeof ((_navigator$mediaDevic2 = navigator.mediaDevices) === null || _navigator$mediaDevic2 === void 0 ? void 0 : _navigator$mediaDevic2.getUserMedia) === "function" && typeof HTMLVideoElement !== "undefined" && !isOpaqueOrigin();
 }
 async function queryDevicePermission(name) {
   try {
     const perms = navigator.permissions;
-    if (!perms?.query) return "granted";
+    if (!(perms === null || perms === void 0 ? void 0 : perms.query)) return "granted";
     const result = await perms.query({ name });
     if (result.state === "granted" || result.state === "denied" || result.state === "prompt") return result.state;
     return "granted";
@@ -8505,21 +10558,22 @@ var DEFAULT_PIP = {
   mirror: true
 };
 function normalizeCamera(camera) {
+  var _opts$facingMode, _opts$pip$position, _opts$pip, _opts$pip$widthFracti, _opts$pip2;
   if (!camera) return {
     enabled: false,
     facingMode: "user",
     pip: DEFAULT_PIP
   };
   const opts = camera === true ? {} : camera;
-  const facingMode = opts.facingMode ?? "user";
+  const facingMode = (_opts$facingMode = opts.facingMode) !== null && _opts$facingMode !== void 0 ? _opts$facingMode : "user";
   return {
     enabled: true,
     facingMode,
     pip: {
       ...DEFAULT_PIP,
       mirror: facingMode === "user",
-      position: opts.pip?.position ?? DEFAULT_PIP.position,
-      widthFraction: opts.pip?.widthFraction ?? DEFAULT_PIP.widthFraction
+      position: (_opts$pip$position = (_opts$pip = opts.pip) === null || _opts$pip === void 0 ? void 0 : _opts$pip.position) !== null && _opts$pip$position !== void 0 ? _opts$pip$position : DEFAULT_PIP.position,
+      widthFraction: (_opts$pip$widthFracti = (_opts$pip2 = opts.pip) === null || _opts$pip2 === void 0 ? void 0 : _opts$pip2.widthFraction) !== null && _opts$pip$widthFracti !== void 0 ? _opts$pip$widthFracti : DEFAULT_PIP.widthFraction
     }
   };
 }
@@ -8566,8 +10620,10 @@ function pipXY(position, containerW, containerH, pipW, pipH, margin) {
   }
 }
 var ClipRecorder = class {
-  active = null;
-  gameAudioNode = null;
+  constructor() {
+    _defineProperty(this, "active", null);
+    _defineProperty(this, "gameAudioNode", null);
+  }
   isRecording() {
     return this.active !== null;
   }
@@ -8575,10 +10631,11 @@ var ClipRecorder = class {
     this.gameAudioNode = node;
   }
   async start(options = {}) {
+    var _options$fps;
     if (this.active) throw new Error("[clips] a recording is already in progress");
     if (!isRecordingSupported()) throw new Error("[clips] recording is not supported in this environment");
     const canvas = resolveCanvas(options.canvas);
-    const fps = options.fps ?? DEFAULT_FPS;
+    const fps = (_options$fps = options.fps) !== null && _options$fps !== void 0 ? _options$fps : DEFAULT_FPS;
     const audio = normalizeAudio(options.audio);
     const useGameAudio = audio.gameAudio && this.gameAudioNode !== null;
     const width = canvas.width;
@@ -8590,6 +10647,7 @@ var ClipRecorder = class {
     let audioCleanup = null;
     let previewOverlay = null;
     try {
+      var _options$videoBitsPer, _options$maxDurationM;
       let micStream;
       let webcamVideo = null;
       if (camera.enabled) try {
@@ -8621,7 +10679,8 @@ var ClipRecorder = class {
           micStream.getTracks().forEach((t) => tracksToStop.push(t));
         } else camAudioTracks.forEach((t) => t.stop());
       } catch (camErr) {
-        options.onCameraUnavailable?.();
+        var _options$onCameraUnav;
+        (_options$onCameraUnav = options.onCameraUnavailable) === null || _options$onCameraUnav === void 0 || _options$onCameraUnav.call(options);
         webcamVideo = null;
       }
       if (audio.microphone && !micStream) {
@@ -8652,7 +10711,7 @@ var ClipRecorder = class {
       audioCleanup = this.attachAudio(recordStream, micStream, useGameAudio, tracksToStop);
       const recorder = new MediaRecorder(recordStream, {
         mimeType,
-        videoBitsPerSecond: options.videoBitsPerSecond ?? DEFAULT_BITRATE
+        videoBitsPerSecond: (_options$videoBitsPer = options.videoBitsPerSecond) !== null && _options$videoBitsPer !== void 0 ? _options$videoBitsPer : DEFAULT_BITRATE
       });
       const chunks = [];
       recorder.ondataavailable = (e) => {
@@ -8666,7 +10725,7 @@ var ClipRecorder = class {
         width,
         height,
         startedAt: Date.now(),
-        maxDurationMs: options.maxDurationMs ?? DEFAULT_MAX_DURATION_MS,
+        maxDurationMs: (_options$maxDurationM = options.maxDurationMs) !== null && _options$maxDurationM !== void 0 ? _options$maxDurationM : DEFAULT_MAX_DURATION_MS,
         tracksToStop,
         audioCleanup,
         manual,
@@ -8683,7 +10742,7 @@ var ClipRecorder = class {
       recorder.start();
     } catch (err) {
       this.active = null;
-      audioCleanup?.();
+      audioCleanup === null || audioCleanup === void 0 || audioCleanup();
       tracksToStop.forEach((t) => t.stop());
       if (previewOverlay) {
         previewOverlay.srcObject = null;
@@ -8694,7 +10753,8 @@ var ClipRecorder = class {
   }
   /** Adds one mixed audio track (game + mic) or a single source track to recordStream. */
   attachAudio(recordStream, micStream, useGameAudio, tracksToStop) {
-    const micTracks = micStream?.getAudioTracks() ?? [];
+    var _micStream$getAudioTr;
+    const micTracks = (_micStream$getAudioTr = micStream === null || micStream === void 0 ? void 0 : micStream.getAudioTracks()) !== null && _micStream$getAudioTr !== void 0 ? _micStream$getAudioTr : [];
     const gameNode = useGameAudio ? this.gameAudioNode : null;
     if (!gameNode && micTracks.length === 0) return null;
     if (!gameNode) {
@@ -8727,7 +10787,7 @@ var ClipRecorder = class {
   /** captureMode 'manual': snapshot the game canvas into the recording surface. */
   captureFrame() {
     const a = this.active;
-    const m2 = a?.manual;
+    const m2 = a === null || a === void 0 ? void 0 : a.manual;
     if (!m2) return;
     m2.ctx.drawImage(m2.gameCanvas, 0, 0, m2.width, m2.height);
     if (a.webcamVideo) this.drawPip(m2.ctx, a.webcamVideo, m2.width, m2.height, a.camera.pip);
@@ -8772,6 +10832,7 @@ var ClipRecorder = class {
   }
   /** Ends capture (stops recorder + releases mic/audio) but RETAINS chunks for stop(). */
   cap() {
+    var _active$onAutoStop;
     const active = this.active;
     if (!active || active.capped) return;
     active.capped = true;
@@ -8787,10 +10848,11 @@ var ClipRecorder = class {
       };
       active.recorder.stop();
     });
-    active.onAutoStop?.();
+    (_active$onAutoStop = active.onAutoStop) === null || _active$onAutoStop === void 0 || _active$onAutoStop.call(active);
   }
   startMaxDurationWatcher() {
-    const raf = globalThis.requestAnimationFrame?.bind(globalThis) ?? ((cb) => setTimeout(() => cb(Date.now()), 16));
+    var _globalThis$requestAn, _globalThis$requestAn2;
+    const raf = (_globalThis$requestAn = (_globalThis$requestAn2 = globalThis.requestAnimationFrame) === null || _globalThis$requestAn2 === void 0 ? void 0 : _globalThis$requestAn2.bind(globalThis)) !== null && _globalThis$requestAn !== void 0 ? _globalThis$requestAn : ((cb) => setTimeout(() => cb(Date.now()), 16));
     const tick = () => {
       const a = this.active;
       if (!a || a.capped) return;
@@ -8804,7 +10866,8 @@ var ClipRecorder = class {
   }
   /** Auto-mode composite loop: draws game canvas + PiP each frame. */
   startCompositeLoop() {
-    const raf = globalThis.requestAnimationFrame?.bind(globalThis) ?? ((cb) => setTimeout(() => cb(Date.now()), 16));
+    var _globalThis$requestAn3, _globalThis$requestAn4;
+    const raf = (_globalThis$requestAn3 = (_globalThis$requestAn4 = globalThis.requestAnimationFrame) === null || _globalThis$requestAn4 === void 0 ? void 0 : _globalThis$requestAn4.bind(globalThis)) !== null && _globalThis$requestAn3 !== void 0 ? _globalThis$requestAn3 : ((cb) => setTimeout(() => cb(Date.now()), 16));
     const tick = () => {
       const a = this.active;
       if (!a || a.capped || !a.manual || !a.webcamVideo) return;
@@ -8897,9 +10960,10 @@ var ClipRecorder = class {
   }
   /** Idempotent: stops mic/canvas/webcam tracks, disconnects audio nodes, removes overlay. */
   release(active) {
+    var _active$audioCleanup;
     if (active.released) return;
     active.released = true;
-    active.audioCleanup?.();
+    (_active$audioCleanup = active.audioCleanup) === null || _active$audioCleanup === void 0 || _active$audioCleanup.call(active);
     active.tracksToStop.forEach((t) => t.stop());
     if (active.previewOverlay) {
       active.previewOverlay.srcObject = null;
@@ -8916,19 +10980,21 @@ function extensionForMime(mimeType) {
   return mimeType.includes("mp4") ? "mp4" : "webm";
 }
 var ClipsApiImpl = class {
-  deps;
-  recorder;
   constructor(deps, recorderFactory = () => new ClipRecorder()) {
     this.deps = deps;
+    _defineProperty(this, "recorder", void 0);
     this.recorder = recorderFactory();
   }
   async isSupportedAsync() {
     const canRecord = isRecordingSupported();
+    let reason;
+    if (!canRecord) reason = "MediaRecorder/captureStream unavailable";
+    else if (isOpaqueOrigin()) reason = "camera and microphone are unavailable in this game document";
     return {
       canRecord,
       canUseMicrophone: canRecord && isMicrophoneSupported(),
       canUseCamera: canRecord && isCameraSupported(),
-      reason: canRecord ? void 0 : "MediaRecorder/captureStream unavailable"
+      reason
     };
   }
   getCaptureConsentAsync() {
@@ -8938,11 +11004,11 @@ var ClipsApiImpl = class {
     const existing = await this.deps.captureConsent.get();
     if (existing.status === "granted") return existing;
     if (existing.status === "denied") return existing;
-    if (await queryDevicePermission(opts?.includesCamera ? "camera" : "microphone") === "prompt") return {
+    if (await queryDevicePermission((opts === null || opts === void 0 ? void 0 : opts.includesCamera) ? "camera" : "microphone") === "prompt") return {
       status: "granted",
       canAskAgain: true
     };
-    return this.deps.captureConsent.request({ includesCamera: opts?.includesCamera });
+    return this.deps.captureConsent.request({ includesCamera: opts === null || opts === void 0 ? void 0 : opts.includesCamera });
   }
   useGameAudio(node) {
     this.recorder.useGameAudio(node);
@@ -8954,8 +11020,8 @@ var ClipsApiImpl = class {
     this.recorder.cancel();
   }
   async startRecordingAsync(options) {
-    const audio = normalizeAudio(options?.audio);
-    const camera = normalizeCamera(options?.camera);
+    const audio = normalizeAudio(options === null || options === void 0 ? void 0 : options.audio);
+    const camera = normalizeCamera(options === null || options === void 0 ? void 0 : options.camera);
     if (audio.microphone || camera.enabled) await this.ensureCaptureConsent({ includesCamera: camera.enabled });
     await this.recorder.start(options);
   }
@@ -8978,13 +11044,14 @@ var ClipsApiImpl = class {
     const consent = await this.deps.captureConsent.get();
     if (consent.status === "granted") return;
     if (consent.status === "denied") throw new Error("CAPTURE_CONSENT_DENIED");
-    const deviceState = await queryDevicePermission(opts?.includesCamera ? "camera" : "microphone");
+    const deviceState = await queryDevicePermission((opts === null || opts === void 0 ? void 0 : opts.includesCamera) ? "camera" : "microphone");
     if (deviceState === "prompt" || deviceState === "denied") return;
-    if ((await this.deps.captureConsent.request({ includesCamera: opts?.includesCamera })).status !== "granted") throw new Error("CAPTURE_CONSENT_DENIED");
+    if ((await this.deps.captureConsent.request({ includesCamera: opts === null || opts === void 0 ? void 0 : opts.includesCamera })).status !== "granted") throw new Error("CAPTURE_CONSENT_DENIED");
   }
   async stopRecordingAsync(persist) {
+    var _persist$persist, _fileEntry$mediaMetad;
     const clip = await this.recorder.stop();
-    if ((persist?.persist ?? "ugc") === "none") return { ...clip };
+    if (((_persist$persist = persist === null || persist === void 0 ? void 0 : persist.persist) !== null && _persist$persist !== void 0 ? _persist$persist : "ugc") === "none") return { ...clip };
     const quota = await this.deps.files.getQuota();
     if (clip.sizeBytes > quota.maxFileBytes) throw new Error(`[clips] clip is ${clip.sizeBytes} bytes which exceeds the ${quota.maxFileBytes}-byte upload cap; lower maxDurationMs, fps, or videoBitsPerSecond`);
     const key = `clips/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${extensionForMime(clip.mimeType)}`;
@@ -9008,13 +11075,13 @@ var ClipsApiImpl = class {
       throw err;
     }
     const data = {
-      ...persist?.data,
+      ...persist === null || persist === void 0 ? void 0 : persist.data,
       fileKey: upload.key,
       durationMs: clip.durationMs,
       width: clip.width,
       height: clip.height,
       mimeType: clip.mimeType,
-      codec: fileEntry.mediaMetadata?.codec
+      codec: (_fileEntry$mediaMetad = fileEntry.mediaMetadata) === null || _fileEntry$mediaMetad === void 0 ? void 0 : _fileEntry$mediaMetad.codec
     };
     let entry;
     try {
@@ -9022,8 +11089,8 @@ var ClipsApiImpl = class {
         contentType: CLIP_CONTENT_TYPE,
         data,
         isPublic: false,
-        title: persist?.title,
-        tags: persist?.tags
+        title: persist === null || persist === void 0 ? void 0 : persist.title,
+        tags: persist === null || persist === void 0 ? void 0 : persist.tags
       });
     } catch (err) {
       await this.deps.files.delete(upload.key).catch(() => void 0);
@@ -9037,9 +11104,10 @@ var ClipsApiImpl = class {
     };
   }
   async publishClipAsync(ugcId) {
+    var _entry$data;
     const entry = await this.deps.ugc.get(ugcId);
     if (!entry) throw new Error(`[clips] UGC entry "${ugcId}" not found`);
-    const fileKey = entry.data?.fileKey;
+    const fileKey = (_entry$data = entry.data) === null || _entry$data === void 0 ? void 0 : _entry$data.fileKey;
     if (typeof fileKey !== "string" || fileKey.length === 0) throw new Error(`[clips] UGC entry "${ugcId}" has no data.fileKey; refusing to publish a clip with no accessible file`);
     await this.deps.files.setVisibility(fileKey, "public");
     try {
@@ -9054,19 +11122,10 @@ var ClipsApiImpl = class {
   }
 };
 
-// node_modules/@series-inc/rundot-game-sdk/dist/playground-zthIi6j-.js
-var SDK_VERSION = "5.35.0";
-function getPlaygroundConfig() {
-  if (typeof globalThis === "undefined") return null;
-  const config = globalThis.__RUNDOT_GAME_PLAYGROUND__;
-  if (!config?.enabled) return null;
-  return config;
-}
-
-// node_modules/@series-inc/rundot-game-sdk/dist/clips-CSYM0e6F.js
+// node_modules/@series-inc/rundot-game-sdk/dist/clips-f4-5s4N3.js
 var RpcAdsApi = class {
-  rpcClient;
   constructor(rpcClient) {
+    _defineProperty(this, "rpcClient", void 0);
     this.rpcClient = rpcClient;
   }
   requestLifecycleResume() {
@@ -9108,15 +11167,15 @@ function initializeAds(rundotGameApiInstance, host) {
   rundotGameApiInstance.ads = host.ads;
 }
 var RpcAiApi = class {
-  rpcClient;
   constructor(rpcClient) {
+    _defineProperty(this, "rpcClient", void 0);
     this.rpcClient = rpcClient;
   }
   async decide(request) {
-    const state = serializeCanvasInState(request.state);
+    const state2 = serializeCanvasInState(request.state);
     return mapCreditsExhaustion(this.rpcClient.call("H5_AI_DECIDE", { request: {
       ...request,
-      state
+      state: state2
     } }, -1));
   }
   async requestChatCompletionAsync(request) {
@@ -9173,7 +11232,7 @@ var RpcAiApi = class {
       const cleanup = () => {
         for (const sub of subscriptions) sub.unsubscribe();
         subscriptions.length = 0;
-        if (onAbort && options?.signal) options.signal.removeEventListener("abort", onAbort);
+        if (onAbort && (options === null || options === void 0 ? void 0 : options.signal)) options.signal.removeEventListener("abort", onAbort);
         onAbort = null;
       };
       const pendingPreStart = [];
@@ -9186,14 +11245,15 @@ var RpcAiApi = class {
         cleanup();
       };
       const handleErrorNotification = (payload) => {
-        const message = payload.message ?? payload.error ?? "AI chat completion stream failed";
-        const candidateStatus = payload.statusCode ?? payload.status;
+        var _ref, _payload$message, _payload$statusCode, _ref2, _payload$code, _asCreditsExhaustedEr;
+        const message = (_ref = (_payload$message = payload.message) !== null && _payload$message !== void 0 ? _payload$message : payload.error) !== null && _ref !== void 0 ? _ref : "AI chat completion stream failed";
+        const candidateStatus = (_payload$statusCode = payload.statusCode) !== null && _payload$statusCode !== void 0 ? _payload$statusCode : payload.status;
         const status = typeof candidateStatus === "number" && Number.isInteger(candidateStatus) && candidateStatus >= 400 && candidateStatus <= 599 ? candidateStatus : 0;
-        const code = payload.code ?? payload.error ?? "STREAM_FAILED";
-        const error = asCreditsExhaustedError(Object.assign(new Error(message), {
+        const code = (_ref2 = (_payload$code = payload.code) !== null && _payload$code !== void 0 ? _payload$code : payload.error) !== null && _ref2 !== void 0 ? _ref2 : "STREAM_FAILED";
+        const error = (_asCreditsExhaustedEr = asCreditsExhaustedError(Object.assign(new Error(message), {
           code: payload.code,
           detail: payload.detail
-        })) ?? new RundotApiError(code, message, status);
+        }))) !== null && _asCreditsExhaustedEr !== void 0 ? _asCreditsExhaustedEr : new RundotApiError(code, message, status);
         push({
           kind: "error",
           error
@@ -9241,7 +11301,7 @@ var RpcAiApi = class {
             handleErrorNotification(payload);
           });
           subscriptions.push(chunkSub, doneSub, errSub);
-          if (options?.signal) {
+          if (options === null || options === void 0 ? void 0 : options.signal) {
             if (options.signal.aborted) {
               push({
                 kind: "error",
@@ -9384,20 +11444,22 @@ var MockAiApi = class MockAiApi2 {
   * so a tool loop terminates instead of calling the same tool forever.
   */
   async *mockCompletionStream(request, options) {
+    var _request$tools;
     const usage = {
       prompt_tokens: 0,
       completion_tokens: 0,
       total_tokens: 0
     };
-    const tool = request.tools?.[0];
+    const tool = (_request$tools = request.tools) === null || _request$tools === void 0 ? void 0 : _request$tools[0];
     if (tool && !MockAiApi2.hasToolResult(request)) {
+      var _options$signal;
       yield {
         type: "tool_call_chunk",
         index: 0,
         id: `mock-tool-${tool.name}-1`,
         name: tool.name
       };
-      if (options?.signal?.aborted) return;
+      if (options === null || options === void 0 || (_options$signal = options.signal) === null || _options$signal === void 0 ? void 0 : _options$signal.aborted) return;
       yield {
         type: "tool_call_chunk",
         index: 0,
@@ -9415,7 +11477,8 @@ var MockAiApi = class MockAiApi2 {
       "This is a canned response; ",
       "connect a backend for a real one."
     ]) {
-      if (options?.signal?.aborted) return;
+      var _options$signal2;
+      if (options === null || options === void 0 || (_options$signal2 = options.signal) === null || _options$signal2 === void 0 ? void 0 : _options$signal2.aborted) return;
       yield {
         type: "delta",
         text
@@ -9437,6 +11500,7 @@ var MockAiApi = class MockAiApi2 {
   * SDK consumers' tool-flow unit tests stable without a real provider.
   */
   buildMockToolCallResponse(request) {
+    var _request$model;
     const tool = request.tools[0];
     const toolCalls = [{
       id: `mock-tool-${tool.name}-1`,
@@ -9447,7 +11511,7 @@ var MockAiApi = class MockAiApi2 {
       id: "mock-completion-1",
       object: "chat.completion",
       created: 0,
-      model: request.model ?? "mock",
+      model: (_request$model = request.model) !== null && _request$model !== void 0 ? _request$model : "mock",
       choices: [{
         index: 0,
         message: {
@@ -9499,14 +11563,6 @@ function initializeAi(rundotGameApi, _host) {
     }
   };
 }
-function isUnsupportedMessageError(error) {
-  if (error instanceof Error) return error.message.includes("Unsupported message type") || error.message.includes("HANDLER_NOT_IMPLEMENTED");
-  if (typeof error === "object" && error !== null && "error" in error) {
-    const errStr = String(error.error);
-    return errStr.includes("Unsupported message type") || errStr.includes("HANDLER_NOT_IMPLEMENTED");
-  }
-  return false;
-}
 function base64ToArrayBuffer(base64) {
   const binaryString = atob(base64);
   const len = binaryString.length;
@@ -9548,9 +11604,9 @@ async function readChunkInto(source, position, length, target) {
 }
 var DEFAULT_CHUNK_BYTES = 2097152;
 var RpcAssetLibraryApi = class {
-  rpcClient;
-  rundotGameApi;
   constructor(rpcClient, rundotGameApi) {
+    _defineProperty(this, "rpcClient", void 0);
+    _defineProperty(this, "rundotGameApi", void 0);
     this.rpcClient = rpcClient;
     this.rundotGameApi = rundotGameApi;
   }
@@ -9619,8 +11675,8 @@ function initializeTextGen(rundotGameApi, host) {
   rundotGameApi.textGen = host.textGen;
 }
 var RpcAnalyticsApi = class {
-  rpcClient;
   constructor(rpcClient) {
+    _defineProperty(this, "rpcClient", void 0);
     this.rpcClient = rpcClient;
   }
   async recordCustomEvent(eventName, payload) {
@@ -9644,335 +11700,9 @@ function initializeAnalytics(rundotGameApiInstance, host) {
   };
   rundotGameApiInstance.analytics = host.analytics;
 }
-var RpcAvatarApi = class RpcAvatarApi2 {
-  static didWarn = false;
-  warnDeprecated() {
-    if (!RpcAvatarApi2.didWarn) {
-      RpcAvatarApi2.didWarn = true;
-      console.warn("[SDK] Avatar3D API is deprecated and will be removed in a future release.");
-    }
-  }
-  rundotGameApi;
-  rpcClient;
-  constructor(rpcClient, rundotGameApi) {
-    this.rpcClient = rpcClient;
-    this.rundotGameApi = rundotGameApi;
-  }
-  async downloadAssetPaths() {
-    this.warnDeprecated();
-    const rundotGameApi = this.rundotGameApi;
-    const manifestUrl = rundotGameApi.cdn.resolveAvatarAssetUrl("assets.json");
-    const categories = (await this.fetchFromCdn(manifestUrl)).categories || {};
-    const assetPaths = {};
-    for (const categoryKey in categories) {
-      const categoryData = categories[categoryKey];
-      const categoryPath = categoryKey;
-      assetPaths[categoryKey] = (categoryData?.assets || []).map((asset) => {
-        return rundotGameApi.cdn.resolveAvatarAssetUrl(categoryPath + "/" + asset.filename);
-      });
-    }
-    return assetPaths;
-  }
-  async downloadManifest() {
-    this.warnDeprecated();
-    const manifestUrl = this.rundotGameApi.cdn.resolveAvatarAssetUrl("assets.json");
-    return await this.fetchFromCdn(manifestUrl);
-  }
-  async loadAvatar(avatarId) {
-    this.warnDeprecated();
-    return await this.rpcClient.call("H5_AVATAR3D_LOAD", { avatar3dId: avatarId });
-  }
-  saveAvatar(config) {
-    this.warnDeprecated();
-    return this.rpcClient.call("H5_AVATAR3D_SAVE", { config });
-  }
-  deleteAvatar() {
-    this.warnDeprecated();
-    return this.rpcClient.call("H5_AVATAR3D_DELETE");
-  }
-  async showEditor(options) {
-    this.warnDeprecated();
-    const rawResult = await this.rpcClient.call("H5_STACK_PUSH_REQUEST", {
-      targetAppId: "AVATAR3D",
-      contextData: options?.contextData || {},
-      appParams: {
-        currentAvatar: options?.currentAvatar,
-        onSave: options?.onSave,
-        onCancel: options?.onCancel
-      }
-    });
-    return {
-      wasChanged: rawResult.wasChanged || false,
-      config: rawResult.config || null,
-      savedAvatarId: rawResult.savedAvatarId || null
-    };
-  }
-  async fetchFromCdn(url) {
-    const response = await fetch(url, {
-      method: "GET",
-      headers: {
-        Accept: "application/json, text/plain, */*",
-        "Content-Type": "application/json"
-      },
-      mode: "cors",
-      cache: "no-cache"
-    });
-    if (!response.ok) throw new Error(`CDN fetch failed: ${response.status} ${response.statusText}`);
-    return await response.json();
-  }
-};
-function initializeAvatar3d(rundotGameApi, host) {
-  rundotGameApi.loadAvatar3dAsync = host.avatar3d.loadAvatar.bind(host.avatar3d);
-  rundotGameApi.saveAvatar3dAsync = host.avatar3d.saveAvatar.bind(host.avatar3d);
-  rundotGameApi.deleteAvatar3dAsync = host.avatar3d.deleteAvatar.bind(host.avatar3d);
-  rundotGameApi.downloadAvatar3dManifestAsync = host.avatar3d.downloadManifest.bind(host.avatar3d);
-  rundotGameApi.showAvatar3dEditorAsync = host.avatar3d.showEditor.bind(host.avatar3d);
-  rundotGameApi.downloadAvatar3dAssetPathsAsync = host.avatar3d.downloadAssetPaths.bind(host.avatar3d);
-}
-var FILE_EXTENSION_PATTERN = /\.(html?|php|jsp|aspx?)$/i;
-var PER_APP_SUBDOMAIN_HOST_PATTERN = /^[a-z0-9-]+\.h5-apps\.(?:[a-z0-9-]+\.)?getreel\.com$/;
-var PER_APP_LOCAL_HOST_PATTERN = /^[a-z0-9-]+\.h5-apps\.localhost(?::\d+)?$/;
-function isPerAppSubdomain(host) {
-  return PER_APP_SUBDOMAIN_HOST_PATTERN.test(host) || PER_APP_LOCAL_HOST_PATTERN.test(host);
-}
-function cleanPathSegments(url) {
-  const pathParts = url.pathname.split("/").filter((part) => part.length > 0);
-  const lastPart = pathParts[pathParts.length - 1];
-  if (lastPart && FILE_EXTENSION_PATTERN.test(lastPart)) return pathParts.slice(0, -1);
-  return pathParts;
-}
-function parseCdnLocationFromUrl(url) {
-  if (isPerAppSubdomain(url.host)) {
-    const cleanedParts2 = cleanPathSegments(url);
-    if (cleanedParts2.length < 1) return null;
-    const gameId2 = url.host.split(".")[0];
-    const version2 = cleanedParts2[0];
-    return {
-      bucketBaseUrl: url.origin,
-      gameId: gameId2,
-      version: version2,
-      shape: "per-app"
-    };
-  }
-  const cleanedParts = cleanPathSegments(url);
-  if (cleanedParts.length < 3) return null;
-  const version = cleanedParts[cleanedParts.length - 1];
-  const gameId = cleanedParts[cleanedParts.length - 2];
-  const bucketPath = cleanedParts.slice(0, -2).join("/");
-  return {
-    bucketBaseUrl: bucketPath ? `${url.origin}/${bucketPath}` : url.origin,
-    gameId,
-    version,
-    shape: "legacy"
-  };
-}
-function parseCdnLocationFromWindow() {
-  if (typeof window === "undefined") return null;
-  try {
-    return parseCdnLocationFromUrl(new URL(window.location.href));
-  } catch {
-    return null;
-  }
-}
-var HostCdnApi = class HostCdnApi2 extends BaseCdnApi {
-  static CDN_FOLDER_NAME = "cdn-assets";
-  static MANIFEST_FILE_PREFIX = "manifest_";
-  static SHARED_ASSETS_CDN_BASE = "https://venus-static-01293ak.web.app";
-  bucketBaseUrl;
-  gameId;
-  version;
-  shape;
-  rpcClient;
-  manifestCache = null;
-  manifestPromise = null;
-  constructor(rpcClient) {
-    super();
-    this.rpcClient = rpcClient;
-    const { bucketBaseUrl, gameId, version, shape } = this.computeCdnInfo();
-    this.bucketBaseUrl = this.normalizeBaseUrl(bucketBaseUrl);
-    this.gameId = gameId;
-    this.version = version;
-    this.shape = shape;
-  }
-  getCdnAssetsBaseUrl() {
-    if (this.shape === "per-app") return `${this.bucketBaseUrl}/${HostCdnApi2.CDN_FOLDER_NAME}`;
-    return `${this.bucketBaseUrl}/${this.gameId}/${HostCdnApi2.CDN_FOLDER_NAME}`;
-  }
-  getCdnBaseUrl() {
-    return this.bucketBaseUrl;
-  }
-  getSharedAssetsCdnBaseUrl() {
-    return HostCdnApi2.SHARED_ASSETS_CDN_BASE;
-  }
-  /**
-  * Compute CDN information from the current window location.
-  *
-  * Accepts both supported URL shapes — see `parseCdnLocationFromUrl` in
-  * cdn-url-utils for the layouts. The shape discriminator is propagated
-  * to {@link getCdnAssetsBaseUrl}.
-  *
-  * @throws {Error} If not in browser environment or URL structure doesn't match either expected shape
-  */
-  computeCdnInfo() {
-    if (typeof window === "undefined") throw new Error("[RUN] Cannot construct CDN URL: window is undefined (not in browser environment)");
-    const location = parseCdnLocationFromWindow();
-    if (location === null) throw new Error(`[RUN] Cannot construct CDN URL: location matches neither per-app subdomain (<gameId>.h5-apps.<env>.getreel.com/<version>/...) nor legacy single-host (/{bucket}/{gameId}/{version}/...). Got: ${window.location.href}`);
-    return location;
-  }
-  /**
-  * Fetch directly from CDN root (bucket root).
-  * This is the primitive fetch operation that accesses files from the bucket base URL.
-  *
-  * @param subPath - Path relative to bucket root (e.g., "othergame/bundle.stow", "game123/cdn-assets/file.png")
-  * @param options - Optional fetch options including timeout
-  * @returns Promise<Blob> - The asset data as a Blob
-  *
-  * @example
-  * // App URL: https://h5-apps.dev.com/development/game123/v1.0.0/
-  * // fetchFromCdn("othergame/asset.png")
-  * // → https://h5-apps.dev.com/development/othergame/asset.png
-  */
-  async fetchFromCdn(subPath, options) {
-    const url = this.buildCdnUrl(subPath, this.bucketBaseUrl);
-    return this.executeFetch(url, options);
-  }
-  /**
-  * Resolve a logical asset path to its actual CDN URL.
-  * Uses RPC to delegate resolution to the Client App (which handles entitlements
-  * and signed URLs). Falls back to legacy manifest-based resolution if the
-  * Client App doesn't have the CDN handler.
-  */
-  async resolveAssetUrl(subPath) {
-    const normalizedPath = this.cleanSubPath(subPath);
-    try {
-      return (await this.rpcClient.call("H5_CDN_RESOLVE_ASSET_URL", { assetPath: normalizedPath })).url;
-    } catch (error) {
-      if (this.isUnsupportedMessageError(error)) return this.legacyResolveAssetUrl(normalizedPath);
-      throw error;
-    }
-  }
-  /**
-  * Batch resolve multiple asset paths to their CDN URLs.
-  * Returns per-path results — a missing entitlement on one path does not fail the batch.
-  */
-  async resolveAssetUrls(subPaths) {
-    const normalizedPaths = subPaths.map((p) => this.cleanSubPath(p));
-    try {
-      return (await this.rpcClient.call("H5_CDN_RESOLVE_ASSET_URLS", { assetPaths: normalizedPaths })).results;
-    } catch (error) {
-      if (this.isUnsupportedMessageError(error)) return this.legacyResolveAssetUrls(subPaths, normalizedPaths);
-      throw error;
-    }
-  }
-  /**
-  * Refresh the Client App's entitlement cache.
-  * Call after a purchase or reward grant so newly acquired entitlements take effect.
-  */
-  async refreshEntitlements() {
-    try {
-      await this.rpcClient.call("H5_CDN_REFRESH_ENTITLEMENTS", {});
-    } catch (error) {
-      if (this.isUnsupportedMessageError(error)) return;
-      throw error;
-    }
-  }
-  /**
-  * Legacy fallback — fetches manifest directly and builds public URL.
-  * Only works for public assets. Protected assets throw a clear error.
-  */
-  async legacyResolveAssetUrl(normalizedPath) {
-    const manifest = await this.getManifestLegacy();
-    const entry = manifest.files[normalizedPath];
-    if (!entry) throw new Error(`[RUN] Asset not found in manifest: ${normalizedPath}. Available paths: ${Object.keys(manifest.files).join(", ")}`);
-    const hash = typeof entry === "string" ? entry : entry.hash;
-    if (typeof entry === "object" && entry.protected === true) throw new Error(`[RUN] Asset "${normalizedPath}" requires entitlement validation. Update the Client App to a version that supports CDN entitlements.`);
-    const extensionMatch = normalizedPath.match(/\.([^.]+)$/);
-    const extension = extensionMatch ? extensionMatch[1] : "";
-    const actualFilename = extension ? `${hash}.${extension}` : hash;
-    return this.buildCdnUrl(actualFilename, this.getCdnAssetsBaseUrl());
-  }
-  async legacyResolveAssetUrls(originalPaths, normalizedPaths) {
-    return Promise.all(normalizedPaths.map(async (p, i) => {
-      try {
-        const url = await this.legacyResolveAssetUrl(p);
-        return {
-          path: originalPaths[i],
-          status: "ok",
-          url
-        };
-      } catch (error) {
-        const isEntitlementError = error instanceof Error && error.message.includes("requires entitlement validation");
-        return {
-          path: originalPaths[i],
-          status: "error",
-          error: isEntitlementError ? "ENTITLEMENT_REQUIRED" : "ASSET_NOT_FOUND"
-        };
-      }
-    }));
-  }
-  isUnsupportedMessageError(error) {
-    if (error instanceof Error) return error.message.includes("Unsupported message type");
-    if (typeof error === "object" && error !== null && "error" in error) return String(error.error).includes("Unsupported message type");
-    return false;
-  }
-  /**
-  * Fetch an asset using the manifest to resolve the actual hashed filename.
-  *
-  * @param relativePath - The logical path to the asset (e.g., "/assets/sample.json" or "assets/sample.json")
-  * @param options - Optional fetch options including timeout
-  * @returns Promise<Blob> - The asset data as a Blob
-  * @throws {Error} If the asset is not found in the manifest or the fetch fails
-  */
-  async fetchAsset(relativePath, options) {
-    const resolvedUrl = await this.resolveAssetUrl(relativePath);
-    return this.executeFetch(resolvedUrl, options);
-  }
-  /**
-  * Get the manifest (legacy fallback), either from cache or by fetching it.
-  * Uses promise caching to prevent multiple simultaneous fetches.
-  */
-  async getManifestLegacy() {
-    if (this.manifestCache) return this.manifestCache;
-    if (this.manifestPromise) return this.manifestPromise;
-    this.manifestPromise = this.fetchManifestLegacy();
-    try {
-      const manifest = await this.manifestPromise;
-      this.manifestCache = manifest;
-      return manifest;
-    } finally {
-      this.manifestPromise = null;
-    }
-  }
-  /**
-  * Fetch the manifest file from the CDN (legacy fallback).
-  * The manifest filename is based on the version: manifest_{version}.json
-  */
-  async fetchManifestLegacy() {
-    const manifestFilename = `${HostCdnApi2.MANIFEST_FILE_PREFIX}${this.version}.json`;
-    const manifestUrl = this.buildCdnUrl(manifestFilename, this.getCdnAssetsBaseUrl());
-    try {
-      const response = await fetch(manifestUrl, {
-        method: "GET",
-        headers: { Accept: "application/json" },
-        mode: "cors",
-        cache: "default"
-      });
-      if (!response.ok) throw new Error(`HTTP ${response.status}: ${response.statusText}`);
-      const manifest = await response.json();
-      if (!manifest.files || typeof manifest.files !== "object") throw new Error('Invalid manifest structure: missing or invalid "files" property');
-      return manifest;
-    } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      throw new Error(`[RUN] Failed to fetch CDN manifest (${manifestFilename}): ${message}`);
-    }
-  }
-};
-function initializeCdn(rundotGameApi, host) {
-  rundotGameApi.cdn = host.cdn;
-}
 var HostDeviceApi = class {
-  rundotGameApi;
   constructor(rundotGameApi) {
+    _defineProperty(this, "rundotGameApi", void 0);
     this.rundotGameApi = rundotGameApi;
   }
   getDevice() {
@@ -9982,180 +11712,33 @@ var HostDeviceApi = class {
   }
 };
 var HostEnvironmentApi = class {
-  rundotGameApi;
   constructor(rundotGameApi) {
+    _defineProperty(this, "rundotGameApi", void 0);
     this.rundotGameApi = rundotGameApi;
   }
   getEnvironment() {
+    var _environment$capabili, _environment$capabili2, _environment$capabili3, _environment$capabili4, _ref, _environment$capabili5, _environment$capabili6, _environment$capabili7, _environment$capabili8, _environment$capabili9, _environment$capabili10, _environment$capabili11, _environment$capabili12, _environment$capabili13, _environment$capabili14, _environment$capabili15, _environment$capabili16, _environment$capabili17, _environment$capabili18, _environment$capabili19, _environment$isSteamD, _environment$isSteamD2, _environment$executio;
     const environment = this.rundotGameApi._environmentData;
     if (!environment) throw new Error("[RUN] Environment not available. SDK initialization has not completed. Check the SDK initialization error in the console before calling getEnvironment().");
     return {
       ...environment,
       capabilities: {
-        ads: environment.capabilities?.ads ?? true,
-        purchases: environment.capabilities?.purchases ?? true,
-        subscriptions: environment.capabilities?.subscriptions ?? environment.capabilities?.purchases ?? true,
-        fullscreen: environment.capabilities?.fullscreen ?? "unavailable",
-        pointerLock: environment.capabilities?.pointerLock ?? false,
-        cta: environment.capabilities?.cta ?? environment.executionMode === "playable",
-        ctaGate: environment.capabilities?.ctaGate ?? false,
-        persistence: environment.capabilities?.persistence ?? "cloud",
-        online: environment.capabilities?.online ?? true
+        ads: (_environment$capabili = (_environment$capabili2 = environment.capabilities) === null || _environment$capabili2 === void 0 ? void 0 : _environment$capabili2.ads) !== null && _environment$capabili !== void 0 ? _environment$capabili : true,
+        purchases: (_environment$capabili3 = (_environment$capabili4 = environment.capabilities) === null || _environment$capabili4 === void 0 ? void 0 : _environment$capabili4.purchases) !== null && _environment$capabili3 !== void 0 ? _environment$capabili3 : true,
+        subscriptions: (_ref = (_environment$capabili5 = (_environment$capabili6 = environment.capabilities) === null || _environment$capabili6 === void 0 ? void 0 : _environment$capabili6.subscriptions) !== null && _environment$capabili5 !== void 0 ? _environment$capabili5 : (_environment$capabili7 = environment.capabilities) === null || _environment$capabili7 === void 0 ? void 0 : _environment$capabili7.purchases) !== null && _ref !== void 0 ? _ref : true,
+        fullscreen: (_environment$capabili8 = (_environment$capabili9 = environment.capabilities) === null || _environment$capabili9 === void 0 ? void 0 : _environment$capabili9.fullscreen) !== null && _environment$capabili8 !== void 0 ? _environment$capabili8 : "unavailable",
+        pointerLock: (_environment$capabili10 = (_environment$capabili11 = environment.capabilities) === null || _environment$capabili11 === void 0 ? void 0 : _environment$capabili11.pointerLock) !== null && _environment$capabili10 !== void 0 ? _environment$capabili10 : false,
+        cta: (_environment$capabili12 = (_environment$capabili13 = environment.capabilities) === null || _environment$capabili13 === void 0 ? void 0 : _environment$capabili13.cta) !== null && _environment$capabili12 !== void 0 ? _environment$capabili12 : environment.executionMode === "playable",
+        ctaGate: (_environment$capabili14 = (_environment$capabili15 = environment.capabilities) === null || _environment$capabili15 === void 0 ? void 0 : _environment$capabili15.ctaGate) !== null && _environment$capabili14 !== void 0 ? _environment$capabili14 : false,
+        persistence: (_environment$capabili16 = (_environment$capabili17 = environment.capabilities) === null || _environment$capabili17 === void 0 ? void 0 : _environment$capabili17.persistence) !== null && _environment$capabili16 !== void 0 ? _environment$capabili16 : "cloud",
+        online: (_environment$capabili18 = (_environment$capabili19 = environment.capabilities) === null || _environment$capabili19 === void 0 ? void 0 : _environment$capabili19.online) !== null && _environment$capabili18 !== void 0 ? _environment$capabili18 : true
       },
-      isSteamDesktop: environment.isSteamDesktop ?? false,
-      isSteamDeck: environment.isSteamDeck ?? false,
-      executionMode: environment.executionMode ?? "full",
+      isSteamDesktop: (_environment$isSteamD = environment.isSteamDesktop) !== null && _environment$isSteamD !== void 0 ? _environment$isSteamD : false,
+      isSteamDeck: (_environment$isSteamD2 = environment.isSteamDeck) !== null && _environment$isSteamD2 !== void 0 ? _environment$isSteamD2 : false,
+      executionMode: (_environment$executio = environment.executionMode) !== null && _environment$executio !== void 0 ? _environment$executio : "full",
       playableInfo: environment.playableInfo
     };
   }
-};
-var FULLSCREEN_QUERY_TIMEOUT_MS = 1e3;
-var FULLSCREEN_MUTATION_TIMEOUT_MS = 5e3;
-var INACTIVE_FULLSCREEN_STATE = {
-  active: false,
-  pointerLocked: false
-};
-var HostSystemApi = class {
-  deviceApi;
-  environmentApi;
-  rundotGameApi;
-  rpcClient;
-  fullscreenKeyTarget;
-  fullscreenState = { ...INACTIVE_FULLSCREEN_STATE };
-  /**
-  * Monotonic per-mutation stamp. Responses can arrive out of order, and an
-  * older one must never overwrite the state a newer call already applied.
-  */
-  fullscreenSequence = 0;
-  appliedSequence = 0;
-  fullscreenMutationVersion = 0;
-  pendingFullscreenMutations = 0;
-  constructor(deviceApi, environmentApi, rundotGameApi, rpcClient, fullscreenKeyTarget = typeof window === "undefined" ? null : window) {
-    this.deviceApi = deviceApi;
-    this.environmentApi = environmentApi;
-    this.rundotGameApi = rundotGameApi;
-    this.rpcClient = rpcClient;
-    this.fullscreenKeyTarget = fullscreenKeyTarget;
-    this.rpcClient.onNotification("H5_SYSTEM_FULLSCREEN_STATE_CHANGED", (state) => this.trackFullscreenState(state));
-    this.fullscreenKeyTarget?.addEventListener("keydown", this.handleFullscreenKeyDown);
-  }
-  getDevice() {
-    return this.deviceApi.getDevice();
-  }
-  getEnvironment() {
-    return this.environmentApi.getEnvironment();
-  }
-  getSafeArea() {
-    const safeArea = this.rundotGameApi._safeAreaData;
-    if (!safeArea) throw new Error("[RUN] Safe area not available. SDK initialization has not completed. Check the SDK initialization error in the console before calling getSafeArea().");
-    return { ...safeArea };
-  }
-  isMobile() {
-    const environment = this.environmentApi.getEnvironment();
-    if (environment.platform === "ios" || environment.platform === "android") return true;
-    if (environment.browserInfo) return environment.browserInfo.isMobile;
-    return true;
-  }
-  isWeb() {
-    const environment = this.environmentApi.getEnvironment();
-    if (environment.platform === "web") return true;
-    if (environment.browserInfo && !environment.browserInfo.isMobile) return true;
-    return false;
-  }
-  isSteamDesktop() {
-    return this.environmentApi.getEnvironment().isSteamDesktop;
-  }
-  isSteamDeck() {
-    return this.environmentApi.getEnvironment().isSteamDeck;
-  }
-  async canAddToHomeScreen() {
-    const response = await this.rpcClient.call("H5_SYSTEM_CAN_ADD_TO_HOME_SCREEN", {});
-    return Boolean(response?.canAdd);
-  }
-  async addToHomeScreen() {
-    const response = await this.rpcClient.call("H5_SYSTEM_ADD_TO_HOME_SCREEN", {}, -1);
-    return { added: Boolean(response?.added) };
-  }
-  async requestFullscreen(options = {}) {
-    return this.mutate("H5_SYSTEM_REQUEST_FULLSCREEN", options, () => ({ ...this.fullscreenState }));
-  }
-  async exitFullscreen() {
-    return this.mutate("H5_SYSTEM_EXIT_FULLSCREEN", {}, () => ({ ...this.fullscreenState }));
-  }
-  async setPointerLock(locked) {
-    return this.mutate("H5_SYSTEM_SET_POINTER_LOCK", { locked }, () => ({
-      ...this.fullscreenState,
-      reason: "timeout"
-    }));
-  }
-  async mutate(message, payload, onFailure) {
-    const sequence = ++this.fullscreenSequence;
-    this.fullscreenMutationVersion += 1;
-    this.pendingFullscreenMutations += 1;
-    try {
-      const state = await this.rpcClient.call(message, payload, FULLSCREEN_MUTATION_TIMEOUT_MS);
-      this.trackFullscreenState(state, sequence);
-      return state;
-    } catch {
-      const failureState = onFailure();
-      this.trackFullscreenState(failureState, sequence);
-      return failureState;
-    } finally {
-      this.pendingFullscreenMutations -= 1;
-    }
-  }
-  canFullscreen() {
-    return this.getEnvironment().capabilities?.fullscreen === "toggleable";
-  }
-  async getFullscreenState() {
-    const sequence = ++this.fullscreenSequence;
-    const mutationVersion = this.fullscreenMutationVersion;
-    const mutationWasPending = this.pendingFullscreenMutations > 0;
-    try {
-      const state = await this.rpcClient.call("H5_SYSTEM_GET_FULLSCREEN_STATE", {}, FULLSCREEN_QUERY_TIMEOUT_MS);
-      if (!mutationWasPending && mutationVersion === this.fullscreenMutationVersion) this.trackFullscreenState(state, sequence);
-      return state;
-    } catch {
-      return { ...INACTIVE_FULLSCREEN_STATE };
-    }
-  }
-  onFullscreenStateChange(listener) {
-    const subscription = this.rpcClient.onNotification("H5_SYSTEM_FULLSCREEN_STATE_CHANGED", listener);
-    return () => subscription.unsubscribe();
-  }
-  onPointerInput(listener) {
-    const subscription = this.rpcClient.onNotification("H5_SYSTEM_POINTER_INPUT", listener);
-    return () => subscription.unsubscribe();
-  }
-  trackFullscreenState(state, sequence) {
-    if (sequence !== void 0) {
-      if (sequence < this.appliedSequence) return;
-      this.appliedSequence = sequence;
-    }
-    this.fullscreenState = {
-      active: state.active === true,
-      pointerLocked: state.pointerLocked === true
-    };
-  }
-  /**
-  * Escape frees the cursor before it quits.
-  *
-  * While the cursor is captured this does nothing: the engine consumes that
-  * Escape to release the lock, and quitting as well would skip the free-cursor
-  * fullscreen state a pause menu lives in. Only a fullscreen state with a free
-  * cursor exits.
-  *
-  * This handler is the PRIMARY path, not a duplicate of the host controller's:
-  * key events inside a cross-origin game iframe do not bubble to the host
-  * document, so while the player is in the game only this one sees the key.
-  *
-  * Some engines exit lock and fullscreen together and deliver no keydown at
-  * all. That is why games must treat the state events as the truth.
-  */
-  handleFullscreenKeyDown = (event) => {
-    if (event.key !== "Escape" || !this.fullscreenState.active || this.fullscreenState.pointerLocked || this.isSteamDeck()) return;
-    this.exitFullscreen();
-  };
 };
 function initializeSystem(rundotGameApi, host) {
   rundotGameApi.system = host.system;
@@ -10173,8 +11756,8 @@ function initializeSystem(rundotGameApi, host) {
   };
 }
 var RpcFeaturesApi = class {
-  rpcClient;
   constructor(rcpClient) {
+    _defineProperty(this, "rpcClient", void 0);
     this.rpcClient = rcpClient;
   }
   async getExperiment(experimentName) {
@@ -10199,30 +11782,28 @@ function initializeFeaturesApi(rundotGameApi, host) {
   };
 }
 var RpcLiveOpsApi = class {
-  cache;
   constructor(rpcClient, hooks) {
+    _defineProperty(this, "cache", void 0);
     this.cache = new LiveOpsCache(() => rpcClient.call("H5_GET_LIVEOPS_CONFIG", {}), hooks);
   }
   clearConfigCache() {
     this.cache.clear();
   }
   getConfigAsync(options) {
-    return this.cache.getConfig(options?.maxAgeMs);
+    return this.cache.getConfig(options === null || options === void 0 ? void 0 : options.maxAgeMs);
   }
   getRawConfigAsync(options) {
-    return this.cache.getRaw(options?.maxAgeMs);
+    return this.cache.getRaw(options === null || options === void 0 ? void 0 : options.maxAgeMs);
   }
 };
 var MockLiveOpsApi = class {
-  getClient;
-  hooks;
-  explicitClient;
-  configured = false;
-  deduper;
   constructor(getClient, hooks) {
     this.getClient = getClient;
     this.hooks = hooks;
-    this.deduper = new ExposureDeduper(hooks?.onExposure);
+    _defineProperty(this, "explicitClient", void 0);
+    _defineProperty(this, "configured", false);
+    _defineProperty(this, "deduper", void 0);
+    this.deduper = new ExposureDeduper(hooks === null || hooks === void 0 ? void 0 : hooks.onExposure);
   }
   /** Explicit override (wins over the provider). Used by tests and programmatic setup. */
   configure(config) {
@@ -10232,11 +11813,13 @@ var MockLiveOpsApi = class {
   clearConfigCache() {
   }
   resolveClient() {
+    var _this$getClient;
     if (this.configured) return this.explicitClient;
-    return this.getClient?.();
+    return (_this$getClient = this.getClient) === null || _this$getClient === void 0 ? void 0 : _this$getClient.call(this);
   }
   async getConfigAsync() {
-    const unitId = this.hooks?.getUnitId?.();
+    var _this$hooks, _this$hooks$getUnitId;
+    const unitId = (_this$hooks = this.hooks) === null || _this$hooks === void 0 || (_this$hooks$getUnitId = _this$hooks.getUnitId) === null || _this$hooks$getUnitId === void 0 ? void 0 : _this$hooks$getUnitId.call(_this$hooks);
     const resolved = resolveLiveOpsSection(this.resolveClient(), Date.now(), unitId);
     if (unitId !== void 0) this.deduper.record(unitId, resolved.assignments, "mock");
     return {
@@ -10245,11 +11828,12 @@ var MockLiveOpsApi = class {
     };
   }
   async getRawConfigAsync() {
+    var _client$values, _client$overrides, _client$experiments;
     const client = this.resolveClient();
     return {
-      values: client?.values ?? {},
-      overrides: client?.overrides ?? [],
-      experiments: client?.experiments ?? [],
+      values: (_client$values = client === null || client === void 0 ? void 0 : client.values) !== null && _client$values !== void 0 ? _client$values : {},
+      overrides: (_client$overrides = client === null || client === void 0 ? void 0 : client.overrides) !== null && _client$overrides !== void 0 ? _client$overrides : [],
+      experiments: (_client$experiments = client === null || client === void 0 ? void 0 : client.experiments) !== null && _client$experiments !== void 0 ? _client$experiments : [],
       configVersion: "mock",
       serverTimeMs: Date.now()
     };
@@ -10262,8 +11846,8 @@ function initializeLiveOps(rundotGameApi, host) {
   };
 }
 var RpcHapticsApi = class {
-  rpcClient;
   constructor(rpcClient) {
+    _defineProperty(this, "rpcClient", void 0);
     this.rpcClient = rpcClient;
   }
   async triggerHapticAsync(style) {
@@ -10275,270 +11859,53 @@ function initializeHaptics(rundotGameApi, host) {
     return host.haptics.triggerHapticAsync(style);
   };
 }
-var VALID_SOURCES = [
-  "web-gamepad",
-  "steam-input",
-  "ios-gamecontroller",
-  "android-input"
-];
-var DEFAULT_WINDOW_SIZE = 120;
-var DEFAULT_HANDSHAKE_TIMEOUT_MS = 5e3;
-var DEFAULT_LATENCY_EMIT_INTERVAL_MS = 5e3;
-var LATENCY_EVENT = "gamepad.latency";
-function nowMs2() {
-  return typeof performance !== "undefined" && typeof performance.now === "function" ? performance.now() : Date.now();
-}
-function finiteOr2(value, fallback) {
-  return typeof value === "number" && Number.isFinite(value) ? value : fallback;
-}
-function clamp2(value, min, max) {
-  return Math.min(max, Math.max(min, value));
-}
-function integerIndex(raw) {
-  if (!raw || typeof raw !== "object") return null;
-  const index = raw.index;
-  return typeof index === "number" && Number.isInteger(index) ? index : null;
-}
-function coerceButton(raw) {
-  if (raw && typeof raw === "object") {
-    const button = raw;
-    const pressed = button.pressed === true;
-    return {
-      pressed,
-      value: clamp2(finiteOr2(button.value, pressed ? 1 : 0), 0, 1)
-    };
-  }
-  return {
-    pressed: false,
-    value: 0
-  };
-}
-var RpcGamepadApi = class {
-  rpc;
-  supported = false;
-  mode = null;
-  tornDown = false;
-  /** Set once the handshake settles to an unsupported state. */
-  serveDisabled = false;
-  cache = /* @__PURE__ */ new Map();
-  lastSourceByIndex = /* @__PURE__ */ new Map();
-  connectedSubscribers = /* @__PURE__ */ new Set();
-  disconnectedSubscribers = /* @__PURE__ */ new Set();
-  notificationSubscriptions = [];
-  latency;
-  reader = null;
-  handshakePromise = Promise.resolve();
-  pagehideListener = null;
-  latencyEmitTimer = null;
-  timeoutMs;
-  constructor(rpc, options = {}) {
-    this.rpc = rpc;
-    this.latency = new LatencyTracker({
-      windowSize: DEFAULT_WINDOW_SIZE,
-      enabled: options.debug === true
-    });
-    this.timeoutMs = options.timeoutMs ?? DEFAULT_HANDSHAKE_TIMEOUT_MS;
-    if (options.debug === true) {
-      const intervalMs = options.latencyEmitIntervalMs ?? DEFAULT_LATENCY_EMIT_INTERVAL_MS;
-      this.latencyEmitTimer = setInterval(() => this.emitLatency(), intervalMs);
-      this.latencyEmitTimer?.unref?.();
-    }
-    this.notificationSubscriptions.push(rpc.onNotification("GAMEPAD_SNAPSHOT", (p) => this.handleSnapshot(p)), rpc.onNotification("GAMEPAD_CONNECTED", (p) => this.handleConnected(p)), rpc.onNotification("GAMEPAD_DISCONNECTED", (p) => this.handleDisconnected(p)));
-    if (typeof window !== "undefined") {
-      this.pagehideListener = () => this.teardown();
-      window.addEventListener("pagehide", this.pagehideListener);
-    }
-    if (options.autoSubscribe !== false) this.subscribe();
-  }
-  /** Issues the awaited `GAMEPAD_SUBSCRIBE` handshake. The host's response is the
-  * sole tier authority (MUST-22/23). */
-  subscribe() {
-    if (this.tornDown) return this.handshakePromise;
-    const webGamepadAvailable = canReadWebGamepads();
-    this.handshakePromise = this.rpc.call("H5_GAMEPAD_SUBSCRIBE", { webGamepadAvailable }, this.timeoutMs).then((response) => this.applyHandshake(response)).catch(() => this.failHandshake());
-    return this.handshakePromise;
-  }
-  /** Resolves once the handshake settles (success or failure). Never rejects. */
-  ready() {
-    return this.handshakePromise;
-  }
-  isSupported() {
-    return this.supported && !this.tornDown;
-  }
-  getGamepads() {
-    if (this.tornDown) return [];
-    if (this.mode === "tier1") return this.reader ? this.reader.read() : [];
-    if (this.serveDisabled) return [];
-    return [...this.cache.values()].filter((snapshot) => snapshot.connected);
-  }
-  onConnected(callback) {
-    this.connectedSubscribers.add(callback);
-    for (const pad of this.getGamepads()) callback({
-      index: pad.index,
-      id: pad.id,
-      source: pad.source
-    });
-    return { unsubscribe: () => this.connectedSubscribers.delete(callback) };
-  }
-  onDisconnected(callback) {
-    this.disconnectedSubscribers.add(callback);
-    return { unsubscribe: () => this.disconnectedSubscribers.delete(callback) };
-  }
-  __debug = { getLatencyStats: () => this.latency.getStats() };
-  emitLatency() {
-    if (this.tornDown) return;
-    const stats = this.latency.getStats();
-    if (stats.sampleCount === 0) return;
-    this.rpc.notify("H5_DEBUG", {
-      event: LATENCY_EVENT,
-      ...stats
-    });
-  }
-  teardown() {
-    if (this.tornDown) return;
-    this.tornDown = true;
-    this.supported = false;
-    this.mode = null;
-    if (this.latencyEmitTimer !== null) {
-      clearInterval(this.latencyEmitTimer);
-      this.latencyEmitTimer = null;
-    }
-    for (const subscription of this.notificationSubscriptions) subscription.unsubscribe();
-    this.notificationSubscriptions.length = 0;
-    this.stopReader();
-    this.cache.clear();
-    this.lastSourceByIndex.clear();
-    if (this.pagehideListener && typeof window !== "undefined") {
-      window.removeEventListener("pagehide", this.pagehideListener);
-      this.pagehideListener = null;
-    }
-    this.rpc.notify("H5_GAMEPAD_UNSUBSCRIBE", {});
-  }
-  applyHandshake(response) {
-    if (this.tornDown) return;
-    const mode = parseMode(response);
-    if (!mode) {
-      this.markUnsupported();
-      return;
-    }
-    this.stopReader();
-    this.supported = true;
-    this.mode = mode;
-    this.serveDisabled = false;
-    if (mode === "tier1") {
-      this.reader = this.rpc.createWebGamepadReader?.() ?? new WebGamepadReader();
-      this.reader.start(() => {
-      }, (event) => this.dispatchConnected(event), (event) => this.dispatchDisconnected(event));
-    }
-  }
-  failHandshake() {
-    if (this.tornDown) return;
-    this.markUnsupported();
-  }
-  markUnsupported() {
-    this.supported = false;
-    this.mode = null;
-    this.serveDisabled = true;
-    this.cache.clear();
-    this.stopReader();
-  }
-  stopReader() {
-    if (this.reader) {
-      this.reader.stop();
-      this.reader = null;
-    }
-  }
-  handleSnapshot(raw) {
-    if (this.tornDown || this.mode !== "tier2" || this.serveDisabled) return;
-    const index = integerIndex(raw);
-    if (index === null) return;
-    const snapshot = this.coerceSnapshot(raw, index);
-    this.cache.set(index, snapshot);
-    this.lastSourceByIndex.set(index, snapshot.source);
-    this.latency.add(snapshot.sourceTimestamp, snapshot.deliveredTimestamp);
-  }
-  handleConnected(raw) {
-    if (this.tornDown || this.mode !== "tier2") return;
-    const index = integerIndex(raw);
-    if (index === null) return;
-    this.dispatchConnected(this.coerceConnection(raw, index));
-  }
-  handleDisconnected(raw) {
-    if (this.tornDown || this.mode !== "tier2") return;
-    const index = integerIndex(raw);
-    if (index === null) return;
-    this.cache.delete(index);
-    this.dispatchConnection(this.disconnectedSubscribers, this.coerceConnection(raw, index));
-  }
-  dispatchConnected(event) {
-    this.dispatchConnection(this.connectedSubscribers, event);
-  }
-  dispatchDisconnected(event) {
-    this.dispatchConnection(this.disconnectedSubscribers, event);
-  }
-  dispatchConnection(subscribers, event) {
-    for (const callback of [...subscribers]) callback(event);
-  }
-  coerceSnapshot(raw, index) {
-    const buttons = {};
-    const rawButtons = raw.buttons && typeof raw.buttons === "object" ? raw.buttons : {};
-    for (const name of GAMEPAD_BUTTON_NAMES) buttons[name] = coerceButton(rawButtons[name]);
-    const rawAxes = raw.axes && typeof raw.axes === "object" ? raw.axes : {};
-    const axes = {
-      leftX: clamp2(finiteOr2(rawAxes.leftX, 0), -1, 1),
-      leftY: clamp2(finiteOr2(rawAxes.leftY, 0), -1, 1),
-      rightX: clamp2(finiteOr2(rawAxes.rightX, 0), -1, 1),
-      rightY: clamp2(finiteOr2(rawAxes.rightY, 0), -1, 1)
-    };
-    return {
-      index,
-      id: typeof raw.id === "string" ? raw.id : "",
-      connected: raw.connected === true,
-      source: this.resolveSource(raw.source, index),
-      standardMapping: raw.standardMapping === true,
-      buttons,
-      axes,
-      sourceTimestamp: finiteOr2(raw.sourceTimestamp, nowMs2()),
-      deliveredTimestamp: finiteOr2(raw.deliveredTimestamp, nowMs2())
-    };
-  }
-  coerceConnection(raw, index) {
-    return {
-      index,
-      id: typeof raw.id === "string" ? raw.id : "",
-      source: this.resolveSource(raw.source, index)
-    };
-  }
-  /** Tier 2 spans multiple providers; trust the host's stamped source, else
-  * reuse the last valid source for this index, else any cached pad's source,
-  * else an explicitly-arbitrary guard (MUST-26). */
-  resolveSource(rawSource, index) {
-    if (typeof rawSource === "string" && VALID_SOURCES.includes(rawSource)) return rawSource;
-    const lastForIndex = this.lastSourceByIndex.get(index);
-    if (lastForIndex) return lastForIndex;
-    const anyCached = this.cache.values().next().value;
-    if (anyCached) return anyCached.source;
-    return "steam-input";
-  }
-};
-function parseMode(response) {
-  if (!response || typeof response !== "object") return null;
-  const typed = response;
-  if (typed.supported !== true) return null;
-  if (typed.mode === "tier1" || typed.mode === "tier2") return typed.mode;
-  return null;
-}
 function initializeGamepad(rundotGameApiInstance, host) {
   rundotGameApiInstance.gamepad = host.gamepad;
 }
+var RUN_BITS_DEPRECATION_EVENT = "sdk_deprecated_run_bits_call";
+var DEPRECATED_RUN_BITS_METHODS = {
+  getHardCurrencyBalance: "RundotGameAPI.currency.getBalance",
+  spendCurrency: "RundotGameAPI.currency.spend",
+  openStore: "RundotGameAPI.shop",
+  getCurrencyIcon: "the `icon` of a currency in rundot/currencies.config.json"
+};
+function wrapDeprecatedRunBits(iap, recordEvent) {
+  const noted = /* @__PURE__ */ new Set();
+  const noteDeprecatedCall = (method, replacement) => {
+    if (noted.has(method)) return;
+    noted.add(method);
+    console.warn(`[RUN] RundotGameAPI.iap.${method} uses RUN Bits, which is deprecated. Use ${replacement} with a game currency instead.`);
+    try {
+      recordEvent(RUN_BITS_DEPRECATION_EVENT, {
+        method,
+        replacement
+      });
+    } catch {
+    }
+  };
+  const methods = /* @__PURE__ */ new Map();
+  return new Proxy(iap, { get(target, property) {
+    const value = Reflect.get(target, property, target);
+    if (typeof value !== "function") return value;
+    const cached = methods.get(property);
+    if (cached !== void 0) return cached;
+    const replacement = typeof property === "string" ? DEPRECATED_RUN_BITS_METHODS[property] : void 0;
+    const method = (...args) => {
+      if (replacement !== void 0) noteDeprecatedCall(String(property), replacement);
+      return Reflect.apply(value, target, args);
+    };
+    methods.set(property, method);
+    return method;
+  } });
+}
 var USER_CANCELLED = "USER_CANCELLED";
 function isUserCancelled$1(error) {
-  const { code, message } = error ?? {};
+  const { code, message } = error !== null && error !== void 0 ? error : {};
   return code === USER_CANCELLED || message === USER_CANCELLED;
 }
 var RpcIapApi = class {
-  rpcClient;
   constructor(rpcClient) {
+    _defineProperty(this, "rpcClient", void 0);
     this.rpcClient = rpcClient;
   }
   async getHardCurrencyBalance() {
@@ -10556,10 +11923,10 @@ var RpcIapApi = class {
       return await this.rpcClient.callT("H5_IAP_SPEND_CURRENCY", {
         amount: cost,
         productId,
-        screenName: options?.screenName,
-        description: options?.description,
-        beneficiaryId: options?.beneficiaryId,
-        contentEntryId: options?.contentEntryId
+        screenName: options === null || options === void 0 ? void 0 : options.screenName,
+        description: options === null || options === void 0 ? void 0 : options.description,
+        beneficiaryId: options === null || options === void 0 ? void 0 : options.beneficiaryId,
+        contentEntryId: options === null || options === void 0 ? void 0 : options.contentEntryId
       }, -1);
     } catch (error) {
       if (!isUserCancelled$1(error)) throw error;
@@ -10609,7 +11976,7 @@ var RpcIapApi = class {
     return await this.rpcClient.call("H5_IAP_OPEN_STORE", void 0, -1);
   }
   async getCurrencyIcon(options) {
-    return await this.rpcClient.callT("H5_IAP_GET_CURRENCY_ICON", options ?? {});
+    return await this.rpcClient.callT("H5_IAP_GET_CURRENCY_ICON", options !== null && options !== void 0 ? options : {});
   }
   async hasUserMadePurchase() {
     return await this.rpcClient.call("H5_IAP_HAS_USER_MADE_PURCHASE");
@@ -10623,13 +11990,15 @@ var RpcIapApi = class {
   }
 };
 function initializeIap(rundotGameApiInstance, host) {
-  rundotGameApiInstance.iap = host.iap;
+  rundotGameApiInstance.iap = wrapDeprecatedRunBits(host.iap, (eventName, payload) => {
+    host.analytics.recordCustomEvent(eventName, payload);
+  });
 }
 var RpcCreditsApi = class {
-  rpcClient;
-  autoPaywallOnExhaustion = true;
-  autoRetryOnPurchase = true;
   constructor(rpcClient) {
+    _defineProperty(this, "rpcClient", void 0);
+    _defineProperty(this, "autoPaywallOnExhaustion", true);
+    _defineProperty(this, "autoRetryOnPurchase", true);
     this.rpcClient = rpcClient;
   }
   async getBillingContext() {
@@ -10652,7 +12021,7 @@ var RpcCreditsApi = class {
     return this.rpcClient.callT("H5_CREDITS_ESTIMATE_GENERATION_COST", request);
   }
   async openPaywall(options) {
-    return this.rpcClient.callT("H5_CREDITS_OPEN_PAYWALL", options ?? {}, -1);
+    return this.rpcClient.callT("H5_CREDITS_OPEN_PAYWALL", options !== null && options !== void 0 ? options : {}, -1);
   }
   setAutoPaywallOnExhaustion(enabled) {
     this.autoPaywallOnExhaustion = enabled;
@@ -10681,24 +12050,15 @@ function initializeCredits(rundotGameApiInstance, host) {
 }
 var RESUME_RECOVERY_GRACE_MS = 1500;
 var RpcLifecycleApi = class {
-  rpcClient;
-  backButtonHandlerRegistered = false;
-  lifecycleState = "unknown";
-  resumeCallbacks = /* @__PURE__ */ new Set();
-  resumeRecoveryTimer = null;
-  pendingRecoveryEvidence;
-  /**
-  * Boot-window tap buffer. The host drains a stashed tap the instant the
-  * SDK's INTERNAL context subscriber acks (`SUBSCRIBE_READY`, inside
-  * `initialize()`), which is necessarily before game code can call
-  * `onNotification` — that only happens after `initialize()` resolves.
-  * `wireNotificationReplay` (registered before INIT, like the identity
-  * replica) parks that early event here; the first public subscriber gets it
-  * replayed once. `null` = nothing pending.
-  */
-  pendingNotification = null;
-  notificationSubscriberCount = 0;
   constructor(rpcClient) {
+    _defineProperty(this, "rpcClient", void 0);
+    _defineProperty(this, "backButtonHandlerRegistered", false);
+    _defineProperty(this, "lifecycleState", "unknown");
+    _defineProperty(this, "resumeCallbacks", /* @__PURE__ */ new Set());
+    _defineProperty(this, "resumeRecoveryTimer", null);
+    _defineProperty(this, "pendingRecoveryEvidence", void 0);
+    _defineProperty(this, "pendingNotification", null);
+    _defineProperty(this, "notificationSubscriberCount", 0);
     this.rpcClient = rpcClient;
     this.rpcClient.onNotification("PAUSE", () => {
       this.markPaused();
@@ -10722,7 +12082,7 @@ var RpcLifecycleApi = class {
   */
   wireNotificationReplay() {
     return this.rpcClient.onNotification("NOTIFICATION_PARAMS_UPDATE", (params) => {
-      if (this.notificationSubscriberCount === 0) this.pendingNotification = { params: params ?? {} };
+      if (this.notificationSubscriberCount === 0) this.pendingNotification = { params: params !== null && params !== void 0 ? params : {} };
     });
   }
   onQuit(callback) {
@@ -10748,11 +12108,11 @@ var RpcLifecycleApi = class {
   }
   onNotification(callback) {
     this.notificationSubscriberCount += 1;
-    const inner = this.rpcClient.onNotification("NOTIFICATION_PARAMS_UPDATE", (params) => callback({ params: params ?? {} }));
+    const inner = this.rpcClient.onNotification("NOTIFICATION_PARAMS_UPDATE", (params) => callback({ params: params !== null && params !== void 0 ? params : {} }));
     const pending = this.pendingNotification;
     if (pending) {
       this.pendingNotification = null;
-      queueMicrotask(() => callback(pending));
+      scheduleMicrotask(() => callback(pending));
     }
     let unsubscribed = false;
     return { unsubscribe: () => {
@@ -10831,16 +12191,17 @@ var RpcLifecycleApi = class {
   }
 };
 function sanitizeProfile(profile) {
+  var _profile$avatarUrl;
   return {
     id: profile.id,
     username: profile.username,
-    avatarUrl: profile.avatarUrl ?? null,
+    avatarUrl: (_profile$avatarUrl = profile.avatarUrl) !== null && _profile$avatarUrl !== void 0 ? _profile$avatarUrl : null,
     isAnonymous: Boolean(profile.isAnonymous)
   };
 }
 function wireIdentityReplica(rpcClient, rundotGameApi) {
   return rpcClient.onNotification("IDENTITY_CHANGED", (event) => {
-    if (event?.profile) rundotGameApi._profileData = sanitizeProfile(event.profile);
+    if (event === null || event === void 0 ? void 0 : event.profile) rundotGameApi._profileData = sanitizeProfile(event.profile);
   });
 }
 function wireViewportReplica(rpcClient, rundotGameApi) {
@@ -10859,9 +12220,9 @@ function initializeLifecycleApi(rundotGameApi, host) {
   rundotGameApi.lifecycles = host.lifecycle;
 }
 var RpcLoggingApi = class {
-  host;
-  rpcClient;
   constructor(host, rpcClient) {
+    _defineProperty(this, "host", void 0);
+    _defineProperty(this, "rpcClient", void 0);
     this.host = host;
     this.rpcClient = rpcClient;
   }
@@ -10917,9 +12278,9 @@ function initializeLoggingApi(rundotGameApi, host) {
   };
 }
 var RpcNavigationApi = class {
-  rundotGameApi;
-  rpcClient;
   constructor(rpcClient, rundotGameApi) {
+    _defineProperty(this, "rundotGameApi", void 0);
+    _defineProperty(this, "rpcClient", void 0);
     this.rpcClient = rpcClient;
     this.rundotGameApi = rundotGameApi;
   }
@@ -10927,8 +12288,9 @@ var RpcNavigationApi = class {
     return (await this.rpcClient.call("QUIT", options)).success;
   }
   getStackInfo() {
+    var _config$context;
     this.rundotGameApi;
-    return window.rundotGame._config.context?.stack || {
+    return ((_config$context = window.rundotGame._config.context) === null || _config$context === void 0 ? void 0 : _config$context.stack) || {
       isInStack: false,
       stackPosition: 0,
       parentInstanceId: null,
@@ -10941,8 +12303,8 @@ var RpcNavigationApi = class {
   pushApp(appId, options) {
     return this.rpcClient.call("H5_STACK_PUSH_REQUEST", {
       targetAppId: appId,
-      contextData: options?.contextData,
-      appParams: options?.appParams
+      contextData: options === null || options === void 0 ? void 0 : options.contextData,
+      appParams: options === null || options === void 0 ? void 0 : options.appParams
     });
   }
   async navigateToRunPage(destination) {
@@ -10951,8 +12313,8 @@ var RpcNavigationApi = class {
   navigateToGame(targetGameId, options) {
     return this.rpcClient.call("H5_NAVIGATE_TO_GAME", {
       targetGameId,
-      launchContext: options?.launchContext,
-      returnContext: options?.returnContext
+      launchContext: options === null || options === void 0 ? void 0 : options.launchContext,
+      returnContext: options === null || options === void 0 ? void 0 : options.returnContext
     });
   }
 };
@@ -10974,144 +12336,22 @@ function initializeStackNavigation(rundotGameApi, host) {
   rundotGameApi.navigateToGame = host.navigation.navigateToGame.bind(host.navigation);
   rundotGameApi.navigateToRunPage = host.navigation.navigateToRunPage.bind(host.navigation);
 }
-var STORAGE_PREFIX = "rundot_sdk_deprecation_note_";
-function defaultGetLastNotedDay(key) {
-  try {
-    if (typeof localStorage === "undefined") return null;
-    return localStorage.getItem(`${STORAGE_PREFIX}${key}`);
-  } catch {
-    return null;
-  }
-}
-function defaultSetLastNotedDay(key, day) {
-  try {
-    if (typeof localStorage === "undefined") return;
-    localStorage.setItem(`${STORAGE_PREFIX}${key}`, day);
-  } catch {
-  }
-}
-function defaultToday() {
-  return (/* @__PURE__ */ new Date()).toISOString().slice(0, 10);
-}
-function noteDeprecationOncePerUtcDay(key, message, eventName, deps = {}) {
-  const today = deps.today ?? defaultToday;
-  const getLastNotedDay = deps.getLastNotedDay ?? defaultGetLastNotedDay;
-  const setLastNotedDay = deps.setLastNotedDay ?? defaultSetLastNotedDay;
-  const warn = deps.warn ?? ((m2) => console.warn(m2));
-  const day = today();
-  if (getLastNotedDay(key) === day) return;
-  setLastNotedDay(key, day);
-  warn(message);
-  deps.recordEvent?.(eventName);
-}
-var RpcNotificationsApi = class {
-  rpcClient;
-  options;
-  constructor(rpcClient, options = {}) {
-    this.rpcClient = rpcClient;
-    this.options = options;
-  }
-  async submitMessageAsync(input) {
-    return await this.rpcClient.call("H5_MESSAGING_SUBMIT_MESSAGE", input);
-  }
-  async scheduleAsync(title, body, seconds, notificationId, options) {
-    noteDeprecationOncePerUtcDay("schedule_async", 'scheduleAsync is deprecated; use submitMessageAsync({ channels: ["local"], ... }) instead.', "sdk_deprecated_schedule_async", this.deprecationDeps());
-    const { priority = 50, groupId, payload } = options || {};
-    const local = (await this.submitMessageAsync({
-      channels: ["local"],
-      title,
-      body,
-      delaySeconds: seconds,
-      notificationId,
-      priority,
-      groupId,
-      payload
-    })).results.find((r2) => r2.channel === "local");
-    if (local?.status === "scheduled" && local.id) return local.id;
-    return null;
-  }
-  async cancelNotification(id) {
-    const result = await this.rpcClient.call("H5_CANCEL_LOCAL_NOTIFICATION", { id });
-    return result.cancelled ?? result.canceled ?? false;
-  }
-  async getAllScheduledLocalNotifications() {
-    return (await this.rpcClient.call("H5_GET_ALL_SCHEDULED_LOCAL_NOTIFICATIONS", {})).notifications.map((notif) => {
-      return {
-        id: notif.identifier,
-        title: notif.content.title,
-        body: notif.content.body,
-        payload: notif.content.data,
-        trigger: notif.trigger
-      };
-    });
-  }
-  async isLocalNotificationsEnabled() {
-    return (await this.rpcClient.call("H5_IS_LOCAL_NOTIFICATIONS_ENABLED", {})).enabled;
-  }
-  async setLocalNotificationsEnabled(enabled) {
-    return (await this.rpcClient.call("H5_SET_LOCAL_NOTIFICATIONS_ENABLED", { enabled })).enabled;
-  }
-  async getRCSAvailableAsync() {
-    return await this.rpcClient.call("H5_MESSAGING_GET_RCS_AVAILABLE", {});
-  }
-  async scheduleRCSAsync(input) {
-    noteDeprecationOncePerUtcDay("schedule_rcs_async", 'scheduleRCSAsync is deprecated; use submitMessageAsync({ channels: ["rcs"], ... }) instead.', "sdk_deprecated_schedule_rcs", this.deprecationDeps());
-    const result = await this.submitMessageAsync({
-      channels: ["rcs"],
-      title: input.title,
-      body: input.body,
-      ctaUrl: input.ctaUrl,
-      continuationParams: input.continuationParams,
-      image: input.image,
-      triggerAt: input.triggerAt,
-      delaySeconds: input.delaySeconds
-    });
-    const rcs = result.results.find((r2) => r2.channel === "rcs");
-    if (rcs?.status === "scheduled" && rcs.id) return {
-      scheduleId: rcs.id,
-      status: "pending"
-    };
-    if (rcs?.status === "skipped") return {
-      scheduleId: result.messageId,
-      status: "skipped",
-      ...rcs.reason !== void 0 ? { reason: rcs.reason } : {}
-    };
-    return {
-      scheduleId: result.messageId,
-      status: "failed"
-    };
-  }
-  async requestRCSOptInAsync(input) {
-    return await this.rpcClient.call("H5_MESSAGING_REQUEST_RCS_OPT_IN", input ?? {});
-  }
-  deprecationDeps() {
-    return {
-      today: this.options.today,
-      getLastNotedDay: this.options.getLastNotedDay,
-      setLastNotedDay: this.options.setLastNotedDay,
-      warn: this.options.warn,
-      recordEvent: this.options.recordDeprecationEvent
-    };
-  }
-};
-function initializeLocalNotifications(rundotGameApi, host) {
-  rundotGameApi.notifications = host.notifications;
-}
 var SHOW_TIMEOUT_MS = 6e5;
 var CAN_SHOW_TIMEOUT_MS = 1e4;
 var RpcPopupsApi = class {
-  rpcClient;
   constructor(rpcClient) {
+    _defineProperty(this, "rpcClient", void 0);
     this.rpcClient = rpcClient;
   }
   async showToast(message, options) {
-    const duration = options?.duration ?? 3e3;
-    const variant = options?.variant ?? "info";
+    var _options$duration, _options$variant;
+    const duration = (_options$duration = options === null || options === void 0 ? void 0 : options.duration) !== null && _options$duration !== void 0 ? _options$duration : 3e3;
+    const variant = (_options$variant = options === null || options === void 0 ? void 0 : options.variant) !== null && _options$variant !== void 0 ? _options$variant : "info";
     return (await this.rpcClient.call("H5_TOAST", {
       message,
       duration,
       variant,
-      action: options?.action
+      action: options === null || options === void 0 ? void 0 : options.action
     }, duration + 2e3)).actionTriggered;
   }
   async showLikeDialog() {
@@ -11134,8 +12374,8 @@ function initializePopups(rundotGameApi, host) {
   rundotGameApi.popups = host.popups;
 }
 var HostProfileApi = class {
-  rundotGameApi;
   constructor(rundotGameApi) {
+    _defineProperty(this, "rundotGameApi", void 0);
     this.rundotGameApi = rundotGameApi;
   }
   getCurrentProfile() {
@@ -11151,8 +12391,8 @@ var HostProfileApi = class {
   }
 };
 var MockProfileApi = class {
-  rundotGameApi;
   constructor(rundotGameApi) {
+    _defineProperty(this, "rundotGameApi", void 0);
     this.rundotGameApi = rundotGameApi;
   }
   getCurrentProfile() {
@@ -11173,175 +12413,7 @@ function initializeProfile(rundotGameApi, host) {
     return host.profile.getCurrentProfile();
   };
 }
-var RpcClient = class {
-  pendingCalls = /* @__PURE__ */ new Map();
-  notificationCallbacks = /* @__PURE__ */ new Map();
-  onResponseSub = null;
-  onNotificationSub = null;
-  transport = null;
-  timeoutReporter = null;
-  /**
-  * Called once for each call that times out, before it rejects. The timeout
-  * otherwise only reaches the game's console, so this is how the host learns
-  * a call went unanswered.
-  */
-  setTimeoutReporter(reporter) {
-    this.timeoutReporter = reporter;
-  }
-  start(transport) {
-    this.transport = transport;
-    this.onResponseSub = transport.onResponse(async (response) => {
-      return this.handleRpcResponse(response);
-    });
-    this.onNotificationSub = transport.onNotification(async (notification) => {
-      return this.handleRpcNotification(notification);
-    });
-  }
-  stop() {
-    if (this.onResponseSub) {
-      this.onResponseSub.unsubscribe();
-      this.onResponseSub = null;
-    }
-    if (this.onNotificationSub) {
-      this.onNotificationSub.unsubscribe();
-      this.onNotificationSub = null;
-    }
-    this.transport = null;
-  }
-  onNotification(id, callback) {
-    const typed = callback;
-    let subscribers = this.notificationCallbacks.get(id);
-    if (!subscribers) {
-      subscribers = /* @__PURE__ */ new Set();
-      this.notificationCallbacks.set(id, subscribers);
-    }
-    subscribers.add(typed);
-    return { unsubscribe: () => {
-      const set = this.notificationCallbacks.get(id);
-      if (!set) return;
-      set.delete(typed);
-      if (set.size === 0) this.notificationCallbacks.delete(id);
-    } };
-  }
-  callT(method, args, timeout = 6e4) {
-    return this.call(method, args, timeout);
-  }
-  async call(method, args, timeout = 6e4) {
-    return new Promise((resolve, reject2) => {
-      const id = generateId();
-      this.addPendingCall(id, (value) => resolve(value), (error) => reject2(error));
-      const request = {
-        type: "rpc-request",
-        id,
-        method,
-        args
-      };
-      if (this.transport) this.transport.sendRequest(request);
-      if (timeout > 0) {
-        const startTime = Date.now();
-        setTimeout(() => {
-          if (this.hasPendingCall(id)) {
-            this.removePendingCall(id);
-            const elapsed = Date.now() - startTime;
-            console.error(`[RpcClient] TIMEOUT: ${method} after ${elapsed}ms (limit: ${timeout}ms)`, {
-              method,
-              id,
-              args: this.safeStringifyArgs(args).substring(0, 500),
-              timeout,
-              elapsed,
-              timestamp: (/* @__PURE__ */ new Date()).toISOString()
-            });
-            try {
-              this.timeoutReporter?.({
-                method,
-                elapsedMs: elapsed,
-                timeoutMs: timeout
-              });
-            } catch {
-            }
-            reject2(new RundotApiError("TIMEOUT", `RPC call ${method} timed out after ${elapsed}ms`, 0));
-          }
-        }, timeout);
-      }
-    });
-  }
-  /**
-  * Send a fire-and-forget RPC request.
-  *
-  * Unlike `call()`, `notify()`:
-  *   - does NOT register a pending call,
-  *   - does NOT arm a timeout,
-  *   - does NOT await or surface the host's response.
-  *
-  * Use this for telemetry / cleanup RPCs where the caller does not care about
-  * the result and does not want spurious timeout errors when the iframe is
-  * throttled (e.g. backgrounded tab) or the host's response is otherwise
-  * late. Host-side errors are NOT surfaced to the caller.
-  *
-  * The wire format is identical to `call()` (an `rpc-request` with a
-  * generated id), so any late response from the host is harmlessly dropped
-  * by `handleRpcResponse` — there is no entry in `pendingCalls` to match.
-  */
-  notify(method, args) {
-    const request = {
-      type: "rpc-request",
-      id: generateId(),
-      method,
-      args
-    };
-    if (this.transport) this.transport.sendRequest(request);
-  }
-  hasPendingCall(id) {
-    return this.pendingCalls.has(id);
-  }
-  safeStringifyArgs(args) {
-    if (args === void 0) return "undefined";
-    if (args === null) return "null";
-    try {
-      const serialized = JSON.stringify(args);
-      if (serialized === void 0) return "undefined";
-      return serialized;
-    } catch (error) {
-      return `[unserializable args: ${String(error)}]`;
-    }
-  }
-  addPendingCall(id, resolve, reject2) {
-    this.pendingCalls.set(id, {
-      id,
-      resolve,
-      reject: reject2
-    });
-  }
-  removePendingCall(id) {
-    this.pendingCalls.delete(id);
-  }
-  getPendingCall(id) {
-    return this.pendingCalls.get(id);
-  }
-  handleRpcResponse(response) {
-    const pending = this.getPendingCall(response.id);
-    if (!pending) return false;
-    this.removePendingCall(response.id);
-    if (response.error) {
-      const { message, code, detail, errorDetail, retryAfterMs } = response.error;
-      if (code === "RATE_LIMITED") {
-        pending.reject(new RateLimitedError(retryAfterMs ?? 1e3, message));
-        return true;
-      }
-      pending.reject(new RundotApiError(code ?? "UNKNOWN", message, 0, detail, errorDetail, retryAfterMs));
-      return true;
-    }
-    pending.resolve(response.result);
-    return true;
-  }
-  handleRpcNotification(notification) {
-    const subscribers = this.notificationCallbacks.get(notification.id);
-    if (!subscribers) return;
-    for (const callback of [...subscribers]) callback(notification.payload);
-  }
-};
 var RpcImageGenApi = class {
-  rpcClient;
   constructor(rpcClient) {
     this.rpcClient = rpcClient;
   }
@@ -11396,7 +12468,6 @@ function initializeImageGen(rundotGameApi, host) {
   rundotGameApi.imageGen = host.imageGen;
 }
 var RpcSpriteGenApi = class {
-  rpcClient;
   constructor(rpcClient) {
     this.rpcClient = rpcClient;
   }
@@ -11499,26 +12570,22 @@ function initializeSpriteGen(rundotGameApi, host) {
 }
 var FALLBACK_CHUNK_SIZE = 6;
 var RpcStorageApi = class {
-  rpcClient;
-  methodIds;
-  /**
-  * Extra body fields merged into every RPC call. Used by shared-scope
-  * bindings to carry (targetAppId, namespace) alongside the op-specific
-  * arguments. `undefined` for app/owner bindings.
-  */
-  extraBodyFields;
-  hostSupportsMultiGet = void 0;
-  capabilityProbePromise;
   constructor(rpcClient, methodIds, extraBodyFields) {
+    _defineProperty(this, "rpcClient", void 0);
+    _defineProperty(this, "methodIds", void 0);
+    _defineProperty(this, "extraBodyFields", void 0);
+    _defineProperty(this, "hostSupportsMultiGet", void 0);
+    _defineProperty(this, "capabilityProbePromise", void 0);
     this.rpcClient = rpcClient;
     this.methodIds = methodIds;
     this.extraBodyFields = extraBodyFields;
   }
   body(extra) {
+    var _this$extraBodyFields;
     if (!this.extraBodyFields && !extra) return void 0;
     return {
-      ...this.extraBodyFields ?? {},
-      ...extra ?? {}
+      ...(_this$extraBodyFields = this.extraBodyFields) !== null && _this$extraBodyFields !== void 0 ? _this$extraBodyFields : {},
+      ...extra !== null && extra !== void 0 ? extra : {}
     };
   }
   clear() {
@@ -11616,11 +12683,23 @@ var RpcStorageApi = class {
     }
   }
 };
+function settleAll(values) {
+  if (typeof Promise.allSettled === "function") return Promise.allSettled(values);
+  return Promise.all(Array.from(values, async (value) => {
+    try {
+      return {
+        status: "fulfilled",
+        value: await value
+      };
+    } catch (reason) {
+      return {
+        status: "rejected",
+        reason
+      };
+    }
+  }));
+}
 var DualEmitStorageApi = class {
-  rpcClient;
-  sharedIds;
-  sharedScope;
-  globalIds;
   constructor(rpcClient, sharedIds, sharedScope, globalIds) {
     this.rpcClient = rpcClient;
     this.sharedIds = sharedIds;
@@ -11631,7 +12710,7 @@ var DualEmitStorageApi = class {
     const { targetAppId, namespace } = this.sharedScope;
     const body = {
       namespace,
-      ...extra ?? {}
+      ...extra !== null && extra !== void 0 ? extra : {}
     };
     if (targetAppId !== void 0) body.targetAppId = targetAppId;
     return body;
@@ -11666,7 +12745,7 @@ var DualEmitStorageApi = class {
   }
   getAllItems() {
     if (!this.sharedIds.getAllItems) throw new Error("Method not implemented");
-    return dualRead(this.rpcClient.call(this.sharedIds.getAllItems, this.sharedBody()), this.rpcClient.call(this.globalIds.getAllItems, void 0).then((dict) => Object.keys(dict ?? {})));
+    return dualRead(this.rpcClient.call(this.sharedIds.getAllItems, this.sharedBody()), this.rpcClient.call(this.globalIds.getAllItems, void 0).then((dict) => Object.keys(dict !== null && dict !== void 0 ? dict : {})));
   }
   getAllData() {
     if (!this.sharedIds.getAllData) throw new Error("Method not implemented");
@@ -11688,23 +12767,23 @@ function isNoHandlerError(reason) {
   return reason instanceof Error && reason.message.startsWith(NO_HANDLER_PREFIX);
 }
 async function dualWrite(primary, fallback) {
-  const results = await Promise.allSettled([primary, fallback]);
+  const results = await settleAll([primary, fallback]);
   if (results.some((r2) => r2.status === "fulfilled")) return;
   const realError = results.find((r2) => r2.status === "rejected" && !isNoHandlerError(r2.reason));
   if (realError) throw realError.reason;
   throw results[0].reason;
 }
 async function dualRead(primary, fallback) {
-  const results = await Promise.allSettled([primary, fallback]);
+  const results = await settleAll([primary, fallback]);
   for (const r2 of results) if (r2.status === "fulfilled") return r2.value;
   for (const r2 of results) if (r2.status === "rejected" && !isNoHandlerError(r2.reason)) throw r2.reason;
   throw results[0].reason;
 }
 var RpcInboundStorageApi = class {
-  rpcClient;
-  methodIds;
-  scope;
   constructor(rpcClient, methodIds, scope) {
+    _defineProperty(this, "rpcClient", void 0);
+    _defineProperty(this, "methodIds", void 0);
+    _defineProperty(this, "scope", void 0);
     this.rpcClient = rpcClient;
     this.methodIds = methodIds;
     this.scope = scope;
@@ -11713,7 +12792,7 @@ var RpcInboundStorageApi = class {
     const { targetAppId, namespace } = this.scope;
     const out = {
       namespace,
-      ...extra ?? {}
+      ...extra !== null && extra !== void 0 ? extra : {}
     };
     if (targetAppId !== void 0) out.targetAppId = targetAppId;
     return out;
@@ -11741,10 +12820,10 @@ function initializeStorage(rundotGameApiInstance, host) {
   rundotGameApiInstance.sharedStorage = host.sharedStorage;
 }
 var RpcSimulationApi = class {
-  rpcClient;
-  _simulationConfig = null;
-  subscriptionCallbacks = /* @__PURE__ */ new Map();
   constructor(rpcClient) {
+    _defineProperty(this, "rpcClient", void 0);
+    _defineProperty(this, "_simulationConfig", null);
+    _defineProperty(this, "subscriptionCallbacks", /* @__PURE__ */ new Map());
     this.rpcClient = rpcClient;
     this.rpcClient.onNotification("H5_SIMULATION_UPDATE", this.handleSimulationUpdate.bind(this));
   }
@@ -11821,8 +12900,9 @@ var RpcSimulationApi = class {
     const response = await this.rpcClient.call("H5_SIMULATION_GET_ASSIGNMENTS", { containerId });
     return Array.isArray(response) ? response : response.assignments || [];
   }
-  async getStateAsync(roomId) {
-    const response = await this.rpcClient.call("H5_SIMULATION_GET_STATE", { roomId });
+  async getStateAsync(selector) {
+    var _selector$scopeId;
+    const response = await this.rpcClient.call("H5_SIMULATION_GET_STATE", selector && typeof selector === "object" ? { scopeId: (_selector$scopeId = selector.scopeId) !== null && _selector$scopeId !== void 0 ? _selector$scopeId : "" } : { roomId: selector });
     if (response.configuration) this._simulationConfig = response.configuration;
     return response;
   }
@@ -11839,35 +12919,39 @@ var RpcSimulationApi = class {
     return this.rpcClient.call("H5_SIMULATION_EXECUTE_RECIPE", {
       recipeId,
       inputs,
-      roomId: options?.roomId,
-      batchAmount: options?.batchAmount,
-      allowPartialBatch: options?.allowPartialBatch,
-      entity: options?.entity,
-      nonce: options?.nonce
+      roomId: options === null || options === void 0 ? void 0 : options.roomId,
+      batchAmount: options === null || options === void 0 ? void 0 : options.batchAmount,
+      allowPartialBatch: options === null || options === void 0 ? void 0 : options.allowPartialBatch,
+      entity: options === null || options === void 0 ? void 0 : options.entity,
+      nonce: options === null || options === void 0 ? void 0 : options.nonce
     });
   }
   collectRecipeAsync(runId) {
     return this.rpcClient.call("H5_SIMULATION_COLLECT_RECIPE", { runId });
   }
   resetStateAsync(options) {
-    return this.rpcClient.call("H5_SIMULATION_RESET_STATE", { initializeRecipe: options?.initializeRecipe });
+    return this.rpcClient.call("H5_SIMULATION_RESET_STATE", { initializeRecipe: options === null || options === void 0 ? void 0 : options.initializeRecipe });
   }
   getActiveRunsAsync(options) {
-    return this.rpcClient.call("H5_SIMULATION_GET_ACTIVE_RUNS", { roomId: options?.roomId });
+    return this.rpcClient.call("H5_SIMULATION_GET_ACTIVE_RUNS", {
+      roomId: options === null || options === void 0 ? void 0 : options.roomId,
+      includeQueued: options === null || options === void 0 ? void 0 : options.includeQueued
+    });
   }
   executeScopedRecipeAsync(recipeId, entity, inputs, options) {
+    var _options$roomId;
     return this.rpcClient.call("H5_SIMULATION_EXECUTE_SCOPED_RECIPE", {
       recipeId,
       entity,
       inputs,
-      roomId: options?.roomId ?? null,
+      roomId: (_options$roomId = options === null || options === void 0 ? void 0 : options.roomId) !== null && _options$roomId !== void 0 ? _options$roomId : null,
       options
     });
   }
   getAvailableRecipesAsync(options) {
     return this.rpcClient.call("H5_SIMULATION_GET_AVAILABLE_RECIPES", {
-      roomId: options?.roomId || null,
-      includeActorRecipes: options?.includeActorRecipes || false
+      roomId: (options === null || options === void 0 ? void 0 : options.roomId) || null,
+      includeActorRecipes: (options === null || options === void 0 ? void 0 : options.includeActorRecipes) || false
     });
   }
   getRecipeRequirementsAsync(recipe) {
@@ -11884,8 +12968,8 @@ var RpcSimulationApi = class {
   triggerRecipeChainAsync(recipeId, options) {
     return this.rpcClient.call("H5_SIMULATION_TRIGGER_RECIPE_CHAIN", {
       triggerRecipeId: recipeId,
-      context: options?.context,
-      roomId: options?.roomId
+      context: options === null || options === void 0 ? void 0 : options.context,
+      roomId: options === null || options === void 0 ? void 0 : options.roomId
     });
   }
   getEntityMetadataAsync(entityId) {
@@ -11923,18 +13007,12 @@ var RpcSimulationApi = class {
 };
 function initializeSimulation(rundotGameApi, host) {
   rundotGameApi.simulation = { isEnabled: () => true };
-  rundotGameApi.simulation.getConfigAsync = () => {
-    return host.simulation.getConfigAsync();
-  };
-  rundotGameApi.simulation.getStateAsync = (roomId) => {
-    return host.simulation.getStateAsync(roomId);
-  };
+  rundotGameApi.simulation.getConfigAsync = host.simulation.getConfigAsync.bind(host.simulation);
+  rundotGameApi.simulation.getStateAsync = host.simulation.getStateAsync.bind(host.simulation);
   rundotGameApi.simulation.executeRecipeAsync = (recipeId, inputs, options) => {
     return host.simulation.executeRecipeAsync(recipeId, inputs, options);
   };
-  rundotGameApi.simulation.getActiveRunsAsync = () => {
-    return host.simulation.getActiveRunsAsync();
-  };
+  rundotGameApi.simulation.getActiveRunsAsync = host.simulation.getActiveRunsAsync.bind(host.simulation);
   rundotGameApi.simulation.collectRecipeAsync = (runId) => {
     return host.simulation.collectRecipeAsync(runId);
   };
@@ -11991,9 +13069,9 @@ function initializeSimulation(rundotGameApi, host) {
   };
 }
 var HostTimeApi = class {
-  rpcClient;
-  rundotGameApi;
   constructor(rpcClient, rundotGameApi) {
+    _defineProperty(this, "rpcClient", void 0);
+    _defineProperty(this, "rundotGameApi", void 0);
     this.rpcClient = rpcClient;
     this.rundotGameApi = rundotGameApi;
   }
@@ -12015,9 +13093,9 @@ var HostTimeApi = class {
     try {
       const locale = this.rundotGameApi.getLocale();
       const numberOptions = {
-        style: options?.style || "decimal",
-        minimumFractionDigits: options?.minimumFractionDigits || 0,
-        maximumFractionDigits: options?.maximumFractionDigits || 2,
+        style: (options === null || options === void 0 ? void 0 : options.style) || "decimal",
+        minimumFractionDigits: (options === null || options === void 0 ? void 0 : options.minimumFractionDigits) || 0,
+        maximumFractionDigits: (options === null || options === void 0 ? void 0 : options.maximumFractionDigits) || 2,
         ...options
       };
       return value.toLocaleString(locale, numberOptions);
@@ -12030,16 +13108,16 @@ var HostTimeApi = class {
     const timeInfo = await this.requestTimeAsync();
     const serverTime = new Date(timeInfo.serverTime);
     const result = new Date(serverTime);
-    if (options?.days) result.setDate(result.getDate() + options.days);
-    if (options?.hours) result.setHours(result.getHours() + options.hours);
-    if (options?.minutes) result.setMinutes(result.getMinutes() + options.minutes);
-    if (options?.timeOfDay) {
+    if (options === null || options === void 0 ? void 0 : options.days) result.setDate(result.getDate() + options.days);
+    if (options === null || options === void 0 ? void 0 : options.hours) result.setHours(result.getHours() + options.hours);
+    if (options === null || options === void 0 ? void 0 : options.minutes) result.setMinutes(result.getMinutes() + options.minutes);
+    if (options === null || options === void 0 ? void 0 : options.timeOfDay) {
       const { hour = 0, minute = 0, second = 0 } = options.timeOfDay;
       timeInfo.timezoneOffset || (/* @__PURE__ */ new Date()).getTimezoneOffset();
       const localHour = hour;
       result.setHours(localHour, minute, second, 0);
     }
-    if (options?.timezone) switch (options.timezone.toUpperCase()) {
+    if (options === null || options === void 0 ? void 0 : options.timezone) switch (options.timezone.toUpperCase()) {
       case "PT":
       case "PST":
       case "PDT": {
@@ -12071,10 +13149,9 @@ function initializeTime(rundotGameApi, host) {
   };
 }
 var RpcLeaderboardApi = class {
-  rpcClient;
-  /** Cache of score tokens for automatic hash computation */
-  tokenCache = /* @__PURE__ */ new Map();
   constructor(rpcClient) {
+    _defineProperty(this, "rpcClient", void 0);
+    _defineProperty(this, "tokenCache", /* @__PURE__ */ new Map());
     this.rpcClient = rpcClient;
   }
   /**
@@ -12125,13 +13202,45 @@ var RpcLeaderboardApi = class {
     }
   }
   getPagedScores(options) {
-    return this.rpcClient.call("H5_LEADERBOARD_GET_PAGED_SCORES", options ?? {});
+    return this.rpcClient.call("H5_LEADERBOARD_GET_PAGED_SCORES", options !== null && options !== void 0 ? options : {});
   }
   getMyRank(options) {
-    return this.rpcClient.call("H5_LEADERBOARD_GET_MY_RANK", options ?? {});
+    return this.rpcClient.call("H5_LEADERBOARD_GET_MY_RANK", options !== null && options !== void 0 ? options : {});
   }
   getPodiumScores(options) {
-    return this.rpcClient.call("H5_LEADERBOARD_GET_PODIUM_SCORES", options ?? {});
+    return this.rpcClient.call("H5_LEADERBOARD_GET_PODIUM_SCORES", options !== null && options !== void 0 ? options : {});
+  }
+  async getCohortScores(options) {
+    try {
+      const res = await this.rpcClient.call("H5_LEADERBOARD_GET_COHORT_SCORES", options !== null && options !== void 0 ? options : {});
+      return normalizeScoresResponse(res);
+    } catch (error) {
+      throw mapLeaderboardCallError(error, "getCohortScores");
+    }
+  }
+  async getLeagueStatus(options) {
+    try {
+      return await this.rpcClient.call("H5_LEADERBOARD_GET_LEAGUE_STATUS", options !== null && options !== void 0 ? options : {});
+    } catch (error) {
+      throw mapLeaderboardCallError(error, "getLeagueStatus");
+    }
+  }
+  async getPendingRewards() {
+    try {
+      const res = await this.rpcClient.call("H5_LEADERBOARD_GET_PENDING_REWARDS", {});
+      if (Array.isArray(res)) return res;
+      return Array.isArray(res === null || res === void 0 ? void 0 : res.rewards) ? res.rewards : [];
+    } catch (error) {
+      throw mapLeaderboardCallError(error, "getPendingRewards");
+    }
+  }
+  async claimReward(rewardId) {
+    if (typeof rewardId !== "string" || rewardId.trim().length === 0) throw new RundotApiError("INVALID_ARGUMENT", "rewardId must be a non-empty string", 400);
+    try {
+      return await this.rpcClient.call("H5_LEADERBOARD_CLAIM_REWARD", { rewardId: rewardId.trim() });
+    } catch (error) {
+      throw mapLeaderboardCallError(error, "claimReward");
+    }
   }
 };
 var MIN_SCORE = 0;
@@ -12158,17 +13267,155 @@ function validateSubmitScore(params) {
     if (typeof reparsed !== "object" || reparsed === null || Array.isArray(reparsed)) throw new RundotApiError("INVALID_ARGUMENT", "Metadata must be an object", 400);
   }
 }
+function getISOWeek(date) {
+  const temp = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()));
+  const dayNum = temp.getUTCDay() || 7;
+  temp.setUTCDate(temp.getUTCDate() + 4 - dayNum);
+  const yearStart = new Date(Date.UTC(temp.getUTCFullYear(), 0, 1));
+  const week = Math.ceil(((temp.getTime() - yearStart.getTime()) / 864e5 + 1) / 7);
+  return {
+    year: temp.getUTCFullYear(),
+    week
+  };
+}
+var DAYS_IN_MONTH$1 = [
+  31,
+  28,
+  31,
+  30,
+  31,
+  30,
+  31,
+  31,
+  30,
+  31,
+  30,
+  31
+];
+var STRICT_DATE_ONLY_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
+var STRICT_ISO_DATETIME_RE = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.\d+)?(?:[Zz]|([+-]\d{2}):?(\d{2}))$/;
+function isValidCalendarDate(year, month, day) {
+  if (month < 1 || month > 12) return false;
+  const isLeap = year % 4 === 0 && year % 100 !== 0 || year % 400 === 0;
+  const maxDay = month === 2 && isLeap ? 29 : DAYS_IN_MONTH$1[month - 1];
+  return day >= 1 && day <= maxDay;
+}
+function parseIntervalAnchorMs(anchorUtc) {
+  if (typeof anchorUtc === "number") return Number.isFinite(anchorUtc) ? Math.floor(anchorUtc / 1e3) * 1e3 : null;
+  if (typeof anchorUtc !== "string") return null;
+  const trimmed = anchorUtc.trim();
+  if (!trimmed) return null;
+  let parsedMs;
+  const dateOnlyMatch = STRICT_DATE_ONLY_RE.exec(trimmed);
+  if (dateOnlyMatch) {
+    if (!isValidCalendarDate(Number(dateOnlyMatch[1]), Number(dateOnlyMatch[2]), Number(dateOnlyMatch[3]))) return null;
+    parsedMs = Date.parse(`${trimmed}T00:00:00Z`);
+  } else {
+    const isoMatch = STRICT_ISO_DATETIME_RE.exec(trimmed);
+    if (!isoMatch) return null;
+    const year = Number(isoMatch[1]);
+    const month = Number(isoMatch[2]);
+    const day = Number(isoMatch[3]);
+    const hour = Number(isoMatch[4]);
+    const minute = Number(isoMatch[5]);
+    const second = Number(isoMatch[6]);
+    if (!isValidCalendarDate(year, month, day) || hour > 23 || minute > 59 || second > 59) return null;
+    if (isoMatch[7] !== void 0) {
+      const tzHour = Math.abs(Number(isoMatch[7]));
+      const tzMin = Number(isoMatch[8]);
+      if (tzHour > 23 || tzMin > 59) return null;
+    }
+    parsedMs = Date.parse(trimmed);
+  }
+  return Number.isFinite(parsedMs) ? Math.floor(parsedMs / 1e3) * 1e3 : null;
+}
+function computePeriodMeta(type, now = /* @__PURE__ */ new Date(), interval) {
+  const y = now.getUTCFullYear();
+  const m2 = now.getUTCMonth();
+  const d = now.getUTCDate();
+  const pad = (n) => String(n).padStart(2, "0");
+  switch (type) {
+    case "daily":
+      return {
+        periodInstance: `daily_${y}-${pad(m2 + 1)}-${pad(d)}`,
+        windowEndsAt: Date.UTC(y, m2, d + 1, 0, 0, 0, 0)
+      };
+    case "weekly": {
+      const { year, week } = getISOWeek(now);
+      const daysUntilMonday = 8 - (now.getUTCDay() || 7);
+      return {
+        periodInstance: `weekly_${year}-W${pad(week)}`,
+        windowEndsAt: Date.UTC(y, m2, d + daysUntilMonday, 0, 0, 0, 0)
+      };
+    }
+    case "monthly":
+      return {
+        periodInstance: `monthly_${y}-${pad(m2 + 1)}`,
+        windowEndsAt: Date.UTC(y, m2 + 1, 1, 0, 0, 0, 0)
+      };
+    case "interval": {
+      var _parseIntervalAnchorM;
+      const durationSec = typeof (interval === null || interval === void 0 ? void 0 : interval.durationSec) === "number" && Number.isInteger(interval.durationSec) && interval.durationSec >= 60 && interval.durationSec <= 31536e3 ? interval.durationSec : 259200;
+      const anchorMs = (_parseIntervalAnchorM = parseIntervalAnchorMs(interval === null || interval === void 0 ? void 0 : interval.anchorUtc)) !== null && _parseIntervalAnchorM !== void 0 ? _parseIntervalAnchorM : Date.UTC(y, m2, d, 0, 0, 0, 0);
+      const durationMs = durationSec * 1e3;
+      const startMs = anchorMs + Math.floor((now.getTime() - anchorMs) / durationMs) * durationMs;
+      const start = new Date(startMs);
+      return {
+        periodInstance: `interval_${`${String(start.getUTCFullYear()).padStart(4, "0")}${pad(start.getUTCMonth() + 1)}${pad(start.getUTCDate())}T${pad(start.getUTCHours())}${pad(start.getUTCMinutes())}${pad(start.getUTCSeconds())}Z`}_${durationSec}s`,
+        windowEndsAt: startMs + durationMs
+      };
+    }
+    default:
+      return {
+        periodInstance: "alltime",
+        windowEndsAt: Number.MAX_SAFE_INTEGER
+      };
+  }
+}
+function deepMergePayload(target, source) {
+  const out = { ...target };
+  for (const [k2, v] of Object.entries(source)) {
+    const existing = out[k2];
+    if (typeof v === "number" && typeof existing === "number") out[k2] = existing + v;
+    else if (v && typeof v === "object" && !Array.isArray(v) && existing && typeof existing === "object" && !Array.isArray(existing)) out[k2] = deepMergePayload(existing, v);
+    else out[k2] = v;
+  }
+  return out;
+}
 var MockLeaderboardApi = class {
-  tokens = /* @__PURE__ */ new Map();
-  /** Cache of score tokens for automatic hash computation */
-  tokenCache = /* @__PURE__ */ new Map();
-  entriesByMode = /* @__PURE__ */ new Map();
-  tokenCounter = 0;
-  enableScoreSealing = false;
-  scoreSealingSecret = "mock-leaderboard-secret-key";
+  nowMs() {
+    return Date.now() + this.mockClockOffsetMs;
+  }
+  /**
+  * Local dev helper: advance the mock clock past the current cohort window's end
+  * so subsequent `submitScore` / `settleNow` calls enter a fresh window (e.g., to
+  * test multi-window bronze -> silver -> gold progression locally).
+  */
+  advanceMockWindow(options) {
+    const targetMs = this.resolveCohortWindow(options).windowEndsAt + 1e3;
+    const realNow = Date.now();
+    if (targetMs > realNow + this.mockClockOffsetMs) this.mockClockOffsetMs = targetMs - realNow;
+    return this.nowMs();
+  }
   constructor(options) {
-    if (options?.enableScoreSealing) this.enableScoreSealing = true;
-    if (options?.scoreSealingSecret) this.scoreSealingSecret = options.scoreSealingSecret;
+    _defineProperty(this, "tokens", /* @__PURE__ */ new Map());
+    _defineProperty(this, "tokenCache", /* @__PURE__ */ new Map());
+    _defineProperty(this, "entriesByMode", /* @__PURE__ */ new Map());
+    _defineProperty(this, "cohortBuckets", /* @__PURE__ */ new Map());
+    _defineProperty(this, "assignedWindows", /* @__PURE__ */ new Map());
+    _defineProperty(this, "settledWindows", /* @__PURE__ */ new Map());
+    _defineProperty(this, "rewards", /* @__PURE__ */ new Map());
+    _defineProperty(this, "tokenCounter", 0);
+    _defineProperty(this, "rewardCounter", 0);
+    _defineProperty(this, "mockClockOffsetMs", 0);
+    _defineProperty(this, "enableScoreSealing", false);
+    _defineProperty(this, "scoreSealingSecret", "mock-leaderboard-secret-key");
+    _defineProperty(this, "cohortOptions", null);
+    _defineProperty(this, "currentTierIndex", 0);
+    _defineProperty(this, "lastLeagueResult", null);
+    if (options === null || options === void 0 ? void 0 : options.enableScoreSealing) this.enableScoreSealing = true;
+    if (options === null || options === void 0 ? void 0 : options.scoreSealingSecret) this.scoreSealingSecret = options.scoreSealingSecret;
+    if (options === null || options === void 0 ? void 0 : options.cohort) this.configureCohort(options.cohort);
   }
   /**
   * Configure mock leaderboard settings
@@ -12178,6 +13425,46 @@ var MockLeaderboardApi = class {
   configure(options) {
     if (typeof options.enableScoreSealing === "boolean") this.enableScoreSealing = options.enableScoreSealing;
     if (options.scoreSealingSecret) this.scoreSealingSecret = options.scoreSealingSecret;
+    if (options.cohort) this.configureCohort(options.cohort);
+  }
+  configureCohort(cohort) {
+    this.cohortOptions = cohort;
+    if (cohort.league) {
+      var _cohort$league$startT;
+      const tierCount = Math.max(1, cohort.league.tiers.length);
+      this.currentTierIndex = Math.max(0, Math.min((_cohort$league$startT = cohort.league.startTier) !== null && _cohort$league$startT !== void 0 ? _cohort$league$startT : 0, tierCount - 1));
+    }
+  }
+  /**
+  * Add synthetic opponent entries to the local mock cohort bucket for testing rankings and zones.
+  */
+  addMockCohortEntry(entry, options) {
+    var _entry$username, _entry$avatarUrl, _entry$duration, _entry$submittedAt, _entry$isSeed, _entry$metadata;
+    const resolved = this.resolveCohortWindow(options);
+    if (this.settledWindows.has(resolved.windowKey)) throw new RundotApiError("INVALID_ARGUMENT", "Cohort bucket is already settled", 400);
+    const filtered = this.getOrCreateCohortBucket(resolved.bucketId, resolved.size).filter((e) => e.profileId !== entry.profileId);
+    filtered.push({
+      profileId: entry.profileId,
+      username: (_entry$username = entry.username) !== null && _entry$username !== void 0 ? _entry$username : entry.profileId,
+      avatarUrl: (_entry$avatarUrl = entry.avatarUrl) !== null && _entry$avatarUrl !== void 0 ? _entry$avatarUrl : null,
+      score: entry.score,
+      duration: (_entry$duration = entry.duration) !== null && _entry$duration !== void 0 ? _entry$duration : 30,
+      submittedAt: (_entry$submittedAt = entry.submittedAt) !== null && _entry$submittedAt !== void 0 ? _entry$submittedAt : Date.now(),
+      rank: null,
+      isSeed: (_entry$isSeed = entry.isSeed) !== null && _entry$isSeed !== void 0 ? _entry$isSeed : false,
+      metadata: (_entry$metadata = entry.metadata) !== null && _entry$metadata !== void 0 ? _entry$metadata : null
+    });
+    this.sortAndRankCohort(filtered, resolved.scoreOrder);
+    this.cohortBuckets.set(resolved.bucketId, filtered);
+  }
+  /**
+  * Add a mock pending (or expired) reward directly for local testing.
+  */
+  addMockReward(reward) {
+    this.rewards.set(reward.rewardId, {
+      reward,
+      claimed: false
+    });
   }
   generateNonce() {
     return (Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2)).slice(0, 64);
@@ -12189,6 +13476,238 @@ var MockLeaderboardApi = class {
     const key = this.getModeKey(mode);
     if (!this.entriesByMode.has(key)) this.entriesByMode.set(key, []);
     return this.entriesByMode.get(key);
+  }
+  getDefaultLeagueConfig() {
+    var _this$cohortOptions;
+    if ((_this$cohortOptions = this.cohortOptions) === null || _this$cohortOptions === void 0 ? void 0 : _this$cohortOptions.league) return this.cohortOptions.league;
+    return {
+      key: "mock_league",
+      tiers: [
+        {
+          key: "bronze",
+          displayName: "Bronze"
+        },
+        {
+          key: "silver",
+          displayName: "Silver"
+        },
+        {
+          key: "gold",
+          displayName: "Gold"
+        }
+      ],
+      startTier: 0,
+      promoteTop: 10,
+      relegateBottom: 10,
+      minRealPlayersToSettle: 1,
+      rewardClaimDays: 14
+    };
+  }
+  resolvePeriodType(period) {
+    var _this$cohortOptions$p, _this$cohortOptions2;
+    if (period === "alltime") throw new RundotApiError("INVALID_ARGUMENT", "Cohort leaderboards are not supported for alltime periods", 400);
+    if (period === "daily" || period === "weekly" || period === "monthly" || period === "interval") return period;
+    return (_this$cohortOptions$p = (_this$cohortOptions2 = this.cohortOptions) === null || _this$cohortOptions2 === void 0 ? void 0 : _this$cohortOptions2.periodType) !== null && _this$cohortOptions$p !== void 0 ? _this$cohortOptions$p : "weekly";
+  }
+  buildTierRef(index, league) {
+    var _league$tiers$clamped;
+    const clamped = Math.max(0, Math.min(index, league.tiers.length - 1));
+    const tier = (_league$tiers$clamped = league.tiers[clamped]) !== null && _league$tiers$clamped !== void 0 ? _league$tiers$clamped : {
+      key: `t${clamped + 1}`,
+      displayName: `Tier ${clamped + 1}`
+    };
+    return {
+      index: clamped,
+      key: tier.key,
+      displayName: tier.displayName,
+      tierCount: league.tiers.length
+    };
+  }
+  isScoreBetter(newScore, existingScore) {
+    var _this$cohortOptions$s, _this$cohortOptions3;
+    return ((_this$cohortOptions$s = (_this$cohortOptions3 = this.cohortOptions) === null || _this$cohortOptions3 === void 0 ? void 0 : _this$cohortOptions3.scoreOrder) !== null && _this$cohortOptions$s !== void 0 ? _this$cohortOptions$s : "highest") === "lowest" ? newScore < existingScore : newScore > existingScore;
+  }
+  resolveCohortWindow(options) {
+    var _this$cohortOptions$p2, _this$cohortOptions4, _this$cohortOptions5, _this$cohortOptions$s2, _this$cohortOptions6, _this$cohortOptions$s3, _this$cohortOptions7, _this$cohortOptions$l, _this$cohortOptions8;
+    const mode = (options === null || options === void 0 ? void 0 : options.mode) || "default";
+    const period = (options === null || options === void 0 ? void 0 : options.period) || ((_this$cohortOptions$p2 = (_this$cohortOptions4 = this.cohortOptions) === null || _this$cohortOptions4 === void 0 ? void 0 : _this$cohortOptions4.periodType) !== null && _this$cohortOptions$p2 !== void 0 ? _this$cohortOptions$p2 : "weekly");
+    const periodType = this.resolvePeriodType(options === null || options === void 0 ? void 0 : options.period);
+    const refDate = (options === null || options === void 0 ? void 0 : options.periodDate) !== void 0 ? new Date(options.periodDate) : new Date(this.nowMs());
+    const { periodInstance, windowEndsAt } = computePeriodMeta(periodType, Number.isNaN(refDate.getTime()) ? new Date(this.nowMs()) : refDate, (_this$cohortOptions5 = this.cohortOptions) !== null && _this$cohortOptions5 !== void 0 ? _this$cohortOptions5 : void 0);
+    const size = Math.max(10, Math.min(200, (_this$cohortOptions$s2 = (_this$cohortOptions6 = this.cohortOptions) === null || _this$cohortOptions6 === void 0 ? void 0 : _this$cohortOptions6.size) !== null && _this$cohortOptions$s2 !== void 0 ? _this$cohortOptions$s2 : 100));
+    const scoreOrder = (_this$cohortOptions$s3 = (_this$cohortOptions7 = this.cohortOptions) === null || _this$cohortOptions7 === void 0 ? void 0 : _this$cohortOptions7.scoreOrder) !== null && _this$cohortOptions$s3 !== void 0 ? _this$cohortOptions$s3 : "highest";
+    const league = (_this$cohortOptions$l = (_this$cohortOptions8 = this.cohortOptions) === null || _this$cohortOptions8 === void 0 ? void 0 : _this$cohortOptions8.league) !== null && _this$cohortOptions$l !== void 0 ? _this$cohortOptions$l : null;
+    const windowKey = `${mode}:${period}:${periodInstance}`;
+    const assigned = this.assignedWindows.get(windowKey);
+    const tierIndex = assigned ? assigned.tierIndex : this.currentTierIndex;
+    const tierKey = assigned ? assigned.tierKey : league ? this.buildTierRef(tierIndex, league).key : "_";
+    return {
+      mode,
+      period,
+      periodType,
+      periodInstance,
+      windowEndsAt,
+      size,
+      scoreOrder,
+      league,
+      tierIndex,
+      tierKey,
+      windowKey,
+      bucketId: assigned ? assigned.bucketId : `mock_${mode}_${periodInstance}__c_${tierKey}_l0_b0`
+    };
+  }
+  getOrCreateCohortBucket(bucketId, size) {
+    let bucket = this.cohortBuckets.get(bucketId);
+    if (!bucket) {
+      var _this$cohortOptions$s4, _this$cohortOptions9;
+      bucket = ((_this$cohortOptions$s4 = (_this$cohortOptions9 = this.cohortOptions) === null || _this$cohortOptions9 === void 0 ? void 0 : _this$cohortOptions9.seeds) !== null && _this$cohortOptions$s4 !== void 0 ? _this$cohortOptions$s4 : []).slice(0, Math.max(0, size - 1)).map((s2, idx) => {
+        var _s$avatarUrl;
+        return {
+          profileId: `seed_${idx}`,
+          username: s2.username,
+          avatarUrl: (_s$avatarUrl = s2.avatarUrl) !== null && _s$avatarUrl !== void 0 ? _s$avatarUrl : null,
+          score: s2.score,
+          duration: 30,
+          submittedAt: Date.now() + idx,
+          rank: null,
+          isSeed: true,
+          metadata: null
+        };
+      });
+      this.cohortBuckets.set(bucketId, bucket);
+    }
+    return bucket;
+  }
+  sortAndRankCohort(entries, scoreOrder) {
+    entries.sort((a, b) => {
+      if (b.score !== a.score) return scoreOrder === "lowest" ? a.score - b.score : b.score - a.score;
+      if (a.submittedAt !== b.submittedAt) return a.submittedAt - b.submittedAt;
+      return a.profileId.localeCompare(b.profileId);
+    });
+    let nextRealRank = 0;
+    entries.forEach((e, idx) => {
+      if (e.isSeed || e.isShadowBanned) entries[idx] = {
+        ...e,
+        rank: null
+      };
+      else {
+        nextRealRank += 1;
+        entries[idx] = {
+          ...e,
+          rank: nextRealRank
+        };
+      }
+    });
+  }
+  computeZones(entries, size, league, tierIndex = this.currentTierIndex) {
+    var _league$minRealPlayer;
+    const realEntries = entries.filter((e) => !e.isSeed && !e.isShadowBanned);
+    const realParticipants = realEntries.length;
+    const zoneByProfileId = /* @__PURE__ */ new Map();
+    if (!league || realParticipants === 0) return {
+      realParticipants,
+      zoneByProfileId
+    };
+    if (realParticipants < ((_league$minRealPlayer = league.minRealPlayersToSettle) !== null && _league$minRealPlayer !== void 0 ? _league$minRealPlayer : 1)) {
+      for (const e of realEntries) zoneByProfileId.set(e.profileId, "safe");
+      return {
+        realParticipants,
+        zoneByProfileId
+      };
+    }
+    const isTopTier = tierIndex >= league.tiers.length - 1;
+    const isBottomTier = tierIndex <= 0;
+    let promoteCount = !isTopTier && league.promoteTop > 0 ? Math.max(1, Math.round(league.promoteTop * realParticipants / size)) : 0;
+    let relegateCount = !isBottomTier && league.relegateBottom > 0 ? Math.max(1, Math.round(league.relegateBottom * realParticipants / size)) : 0;
+    if (promoteCount + relegateCount > realParticipants) {
+      if (promoteCount > realParticipants) promoteCount = realParticipants;
+      relegateCount = Math.max(0, realParticipants - promoteCount);
+    }
+    realEntries.forEach((e, idx) => {
+      if (idx < promoteCount) zoneByProfileId.set(e.profileId, "promote");
+      else if (idx >= realParticipants - relegateCount) zoneByProfileId.set(e.profileId, "relegate");
+      else zoneByProfileId.set(e.profileId, "safe");
+    });
+    return {
+      realParticipants,
+      zoneByProfileId
+    };
+  }
+  getSettledCohortInfo(mode, period) {
+    var _resolved$league$tier, _resolved$league$tier2;
+    if (period === "alltime" || !period && !this.cohortOptions) return null;
+    const resolved = this.resolveCohortWindow({
+      mode,
+      period
+    });
+    const settled = this.settledWindows.get(resolved.windowKey);
+    if (!settled) return null;
+    const tierKey = resolved.league ? (_resolved$league$tier = (_resolved$league$tier2 = resolved.league.tiers[settled.tierIndex]) === null || _resolved$league$tier2 === void 0 ? void 0 : _resolved$league$tier2.key) !== null && _resolved$league$tier !== void 0 ? _resolved$league$tier : resolved.tierKey : null;
+    return {
+      cohortId: settled.assigned ? settled.bucketId : null,
+      rank: settled.playerRank,
+      zone: settled.playerZone,
+      tierKey
+    };
+  }
+  recordCohortSubmission(entry, mode, period) {
+    var _ranked$rank, _zoneByProfileId$get;
+    if (period === "alltime" || !period && !this.cohortOptions) return {
+      cohort: void 0,
+      wrote: false
+    };
+    const resolved = this.resolveCohortWindow({
+      mode,
+      period
+    });
+    const settled = this.settledWindows.get(resolved.windowKey);
+    if (settled) {
+      var _resolved$league$tier3, _resolved$league$tier4;
+      const tierKey = resolved.league ? (_resolved$league$tier3 = (_resolved$league$tier4 = resolved.league.tiers[settled.tierIndex]) === null || _resolved$league$tier4 === void 0 ? void 0 : _resolved$league$tier4.key) !== null && _resolved$league$tier3 !== void 0 ? _resolved$league$tier3 : resolved.tierKey : null;
+      return {
+        wrote: false,
+        cohort: {
+          cohortId: settled.assigned ? settled.bucketId : null,
+          rank: settled.playerRank,
+          zone: settled.playerZone,
+          tierKey
+        }
+      };
+    }
+    if (!this.assignedWindows.has(resolved.windowKey)) this.assignedWindows.set(resolved.windowKey, {
+      bucketId: resolved.bucketId,
+      tierKey: resolved.tierKey,
+      tierIndex: resolved.tierIndex
+    });
+    const bucket = this.getOrCreateCohortBucket(resolved.bucketId, resolved.size);
+    const existingIdx = bucket.findIndex((e) => e.profileId === entry.profileId);
+    let wrote = false;
+    if (existingIdx === -1) {
+      for (let i = bucket.length - 1; i >= 0; i--) if (bucket[i].isSeed) {
+        bucket.splice(i, 1);
+        break;
+      }
+      bucket.push({ ...entry });
+      wrote = true;
+    } else {
+      const existing = bucket[existingIdx];
+      if (resolved.scoreOrder === "lowest" ? entry.score < existing.score : entry.score > existing.score) {
+        bucket[existingIdx] = { ...entry };
+        wrote = true;
+      }
+    }
+    this.sortAndRankCohort(bucket, resolved.scoreOrder);
+    const { zoneByProfileId } = this.computeZones(bucket, resolved.size, resolved.league, resolved.tierIndex);
+    const ranked = bucket.find((e) => e.profileId === entry.profileId);
+    return {
+      wrote,
+      cohort: {
+        cohortId: resolved.bucketId,
+        rank: (_ranked$rank = ranked === null || ranked === void 0 ? void 0 : ranked.rank) !== null && _ranked$rank !== void 0 ? _ranked$rank : null,
+        zone: (_zoneByProfileId$get = zoneByProfileId.get(entry.profileId)) !== null && _zoneByProfileId$get !== void 0 ? _zoneByProfileId$get : null,
+        tierKey: resolved.league ? resolved.tierKey : null
+      }
+    };
   }
   /**
   * Create a mock score token for testing.
@@ -12228,10 +13747,20 @@ var MockLeaderboardApi = class {
   *
   * @param params - Score submission parameters
   * @returns Submission result with acceptance status and rank
-  * @throws Error if token not found in cache or validation fails
+  * @throws Error if token not found in cache
   */
   async submitScore(params) {
-    validateSubmitScore(params);
+    var _params$metadata2, _this$cohortOptions$s6, _this$cohortOptions11, _inserted$rank2;
+    try {
+      validateSubmitScore(params);
+    } catch (error) {
+      if (error instanceof RundotApiError) return {
+        accepted: false,
+        failureReason: "invalid_submission",
+        reason: error.message
+      };
+      throw error;
+    }
     let hash;
     if (params.token) {
       const cachedToken = this.tokenCache.get(params.token);
@@ -12239,7 +13768,15 @@ var MockLeaderboardApi = class {
       if (cachedToken.sealingNonce && cachedToken.sealingSecret) hash = await computeScoreHash(params.score, params.duration, params.token, cachedToken.sealingNonce, cachedToken.sealingSecret);
     }
     if (!params.token) {
+      var _params$metadata, _this$cohortOptions$s5, _this$cohortOptions10, _inserted$rank;
       const mode = params.mode || "default";
+      const settledCohort2 = this.getSettledCohortInfo(mode, params.period);
+      if (settledCohort2) return {
+        accepted: false,
+        rank: null,
+        reason: "Cohort bucket is already settled",
+        cohort: settledCohort2
+      };
       const submittedAt2 = Date.now();
       const entry2 = {
         profileId: `mock_profile`,
@@ -12253,33 +13790,38 @@ var MockLeaderboardApi = class {
         zScore: null,
         isAnomaly: false,
         trustScore: 50,
-        metadata: params.metadata ?? null,
+        metadata: (_params$metadata = params.metadata) !== null && _params$metadata !== void 0 ? _params$metadata : null,
         isSeed: false
       };
       const modeEntries2 = this.getEntriesForMode(mode);
+      const scoreOrder2 = (_this$cohortOptions$s5 = (_this$cohortOptions10 = this.cohortOptions) === null || _this$cohortOptions10 === void 0 ? void 0 : _this$cohortOptions10.scoreOrder) !== null && _this$cohortOptions$s5 !== void 0 ? _this$cohortOptions$s5 : "highest";
       const existingIndex2 = modeEntries2.findIndex((e) => e.profileId === entry2.profileId);
+      let modeAccepted = true;
       if (existingIndex2 !== -1) {
         const existingScore = modeEntries2[existingIndex2].score;
-        if (params.score <= existingScore) return {
-          accepted: false,
-          rank: null
-        };
-        modeEntries2.splice(existingIndex2, 1);
+        if (!this.isScoreBetter(params.score, existingScore)) modeAccepted = false;
+        else modeEntries2.splice(existingIndex2, 1);
       }
-      modeEntries2.push(entry2);
-      modeEntries2.sort((a, b) => {
-        if (b.score !== a.score) return b.score - a.score;
-        return a.submittedAt - b.submittedAt;
-      });
-      modeEntries2.forEach((e, index) => {
-        modeEntries2[index] = {
-          ...e,
-          rank: index + 1
-        };
-      });
+      if (modeAccepted) {
+        modeEntries2.push(entry2);
+        modeEntries2.sort((a, b) => {
+          if (b.score !== a.score) return scoreOrder2 === "lowest" ? a.score - b.score : b.score - a.score;
+          return a.submittedAt - b.submittedAt;
+        });
+        modeEntries2.forEach((e, index) => {
+          modeEntries2[index] = {
+            ...e,
+            rank: index + 1
+          };
+        });
+      }
+      const inserted2 = modeAccepted ? modeEntries2.find((e) => e.submittedAt === submittedAt2) : null;
+      const cohortResult2 = this.recordCohortSubmission(entry2, mode, params.period);
+      const accepted2 = modeAccepted || cohortResult2.wrote;
       return {
-        accepted: true,
-        rank: modeEntries2.find((e) => e.submittedAt === submittedAt2)?.rank ?? null
+        accepted: accepted2,
+        rank: accepted2 ? (_inserted$rank = inserted2 === null || inserted2 === void 0 ? void 0 : inserted2.rank) !== null && _inserted$rank !== void 0 ? _inserted$rank : null : null,
+        ...cohortResult2.cohort !== void 0 ? { cohort: cohortResult2.cohort } : {}
       };
     }
     const scoreToken = this.tokens.get(params.token);
@@ -12288,6 +13830,13 @@ var MockLeaderboardApi = class {
     if (scoreToken.used) throw new Error("Score token already used");
     if (params.mode && params.mode !== scoreToken.mode) throw new Error("Submission mode does not match token mode");
     if (scoreToken.sealingNonce && !hash) throw new Error("Score hash required when score sealing is enabled");
+    const settledCohort = this.getSettledCohortInfo(scoreToken.mode, params.period);
+    if (settledCohort) return {
+      accepted: false,
+      rank: null,
+      reason: "Cohort bucket is already settled",
+      cohort: settledCohort
+    };
     const submittedAt = Date.now();
     const entry = {
       profileId: `mock_profile`,
@@ -12301,21 +13850,22 @@ var MockLeaderboardApi = class {
       zScore: null,
       isAnomaly: false,
       trustScore: 50,
-      metadata: params.metadata ?? null,
+      metadata: (_params$metadata2 = params.metadata) !== null && _params$metadata2 !== void 0 ? _params$metadata2 : null,
       isSeed: false
     };
     const modeEntries = this.getEntriesForMode(scoreToken.mode);
+    const scoreOrder = (_this$cohortOptions$s6 = (_this$cohortOptions11 = this.cohortOptions) === null || _this$cohortOptions11 === void 0 ? void 0 : _this$cohortOptions11.scoreOrder) !== null && _this$cohortOptions$s6 !== void 0 ? _this$cohortOptions$s6 : "highest";
     const existingIndex = modeEntries.findIndex((e) => e.profileId === entry.profileId);
     let scoreAccepted = true;
     if (existingIndex !== -1) {
       const existingScore = modeEntries[existingIndex].score;
-      if (params.score <= existingScore) scoreAccepted = false;
+      if (!this.isScoreBetter(params.score, existingScore)) scoreAccepted = false;
       else modeEntries.splice(existingIndex, 1);
     }
     if (scoreAccepted) {
       modeEntries.push(entry);
       modeEntries.sort((a, b) => {
-        if (b.score !== a.score) return b.score - a.score;
+        if (b.score !== a.score) return scoreOrder === "lowest" ? a.score - b.score : b.score - a.score;
         return a.submittedAt - b.submittedAt;
       });
       modeEntries.forEach((e, index) => {
@@ -12329,14 +13879,18 @@ var MockLeaderboardApi = class {
     scoreToken.sealingNonce = null;
     this.tokenCache.delete(params.token);
     const inserted = scoreAccepted ? modeEntries.find((e) => e.token === params.token && e.submittedAt === submittedAt) : null;
+    const cohortResult = this.recordCohortSubmission(entry, scoreToken.mode, params.period);
+    const accepted = scoreAccepted || cohortResult.wrote;
     return {
-      accepted: scoreAccepted,
-      rank: inserted?.rank ?? null
+      accepted,
+      rank: accepted ? (_inserted$rank2 = inserted === null || inserted === void 0 ? void 0 : inserted.rank) !== null && _inserted$rank2 !== void 0 ? _inserted$rank2 : null : null,
+      ...cohortResult.cohort !== void 0 ? { cohort: cohortResult.cohort } : {}
     };
   }
   async getPagedScores(options) {
-    const limit = options?.limit ?? 10;
-    const mode = options?.mode ?? "default";
+    var _options$limit, _options$mode, _options$period;
+    const limit = (_options$limit = options === null || options === void 0 ? void 0 : options.limit) !== null && _options$limit !== void 0 ? _options$limit : 10;
+    const mode = (_options$mode = options === null || options === void 0 ? void 0 : options.mode) !== null && _options$mode !== void 0 ? _options$mode : "default";
     const modeEntries = [...this.getEntriesForMode(mode)];
     return {
       variant: "standard",
@@ -12344,32 +13898,34 @@ var MockLeaderboardApi = class {
       totalEntries: modeEntries.length,
       nextCursor: null,
       playerRank: null,
-      periodInstance: options?.period ?? "alltime"
+      periodInstance: (_options$period = options === null || options === void 0 ? void 0 : options.period) !== null && _options$period !== void 0 ? _options$period : "alltime"
     };
   }
   async getMyRank(_options) {
-    const mode = _options?.mode ?? "default";
+    var _options$mode2, _modeEntries$, _playerEntry$rank, _playerEntry$rank2, _options$period2;
+    const mode = (_options$mode2 = _options === null || _options === void 0 ? void 0 : _options.mode) !== null && _options$mode2 !== void 0 ? _options$mode2 : "default";
     const modeEntries = this.getEntriesForMode(mode);
-    const playerEntry = modeEntries[0] ?? null;
+    const playerEntry = (_modeEntries$ = modeEntries[0]) !== null && _modeEntries$ !== void 0 ? _modeEntries$ : null;
     return {
-      rank: playerEntry?.rank ?? null,
-      score: playerEntry?.score,
+      rank: (_playerEntry$rank = playerEntry === null || playerEntry === void 0 ? void 0 : playerEntry.rank) !== null && _playerEntry$rank !== void 0 ? _playerEntry$rank : null,
+      score: playerEntry === null || playerEntry === void 0 ? void 0 : playerEntry.score,
       totalPlayers: modeEntries.length,
-      percentile: playerEntry ? Math.max(0, 1 - ((playerEntry.rank ?? 1) - 1) / Math.max(modeEntries.length, 1)) : void 0,
+      percentile: playerEntry ? Math.max(0, 1 - (((_playerEntry$rank2 = playerEntry.rank) !== null && _playerEntry$rank2 !== void 0 ? _playerEntry$rank2 : 1) - 1) / Math.max(modeEntries.length, 1)) : void 0,
       trustScore: 50,
-      periodInstance: _options?.period ?? "alltime"
+      periodInstance: (_options$period2 = _options === null || _options === void 0 ? void 0 : _options.period) !== null && _options$period2 !== void 0 ? _options$period2 : "alltime"
     };
   }
   async getPodiumScores(options) {
-    const mode = options?.mode ?? "default";
+    var _options$mode3, _options$topCount, _options$contextAhead, _options$contextBehin, _modeEntries$2, _playerEntry$rank3, _options$period3;
+    const mode = (_options$mode3 = options === null || options === void 0 ? void 0 : options.mode) !== null && _options$mode3 !== void 0 ? _options$mode3 : "default";
     const modeEntries = [...this.getEntriesForMode(mode)];
-    const topCount = Math.max(1, Math.min(options?.topCount ?? 3, 10));
-    const aheadCount = Math.max(0, Math.min(options?.contextAhead ?? 4, 10));
-    const behindCount = Math.max(0, Math.min(options?.contextBehind ?? 2, 10));
+    const topCount = Math.max(1, Math.min((_options$topCount = options === null || options === void 0 ? void 0 : options.topCount) !== null && _options$topCount !== void 0 ? _options$topCount : 3, 10));
+    const aheadCount = Math.max(0, Math.min((_options$contextAhead = options === null || options === void 0 ? void 0 : options.contextAhead) !== null && _options$contextAhead !== void 0 ? _options$contextAhead : 4, 10));
+    const behindCount = Math.max(0, Math.min((_options$contextBehin = options === null || options === void 0 ? void 0 : options.contextBehind) !== null && _options$contextBehin !== void 0 ? _options$contextBehin : 2, 10));
     const topEntries = modeEntries.slice(0, topCount);
-    const playerEntry = modeEntries[0] ?? null;
+    const playerEntry = (_modeEntries$2 = modeEntries[0]) !== null && _modeEntries$2 !== void 0 ? _modeEntries$2 : null;
     const totalEntries = modeEntries.length;
-    let playerRank = playerEntry?.rank ?? null;
+    let playerRank = (_playerEntry$rank3 = playerEntry === null || playerEntry === void 0 ? void 0 : playerEntry.rank) !== null && _playerEntry$rank3 !== void 0 ? _playerEntry$rank3 : null;
     let beforePlayer = [];
     let afterPlayer = [];
     let totalBefore = playerRank ? playerRank - 1 : 0;
@@ -12381,7 +13937,10 @@ var MockLeaderboardApi = class {
       beforePlayer = modeEntries.slice(beforeStart, playerRank - 1);
       const afterEnd = Math.min(playerRank + behindCount, totalEntries);
       afterPlayer = modeEntries.slice(playerRank, afterEnd);
-      const shownTopAhead = topEntries.filter((entry) => (entry.rank ?? 0) > 0 && (entry.rank ?? 0) < playerRank).length;
+      const shownTopAhead = topEntries.filter((entry) => {
+        var _entry$rank, _entry$rank2;
+        return ((_entry$rank = entry.rank) !== null && _entry$rank !== void 0 ? _entry$rank : 0) > 0 && ((_entry$rank2 = entry.rank) !== null && _entry$rank2 !== void 0 ? _entry$rank2 : 0) < playerRank;
+      }).length;
       omittedBefore = Math.max(totalBefore - (beforePlayer.length + shownTopAhead), 0);
       omittedAfter = Math.max(totalAfter - afterPlayer.length, 0);
     }
@@ -12390,12 +13949,12 @@ var MockLeaderboardApi = class {
       entries: topEntries,
       totalEntries,
       nextCursor: null,
-      playerRank: playerRank ?? null,
-      periodInstance: options?.period ?? "alltime",
+      playerRank: playerRank !== null && playerRank !== void 0 ? playerRank : null,
+      periodInstance: (_options$period3 = options === null || options === void 0 ? void 0 : options.period) !== null && _options$period3 !== void 0 ? _options$period3 : "alltime",
       context: {
         topEntries,
         beforePlayer,
-        playerEntry: playerEntry ?? null,
+        playerEntry: playerEntry !== null && playerEntry !== void 0 ? playerEntry : null,
         afterPlayer,
         totalBefore,
         totalAfter,
@@ -12404,26 +13963,465 @@ var MockLeaderboardApi = class {
       }
     };
   }
+  async getCohortScores(options) {
+    var _own$rank, _own$zone;
+    const resolved = this.resolveCohortWindow(options);
+    const settled = this.settledWindows.get(resolved.windowKey);
+    if (settled) {
+      const settledTier = resolved.league ? this.buildTierRef(settled.tierIndex, resolved.league) : null;
+      return {
+        assigned: settled.assigned,
+        cohortId: settled.assigned ? settled.bucketId : null,
+        periodInstance: resolved.periodInstance,
+        windowEndsAt: resolved.windowEndsAt,
+        size: resolved.size,
+        realParticipants: settled.assigned ? settled.realParticipants : 0,
+        tier: settledTier,
+        entries: settled.assigned ? settled.entries.map((e) => ({ ...e })) : [],
+        playerRank: settled.assigned ? settled.playerRank : null,
+        playerZone: settled.assigned ? settled.playerZone : null
+      };
+    }
+    const tier = resolved.league ? this.buildTierRef(resolved.tierIndex, resolved.league) : null;
+    if (!this.assignedWindows.has(resolved.windowKey)) return {
+      assigned: false,
+      cohortId: null,
+      periodInstance: resolved.periodInstance,
+      windowEndsAt: resolved.windowEndsAt,
+      size: resolved.size,
+      realParticipants: 0,
+      tier,
+      entries: [],
+      playerRank: null,
+      playerZone: null
+    };
+    const bucket = this.getOrCreateCohortBucket(resolved.bucketId, resolved.size);
+    this.sortAndRankCohort(bucket, resolved.scoreOrder);
+    const { realParticipants, zoneByProfileId } = this.computeZones(bucket, resolved.size, resolved.league, resolved.tierIndex);
+    const entries = bucket.map((entry) => {
+      var _zoneByProfileId$get2;
+      return {
+        ...entry,
+        zone: (_zoneByProfileId$get2 = zoneByProfileId.get(entry.profileId)) !== null && _zoneByProfileId$get2 !== void 0 ? _zoneByProfileId$get2 : null
+      };
+    });
+    const own = entries.find((e) => e.profileId === "mock_profile");
+    return {
+      assigned: true,
+      cohortId: resolved.bucketId,
+      periodInstance: resolved.periodInstance,
+      windowEndsAt: resolved.windowEndsAt,
+      size: resolved.size,
+      realParticipants,
+      tier,
+      entries,
+      playerRank: (_own$rank = own === null || own === void 0 ? void 0 : own.rank) !== null && _own$rank !== void 0 ? _own$rank : null,
+      playerZone: (_own$zone = own === null || own === void 0 ? void 0 : own.zone) !== null && _own$zone !== void 0 ? _own$zone : null
+    };
+  }
+  async getLeagueStatus(options) {
+    const resolved = this.resolveCohortWindow(options);
+    const league = this.getDefaultLeagueConfig();
+    const tier = this.buildTierRef(this.currentTierIndex, league);
+    const assigned = this.assignedWindows.has(resolved.windowKey);
+    let playerRank = null;
+    let playerZone = null;
+    const settled = this.settledWindows.get(resolved.windowKey);
+    if (settled) {
+      playerRank = settled.assigned ? settled.playerRank : null;
+      playerZone = settled.assigned ? settled.playerZone : null;
+    } else if (assigned) {
+      var _own$rank2, _zoneByProfileId$get3;
+      const bucket = this.getOrCreateCohortBucket(resolved.bucketId, resolved.size);
+      this.sortAndRankCohort(bucket, resolved.scoreOrder);
+      const { zoneByProfileId } = this.computeZones(bucket, resolved.size, league, resolved.tierIndex);
+      const own = bucket.find((e) => e.profileId === "mock_profile");
+      playerRank = (_own$rank2 = own === null || own === void 0 ? void 0 : own.rank) !== null && _own$rank2 !== void 0 ? _own$rank2 : null;
+      playerZone = own ? (_zoneByProfileId$get3 = zoneByProfileId.get(own.profileId)) !== null && _zoneByProfileId$get3 !== void 0 ? _zoneByProfileId$get3 : null : null;
+    }
+    return {
+      tier,
+      current: {
+        periodInstance: resolved.periodInstance,
+        windowEndsAt: resolved.windowEndsAt,
+        cohortId: assigned ? resolved.bucketId : null,
+        playerRank,
+        playerZone
+      },
+      lastResult: this.lastLeagueResult
+    };
+  }
+  async getPendingRewards() {
+    const now = this.nowMs();
+    const list = [];
+    for (const stored of this.rewards.values()) if (!stored.claimed && stored.reward.claimableUntil > now) list.push(stored.reward);
+    return list.sort((a, b) => b.createdAt - a.createdAt).slice(0, 50);
+  }
+  async claimReward(rewardId) {
+    if (typeof rewardId !== "string" || rewardId.trim().length === 0) throw new RundotApiError("INVALID_ARGUMENT", "rewardId must be a non-empty string", 400);
+    const stored = this.rewards.get(rewardId);
+    if (!stored) return {
+      rewardId,
+      claimed: false,
+      alreadyClaimed: false,
+      payload: {},
+      entitlements: [],
+      failureReason: "not_found"
+    };
+    if (!stored.claimed && stored.reward.claimableUntil <= this.nowMs()) return {
+      rewardId,
+      claimed: false,
+      alreadyClaimed: false,
+      payload: {},
+      entitlements: [],
+      failureReason: "expired"
+    };
+    if (stored.claimed) return {
+      rewardId,
+      claimed: true,
+      alreadyClaimed: true,
+      payload: stored.reward.payload,
+      entitlements: stored.reward.entitlements
+    };
+    stored.claimed = true;
+    return {
+      rewardId,
+      claimed: true,
+      alreadyClaimed: false,
+      payload: stored.reward.payload,
+      entitlements: stored.reward.entitlements
+    };
+  }
+  /**
+  * Local-testing helper (P2.8): settle the mock cohort bucket immediately, updating
+  * the player's league tier and minting any matching pending reward.
+  */
+  async settleNow(options) {
+    var _options$forceOutcome, _league$rewards, _ownEntry$rank, _ownEntry$zone, _ownEntry$rank2, _ownEntry$zone2;
+    const resolved = this.resolveCohortWindow(options);
+    const existingSettlement = this.settledWindows.get(resolved.windowKey);
+    if (existingSettlement) return {
+      status: {
+        tier: { ...existingSettlement.status.tier },
+        current: { ...existingSettlement.status.current },
+        lastResult: existingSettlement.status.lastResult ? {
+          ...existingSettlement.status.lastResult,
+          fromTier: { ...existingSettlement.status.lastResult.fromTier },
+          toTier: { ...existingSettlement.status.lastResult.toTier }
+        } : null
+      },
+      createdReward: existingSettlement.createdReward ? {
+        ...existingSettlement.createdReward,
+        source: { ...existingSettlement.createdReward.source },
+        payload: { ...existingSettlement.createdReward.payload },
+        entitlements: existingSettlement.createdReward.entitlements.map((e) => ({ ...e }))
+      } : null
+    };
+    const league = this.getDefaultLeagueConfig();
+    const bucket = this.getOrCreateCohortBucket(resolved.bucketId, resolved.size);
+    this.sortAndRankCohort(bucket, resolved.scoreOrder);
+    const { realParticipants, zoneByProfileId } = this.computeZones(bucket, resolved.size, league, resolved.tierIndex);
+    const realIdx = bucket.filter((e) => !e.isSeed && !e.isShadowBanned).findIndex((e) => e.profileId === "mock_profile");
+    const finalRank = realIdx >= 0 ? realIdx + 1 : null;
+    const fromTier = this.buildTierRef(resolved.tierIndex, league);
+    let outcome = (_options$forceOutcome = options === null || options === void 0 ? void 0 : options.forceOutcome) !== null && _options$forceOutcome !== void 0 ? _options$forceOutcome : "stayed";
+    if (!(options === null || options === void 0 ? void 0 : options.forceOutcome) && realIdx >= 0) {
+      const zone = zoneByProfileId.get("mock_profile");
+      if (zone === "promote") outcome = "promoted";
+      else if (zone === "relegate") outcome = "relegated";
+    }
+    let nextTierIdx = resolved.tierIndex;
+    if (outcome === "promoted" && nextTierIdx < league.tiers.length - 1) nextTierIdx += 1;
+    else if (outcome === "relegated" && nextTierIdx > 0) nextTierIdx -= 1;
+    const toTier = this.buildTierRef(nextTierIdx, league);
+    const nextLeagueResult = {
+      periodInstance: resolved.periodInstance,
+      finalRank,
+      outcome: finalRank === null ? "excluded" : outcome,
+      fromTier,
+      toTier
+    };
+    let createdReward = null;
+    const rules = (_league$rewards = league.rewards) !== null && _league$rewards !== void 0 ? _league$rewards : [];
+    if (finalRank !== null && rules.length > 0) {
+      let mergedPayload = {};
+      const entitlementTotals = /* @__PURE__ */ new Map();
+      let matchedAny = false;
+      for (const rule of rules) {
+        if (rule.tiers && rule.tiers !== "*" && !rule.tiers.includes(fromTier.key)) continue;
+        if (rule.ranks && (finalRank < rule.ranks[0] || finalRank > rule.ranks[1])) continue;
+        if (rule.outcome && rule.outcome !== outcome) continue;
+        matchedAny = true;
+        if (rule.payload) mergedPayload = deepMergePayload(mergedPayload, rule.payload);
+        if (rule.entitlements) for (const ent of rule.entitlements) {
+          var _existing$quantity;
+          if (!Number.isSafeInteger(ent.quantity) || ent.quantity <= 0) throw new RundotApiError("INVALID_ARGUMENT", `Invalid quantity for reward entitlement "${ent.entitlementId}"`, 400);
+          const existing = entitlementTotals.get(ent.entitlementId);
+          const existingQty = (_existing$quantity = existing === null || existing === void 0 ? void 0 : existing.quantity) !== null && _existing$quantity !== void 0 ? _existing$quantity : 0;
+          if (ent.quantity > Number.MAX_SAFE_INTEGER - existingQty) throw new RundotApiError("INVALID_ARGUMENT", `Merged quantity for reward entitlement "${ent.entitlementId}" exceeds Number.MAX_SAFE_INTEGER`, 400);
+          const nextQty = existingQty + ent.quantity;
+          if (existing) {
+            var _existing$consumable, _ent$consumable;
+            if (((_existing$consumable = existing.consumable) !== null && _existing$consumable !== void 0 ? _existing$consumable : false) !== ((_ent$consumable = ent.consumable) !== null && _ent$consumable !== void 0 ? _ent$consumable : false)) throw new RundotApiError("INVALID_ARGUMENT", `Conflicting consumable values for reward entitlement "${ent.entitlementId}"`, 400);
+            entitlementTotals.set(ent.entitlementId, {
+              quantity: nextQty,
+              ...existing.consumable !== void 0 ? { consumable: existing.consumable } : ent.consumable !== void 0 ? { consumable: ent.consumable } : {}
+            });
+          } else entitlementTotals.set(ent.entitlementId, {
+            quantity: nextQty,
+            ...ent.consumable !== void 0 ? { consumable: ent.consumable } : {}
+          });
+        }
+      }
+      if (matchedAny) {
+        var _league$rewardClaimDa;
+        const rewardId = `mock_reward_${++this.rewardCounter}`;
+        const now = this.nowMs();
+        const claimDays = (_league$rewardClaimDa = league.rewardClaimDays) !== null && _league$rewardClaimDa !== void 0 ? _league$rewardClaimDa : 14;
+        createdReward = {
+          rewardId,
+          source: {
+            mode: resolved.mode,
+            period: resolved.period,
+            periodInstance: resolved.periodInstance,
+            cohortId: resolved.bucketId,
+            tierKey: fromTier.key,
+            finalRank,
+            outcome
+          },
+          payload: mergedPayload,
+          entitlements: Array.from(entitlementTotals.entries()).map(([entitlementId, entry]) => ({
+            entitlementId,
+            quantity: entry.quantity,
+            ...entry.consumable !== void 0 ? { consumable: entry.consumable } : {}
+          })),
+          createdAt: now,
+          claimableUntil: now + claimDays * 864e5
+        };
+        this.rewards.set(rewardId, {
+          reward: createdReward,
+          claimed: false
+        });
+      }
+    }
+    this.currentTierIndex = nextTierIdx;
+    this.lastLeagueResult = nextLeagueResult;
+    const frozenEntries = bucket.map((entry) => {
+      var _zoneByProfileId$get4;
+      return {
+        ...entry,
+        zone: (_zoneByProfileId$get4 = zoneByProfileId.get(entry.profileId)) !== null && _zoneByProfileId$get4 !== void 0 ? _zoneByProfileId$get4 : null
+      };
+    });
+    const ownEntry = frozenEntries.find((e) => e.profileId === "mock_profile");
+    const assigned = this.assignedWindows.has(resolved.windowKey);
+    const status = {
+      tier: toTier,
+      current: {
+        periodInstance: resolved.periodInstance,
+        windowEndsAt: resolved.windowEndsAt,
+        cohortId: assigned ? resolved.bucketId : null,
+        playerRank: (_ownEntry$rank = ownEntry === null || ownEntry === void 0 ? void 0 : ownEntry.rank) !== null && _ownEntry$rank !== void 0 ? _ownEntry$rank : null,
+        playerZone: (_ownEntry$zone = ownEntry === null || ownEntry === void 0 ? void 0 : ownEntry.zone) !== null && _ownEntry$zone !== void 0 ? _ownEntry$zone : null
+      },
+      lastResult: this.lastLeagueResult
+    };
+    this.settledWindows.set(resolved.windowKey, {
+      assigned,
+      bucketId: resolved.bucketId,
+      tierIndex: resolved.tierIndex,
+      status,
+      createdReward,
+      entries: frozenEntries,
+      realParticipants,
+      playerRank: (_ownEntry$rank2 = ownEntry === null || ownEntry === void 0 ? void 0 : ownEntry.rank) !== null && _ownEntry$rank2 !== void 0 ? _ownEntry$rank2 : null,
+      playerZone: (_ownEntry$zone2 = ownEntry === null || ownEntry === void 0 ? void 0 : ownEntry.zone) !== null && _ownEntry$zone2 !== void 0 ? _ownEntry$zone2 : null
+    });
+    return {
+      status: {
+        tier: { ...status.tier },
+        current: { ...status.current },
+        lastResult: status.lastResult ? {
+          ...status.lastResult,
+          fromTier: { ...status.lastResult.fromTier },
+          toTier: { ...status.lastResult.toTier }
+        } : null
+      },
+      createdReward: createdReward ? {
+        ...createdReward,
+        source: { ...createdReward.source },
+        payload: { ...createdReward.payload },
+        entitlements: createdReward.entitlements.map((e) => ({ ...e }))
+      } : null
+    };
+  }
 };
 function initializeLeaderboard(rundotGameApiInstance, host) {
   rundotGameApiInstance.leaderboard = host.leaderboard;
 }
-var RpcEntitlementApi = class {
-  rpcClient;
+var RpcTeamLeaderboardApi = class {
   constructor(rpcClient) {
+    _defineProperty(this, "rpcClient", void 0);
+    this.rpcClient = rpcClient;
+  }
+  async getPagedScores(options) {
+    try {
+      return await this.rpcClient.call("H5_TEAM_LEADERBOARD_GET_PAGED_SCORES", options !== null && options !== void 0 ? options : {});
+    } catch (error) {
+      throw toTeamLeaderboardError(error);
+    }
+  }
+  async getTeamRank(options) {
+    try {
+      return await this.rpcClient.call("H5_TEAM_LEADERBOARD_GET_TEAM_RANK", options !== null && options !== void 0 ? options : {});
+    } catch (error) {
+      throw toTeamLeaderboardError(error);
+    }
+  }
+  async getMyTeamRanks(options) {
+    try {
+      return await this.rpcClient.call("H5_TEAM_LEADERBOARD_GET_MY_TEAM_RANKS", options !== null && options !== void 0 ? options : {});
+    } catch (error) {
+      throw toTeamLeaderboardError(error);
+    }
+  }
+};
+var MockTeamLeaderboardApi = class {
+  constructor() {
+    _defineProperty(this, "defaultEntries", [{
+      rank: 1,
+      teamKey: "mock_team_alpha",
+      score: 120,
+      completedAtMs: Date.now() - 36e5,
+      ticks: {
+        start: 0,
+        end: 200,
+        startTick: 0,
+        endTick: 200,
+        cutoffTick: 200
+      },
+      members: [{
+        profileId: "mock_user_1",
+        username: "Mock Player One",
+        slot: 0,
+        userId: "mock_user_1",
+        name: "Mock Player One",
+        slotIndex: 0
+      }, {
+        profileId: "mock_user_2",
+        username: "Mock Player Two",
+        slot: 1,
+        userId: "mock_user_2",
+        name: "Mock Player Two",
+        slotIndex: 1
+      }],
+      provenance: {
+        sourceKind: "syncplay",
+        scoreRule: "syncplay.team.score@1",
+        boardRevision: 1,
+        boardRulesHash: "mock_rules_hash_alpha",
+        sourceEventId: "mock_event_1",
+        policyId: "syncplay.team.score@1",
+        rulesHash: "mock_rules_hash_alpha",
+        attributes: { roomId: "mock_room_1" }
+      }
+    }, {
+      rank: 2,
+      teamKey: "mock_team_bravo",
+      score: 80,
+      completedAtMs: Date.now() - 18e5,
+      ticks: {
+        start: 0,
+        end: 150,
+        startTick: 0,
+        endTick: 150,
+        cutoffTick: 150
+      },
+      members: [{
+        profileId: "mock_user_3",
+        username: "Mock Player Three",
+        slot: 0,
+        userId: "mock_user_3",
+        name: "Mock Player Three",
+        slotIndex: 0
+      }, {
+        profileId: "mock_user_4",
+        username: "Mock Player Four",
+        slot: 1,
+        userId: "mock_user_4",
+        name: "Mock Player Four",
+        slotIndex: 1
+      }],
+      provenance: {
+        sourceKind: "syncplay",
+        scoreRule: "syncplay.team.score@1",
+        boardRevision: 1,
+        boardRulesHash: "mock_rules_hash_bravo",
+        sourceEventId: "mock_event_2",
+        policyId: "syncplay.team.score@1",
+        rulesHash: "mock_rules_hash_bravo",
+        attributes: { roomId: "mock_room_2" }
+      }
+    }]);
+  }
+  async getPagedScores(options) {
+    return {
+      mode: (options === null || options === void 0 ? void 0 : options.mode) || "default",
+      periodInstance: (options === null || options === void 0 ? void 0 : options.period) || "alltime",
+      boardRevision: 1,
+      boardRulesHash: "mock_rules_hash",
+      scoreRule: "syncplay.team.score@1",
+      totalEntries: this.defaultEntries.length,
+      entries: [...this.defaultEntries],
+      nextCursor: null
+    };
+  }
+  async getTeamRank(options) {
+    const mode = options.mode || "default";
+    const found = this.defaultEntries.find((entry) => entry.teamKey === options.teamKey);
+    return {
+      mode,
+      periodInstance: options.period || "alltime",
+      boardRevision: 1,
+      boardRulesHash: "mock_rules_hash",
+      scoreRule: "syncplay.team.score@1",
+      totalEntries: this.defaultEntries.length,
+      entry: found ? { ...found } : null
+    };
+  }
+  async getMyTeamRanks(options) {
+    return {
+      mode: (options === null || options === void 0 ? void 0 : options.mode) || "default",
+      periodInstance: (options === null || options === void 0 ? void 0 : options.period) || "alltime",
+      boardRevision: 1,
+      boardRulesHash: "mock_rules_hash",
+      scoreRule: "syncplay.team.score@1",
+      totalEntries: this.defaultEntries.length,
+      teams: [...this.defaultEntries],
+      nextCursor: null
+    };
+  }
+};
+function initializeTeamLeaderboard(rundotGameApiInstance, host) {
+  rundotGameApiInstance.teamLeaderboard = host.teamLeaderboard;
+}
+var RpcEntitlementApi = class {
+  constructor(rpcClient) {
+    _defineProperty(this, "rpcClient", void 0);
     this.rpcClient = rpcClient;
   }
   async listEntitlements(options) {
-    return (await this.rpcClient.call("H5_ENTITLEMENT_LIST", { scope: options?.scope })).entitlements;
+    return (await this.rpcClient.call("H5_ENTITLEMENT_LIST", { scope: options === null || options === void 0 ? void 0 : options.scope })).entitlements;
   }
   async getQuantity(entitlementId, options) {
     return (await this.rpcClient.call("H5_ENTITLEMENT_GET_QUANTITY", {
       entitlementId,
-      scope: options?.scope
+      scope: options === null || options === void 0 ? void 0 : options.scope
     })).quantity;
   }
   async consumeEntitlement(entitlementId, quantity, callback, reason, referenceId) {
-    referenceId = referenceId ?? generateId();
+    var _referenceId;
+    referenceId = (_referenceId = referenceId) !== null && _referenceId !== void 0 ? _referenceId : generateId();
     const entitlement = (await this.rpcClient.call("H5_ENTITLEMENT_CONSUME", {
       entitlementId,
       quantity,
@@ -12445,164 +14443,1154 @@ var RpcEntitlementApi = class {
     })).ledger;
   }
 };
-var TAG$22 = "Mock Entitlements";
-var MockEntitlementApi = class {
-  entitlements = [
-    {
-      docId: "mock-ent-1",
-      userId: "mock-user",
-      gameId: "mock-game",
-      ownerUserId: "mock-owner",
-      entitlementId: "boost_speed",
-      quantity: 5,
-      consumable: true,
-      status: "active",
-      expiresAt: null,
-      createdAt: Date.now() - 864e5,
-      updatedAt: Date.now() - 864e5,
-      revokedAt: null
-    },
-    {
-      docId: "mock-ent-2",
-      userId: "mock-user",
-      gameId: "mock-game",
-      ownerUserId: "mock-owner",
-      entitlementId: "sword_legendary",
-      quantity: 1,
-      consumable: false,
-      status: "active",
-      expiresAt: null,
-      createdAt: Date.now() - 1728e5,
-      updatedAt: Date.now() - 1728e5,
-      revokedAt: null
-    },
-    {
-      docId: "mock-ent-3",
-      userId: "mock-user",
-      gameId: "mock-game",
-      ownerUserId: "mock-owner",
-      entitlementId: "vip_pass",
-      quantity: 1,
-      consumable: false,
-      status: "active",
-      expiresAt: Date.now() + 6048e5,
-      createdAt: Date.now() - 864e5,
-      updatedAt: Date.now() - 864e5,
-      revokedAt: null
-    }
+var MockClock = class {
+  constructor(readSystemNow = () => Date.now()) {
+    _defineProperty(this, "readSystemNow", void 0);
+    _defineProperty(this, "offsetMs", 0);
+    this.readSystemNow = readSystemNow;
+  }
+  now() {
+    return this.readSystemNow() + this.offsetMs;
+  }
+  advance(ms) {
+    if (!Number.isFinite(ms) || ms < 0) throw new RundotApiError("invalid_argument", "advanceTime takes a non-negative number of milliseconds", 400);
+    this.offsetMs += ms;
+  }
+};
+var MOCK_USER = "mock-user";
+var MOCK_GAME = "mock-game";
+var MOCK_OWNER = "mock-owner";
+var DAY_MS$1 = 864e5;
+function createSeedEntitlement(entitlementId, quantity, consumable, at) {
+  return {
+    docId: `mock-ent-${entitlementId}`,
+    userId: MOCK_USER,
+    gameId: MOCK_GAME,
+    ownerUserId: MOCK_OWNER,
+    entitlementId,
+    quantity,
+    consumable,
+    status: "active",
+    expiresAt: null,
+    createdAt: at,
+    updatedAt: at,
+    revokedAt: null
+  };
+}
+function createSeedLedgerEntry(entitlementId, change, source, at) {
+  return {
+    ledgerId: `mock-ledger-${entitlementId}`,
+    userId: MOCK_USER,
+    gameId: MOCK_GAME,
+    entitlementId,
+    change,
+    action: "grant",
+    source,
+    referenceId: `mock-ref-${entitlementId}`,
+    reason: null,
+    createdAt: at,
+    balanceAfter: change
+  };
+}
+function createSeedEntitlements(nowMs2) {
+  const dayAgo = nowMs2 - DAY_MS$1;
+  const vipPass = createSeedEntitlement("vip_pass", 1, false, dayAgo);
+  vipPass.expiresAt = nowMs2 + 7 * DAY_MS$1;
+  return [
+    createSeedEntitlement("boost_speed", 5, true, dayAgo),
+    createSeedEntitlement("sword_legendary", 1, false, nowMs2 - 2 * DAY_MS$1),
+    vipPass
   ];
-  ledger = [
-    {
-      ledgerId: "mock-ledger-1",
-      userId: "mock-user",
-      gameId: "mock-game",
-      entitlementId: "boost_speed",
-      change: 5,
-      action: "grant",
-      source: "admin",
-      referenceId: "mock-ref-1",
-      reason: "Initial grant",
-      createdAt: Date.now() - 864e5,
-      balanceAfter: 5
-    },
-    {
-      ledgerId: "mock-ledger-2",
-      userId: "mock-user",
-      gameId: "mock-game",
-      entitlementId: "sword_legendary",
-      change: 1,
-      action: "grant",
-      source: "purchase",
-      referenceId: "mock-ref-2",
-      reason: null,
-      createdAt: Date.now() - 1728e5,
-      balanceAfter: 1
-    },
-    {
-      ledgerId: "mock-ledger-3",
-      userId: "mock-user",
-      gameId: "mock-game",
-      entitlementId: "vip_pass",
-      change: 1,
-      action: "grant",
-      source: "purchase",
-      referenceId: "mock-ref-3",
-      reason: null,
-      createdAt: Date.now() - 864e5,
-      balanceAfter: 1
-    }
+}
+function createSeedLedger(nowMs2) {
+  const dayAgo = nowMs2 - DAY_MS$1;
+  return [
+    createSeedLedgerEntry("boost_speed", 5, "admin", dayAgo),
+    createSeedLedgerEntry("sword_legendary", 1, "purchase", nowMs2 - 2 * DAY_MS$1),
+    createSeedLedgerEntry("vip_pass", 1, "purchase", dayAgo)
   ];
-  async listEntitlements(options) {
-    const targetGameId = typeof options?.scope === "object" && options.scope && "gameId" in options.scope ? options.scope.gameId : void 0;
+}
+function isLive(entitlement, nowMs2) {
+  if (entitlement.status !== "active") return false;
+  return entitlement.expiresAt === null || entitlement.expiresAt > nowMs2;
+}
+function readScopedGameId(options) {
+  const scope = options === null || options === void 0 ? void 0 : options.scope;
+  return typeof scope === "object" && scope !== null && "gameId" in scope ? scope.gameId : void 0;
+}
+function assertPositiveInteger(quantity) {
+  if (!Number.isSafeInteger(quantity) || quantity <= 0) throw new RundotApiError("UNKNOWN", "quantity must be a positive integer", 0);
+}
+var MockEconomyState = class {
+  constructor(getCurrencies = () => void 0, clock = new MockClock()) {
+    _defineProperty(this, "clock", void 0);
+    _defineProperty(this, "entitlements", void 0);
+    _defineProperty(this, "ledger", void 0);
+    _defineProperty(this, "getCurrencies", void 0);
+    _defineProperty(this, "listeners", new BalanceListeners());
+    _defineProperty(this, "grantReceipts", /* @__PURE__ */ new Map());
+    _defineProperty(this, "spendReceipts", /* @__PURE__ */ new Map());
+    this.getCurrencies = getCurrencies;
+    this.clock = clock;
+    const nowMs2 = clock.now();
+    this.entitlements = createSeedEntitlements(nowMs2);
+    this.ledger = createSeedLedger(nowMs2);
+  }
+  listActive(options) {
+    const targetGameId = readScopedGameId(options);
+    const nowMs2 = this.clock.now();
     return this.entitlements.filter((e) => {
-      if (e.status !== "active") return false;
+      if (!isLive(e, nowMs2)) return false;
       if (targetGameId) return e.gameId === targetGameId;
-      if (options?.scope === "owner") return true;
-      return e.gameId === "mock-game";
+      if ((options === null || options === void 0 ? void 0 : options.scope) === "owner") return true;
+      return e.gameId === MOCK_GAME;
+    }).map((e) => ({ ...e }));
+  }
+  getQuantity(entitlementId, options) {
+    return this.listActive(options).filter((e) => e.entitlementId === entitlementId).reduce((sum, e) => sum + e.quantity, 0);
+  }
+  consume(entitlementId, quantity, referenceId, reason) {
+    assertPositiveInteger(quantity);
+    const entitlement = this.findActive(entitlementId);
+    if (!entitlement) throw new RundotApiError("not-found", `Entitlement not found: ${entitlementId}`, 404);
+    if (!entitlement.consumable) throw new RundotApiError("not-consumable", `Entitlement is not consumable: ${entitlementId}`, 400);
+    if (entitlement.quantity < quantity) throw new RundotApiError("insufficient-quantity", `Insufficient quantity: have ${entitlement.quantity}, need ${quantity}`, 400);
+    this.applyDebit(entitlement, quantity, referenceId, reason);
+    this.emitIfCurrency(entitlement);
+    return { ...entitlement };
+  }
+  getLedger(entitlementId, limit, startAfter) {
+    let entries = this.ledger.filter((e) => !entitlementId || e.entitlementId === entitlementId);
+    entries.sort((a, b) => b.createdAt - a.createdAt);
+    if (startAfter) entries = entries.filter((e) => e.createdAt < startAfter);
+    if (limit) entries = entries.slice(0, limit);
+    return entries.map((e) => ({ ...e }));
+  }
+  seed(entitlement) {
+    const index = this.entitlements.findIndex((e) => e.docId === entitlement.docId);
+    if (index >= 0) {
+      this.entitlements[index] = entitlement;
+      return;
+    }
+    this.entitlements.push(entitlement);
+  }
+  reset() {
+    this.entitlements = [];
+    this.ledger = [];
+    this.grantReceipts.clear();
+    this.spendReceipts.clear();
+  }
+  getCurrencyBalance(currencyId) {
+    this.getDeclaration(currencyId);
+    return this.getQuantity(currencyId);
+  }
+  grantCurrency(currencyId, amount, idempotencyKey) {
+    assertCurrencyRequest(currencyId, amount, idempotencyKey);
+    const replay = this.findReceipt(this.grantReceipts, idempotencyKey, currencyId, amount);
+    if (replay) return replay;
+    const declaration = this.getDeclaration(currencyId);
+    if (declaration.premium) throw new RundotApiError(CurrencyErrorCode.PREMIUM, `${currencyId} is a premium currency and cannot be granted by the game`, 403);
+    if (declaration.serverGrantOnly) throw new RundotApiError(CurrencyErrorCode.SERVER_GRANT_ONLY, `${currencyId} can only be granted by server code`, 403);
+    const balance = this.getQuantity(currencyId);
+    if (declaration.maxBalance !== void 0 && balance + amount > declaration.maxBalance) throw new RundotApiError(CurrencyErrorCode.MAX_BALANCE, `Granting ${amount} ${currencyId} would exceed maxBalance ${declaration.maxBalance}`, 400);
+    const entitlement = this.applyGrant({
+      entitlementId: currencyId,
+      quantity: amount,
+      consumable: true,
+      referenceId: idempotencyKey,
+      source: "game"
     });
+    return this.recordReceipt(this.grantReceipts, idempotencyKey, amount, entitlement);
   }
-  async getQuantity(entitlementId, options) {
-    return (await this.listEntitlements(options)).filter((e) => e.entitlementId === entitlementId).reduce((acc, curr) => acc + curr.quantity, 0);
+  spendCurrency(currencyId, amount, idempotencyKey) {
+    assertCurrencyRequest(currencyId, amount, idempotencyKey);
+    const replay = this.findReceipt(this.spendReceipts, idempotencyKey, currencyId, amount);
+    if (replay) return replay;
+    this.getDeclaration(currencyId);
+    const entitlement = this.requireBalance(currencyId, amount);
+    this.applyDebit(entitlement, amount, idempotencyKey);
+    return this.recordReceipt(this.spendReceipts, idempotencyKey, amount, entitlement);
   }
-  async consumeEntitlement(entitlementId, quantity, callback, reason, referenceId) {
-    mockLog(TAG$22, `consumeEntitlement id=${entitlementId} qty=${quantity}`);
-    referenceId = referenceId ?? generateId();
-    if (!Number.isFinite(quantity) || quantity <= 0 || !Number.isInteger(quantity)) throw new RundotApiError("UNKNOWN", "quantity must be a positive integer", 0);
-    const entitlement = this.entitlements.find((e) => e.entitlementId === entitlementId && e.status === "active");
-    if (!entitlement) throw new Error(`Entitlement not found: ${entitlementId}`);
-    if (!entitlement.consumable) throw new Error(`Entitlement is not consumable: ${entitlementId}`);
-    if (entitlement.quantity < quantity) throw new Error(`Insufficient quantity: have ${entitlement.quantity}, need ${quantity}`);
+  /** Charges the price (when it is a game currency) and grants the item, all or nothing. */
+  settleShopPurchase(price, grants, referenceId) {
+    this.assertShopGrantsAllowed(price, grants);
+    const debit = price.type === "game_currency" ? this.prepareCurrencyDebit(price) : null;
+    if (debit) {
+      this.applyDebit(debit.entitlement, debit.amount, referenceId);
+      this.emitIfCurrency(debit.entitlement);
+    }
+    for (const grant of grants) {
+      const granted = this.applyGrant({
+        ...grant,
+        referenceId,
+        source: "purchase"
+      });
+      this.emitIfCurrency(granted);
+    }
+  }
+  onBalanceChanged(listener) {
+    return this.listeners.add(listener);
+  }
+  findDeclaration(currencyId) {
+    const currencies = this.getCurrencies();
+    return currencies && Object.hasOwn(currencies, currencyId) ? currencies[currencyId] : void 0;
+  }
+  settleRewardGrant(grant, referenceId, commit) {
+    const overMax = this.findMaxBalanceOverflow(grant);
+    if (overMax !== null) return {
+      outcome: "max_balance",
+      currencyId: overMax
+    };
+    const unsafe = this.findSafeIntegerOverflow(grant);
+    if (unsafe !== null) return {
+      outcome: "unsafe_integer",
+      currencyId: unsafe
+    };
+    const granted = Object.entries(grant).map(([currencyId, amount]) => this.applyGrant({
+      entitlementId: currencyId,
+      quantity: amount,
+      consumable: true,
+      referenceId: `${referenceId}:${currencyId}`,
+      source: "reward"
+    }));
+    commit();
+    const balances = Object.fromEntries(granted.map((entitlement) => [entitlement.entitlementId, entitlement.quantity]));
+    for (const entitlement of granted) this.emitIfCurrency(entitlement);
+    return {
+      outcome: "paid",
+      balances
+    };
+  }
+  findMaxBalanceOverflow(grant) {
+    for (const [currencyId, amount] of Object.entries(grant)) {
+      const { maxBalance } = this.getDeclaration(currencyId);
+      if (maxBalance !== void 0 && this.getQuantity(currencyId) + amount > maxBalance) return currencyId;
+    }
+    return null;
+  }
+  findSafeIntegerOverflow(grant) {
+    for (const [currencyId, amount] of Object.entries(grant)) if (amount > Number.MAX_SAFE_INTEGER - this.getQuantity(currencyId)) return currencyId;
+    return null;
+  }
+  getDeclaration(currencyId) {
+    const declaration = this.findDeclaration(currencyId);
+    if (!declaration) throw new RundotApiError(CurrencyErrorCode.UNDECLARED, `${currencyId} is not declared in rundot/currencies.config.json`, 400);
+    return declaration;
+  }
+  findActive(entitlementId) {
+    const nowMs2 = this.clock.now();
+    return this.entitlements.find((e) => e.gameId === MOCK_GAME && e.entitlementId === entitlementId && isLive(e, nowMs2));
+  }
+  requireBalance(currencyId, amount) {
+    var _entitlement$quantity;
+    const entitlement = this.findActive(currencyId);
+    const balance = (_entitlement$quantity = entitlement === null || entitlement === void 0 ? void 0 : entitlement.quantity) !== null && _entitlement$quantity !== void 0 ? _entitlement$quantity : 0;
+    if (!entitlement || balance < amount) throw new InsufficientCurrencyError({
+      currencyId,
+      deficit: amount - balance,
+      balance
+    }, 402);
+    return entitlement;
+  }
+  prepareCurrencyDebit(price) {
+    var _price$currencyId;
+    const currencyId = (_price$currencyId = price.currencyId) !== null && _price$currencyId !== void 0 ? _price$currencyId : "";
+    this.getDeclaration(currencyId);
+    const amount = Number(price.value);
+    if (!Number.isSafeInteger(amount) || amount <= 0) throw new RundotApiError(CurrencyErrorCode.INVALID_ARGUMENT, `Invalid ${currencyId} price: ${price.value}`, 400);
+    return {
+      entitlement: this.requireBalance(currencyId, amount),
+      amount
+    };
+  }
+  assertShopGrantsAllowed(price, grants) {
+    for (const grant of grants) {
+      const declaration = this.findDeclaration(grant.entitlementId);
+      if (declaration === null || declaration === void 0 ? void 0 : declaration.serverGrantOnly) throw new RundotApiError(CurrencyErrorCode.SERVER_GRANT_ONLY, `Shop items cannot grant ${grant.entitlementId}`, 403);
+      if ((declaration === null || declaration === void 0 ? void 0 : declaration.premium) && price.type !== "direct_purchase") throw new RundotApiError(CurrencyErrorCode.PREMIUM, `${grant.entitlementId} can only be granted by an item sold for real money`, 403);
+    }
+  }
+  findReceipt(receipts, idempotencyKey, currencyId, amount) {
+    const receipt = receipts.get(idempotencyKey);
+    if (!receipt) return null;
+    if (receipt.currencyId !== currencyId || receipt.amount !== amount) throw new RundotApiError("duplicate-reference", `idempotencyKey ${idempotencyKey} was used for another request`, 400);
+    return { ...receipt.result };
+  }
+  recordReceipt(receipts, idempotencyKey, amount, entitlement) {
+    const result = {
+      currencyId: entitlement.entitlementId,
+      balance: entitlement.quantity
+    };
+    receipts.set(idempotencyKey, {
+      currencyId: entitlement.entitlementId,
+      amount,
+      result
+    });
+    this.emitIfCurrency(entitlement);
+    return { ...result };
+  }
+  applyDebit(entitlement, quantity, referenceId, reason) {
+    const now = this.clock.now();
     entitlement.quantity -= quantity;
-    entitlement.updatedAt = Date.now();
+    entitlement.updatedAt = now;
+    if (entitlement.quantity === 0) {
+      entitlement.status = "revoked";
+      entitlement.revokedAt = now;
+    }
+    this.appendLedger(entitlement, -quantity, "consume", "progression", referenceId, reason);
+  }
+  applyGrant(grant) {
+    const now = this.clock.now();
+    const expiresAt = grant.durationDays ? now + grant.durationDays * DAY_MS$1 : null;
+    const existing = this.entitlements.find((e) => e.gameId === MOCK_GAME && e.entitlementId === grant.entitlementId);
+    if (existing) {
+      existing.quantity = isLive(existing, now) ? existing.quantity + grant.quantity : grant.quantity;
+      existing.status = "active";
+      existing.revokedAt = null;
+      existing.updatedAt = now;
+      existing.expiresAt = expiresAt;
+      this.appendLedger(existing, grant.quantity, "grant", grant.source, grant.referenceId);
+      return existing;
+    }
+    const created = createSeedEntitlement(grant.entitlementId, grant.quantity, grant.consumable, now);
+    created.docId = `mock-ent-${grant.entitlementId}-${now}`;
+    created.expiresAt = expiresAt;
+    this.entitlements.push(created);
+    this.appendLedger(created, grant.quantity, "grant", grant.source, grant.referenceId);
+    return created;
+  }
+  appendLedger(entitlement, change, action, source, referenceId, reason) {
+    const now = this.clock.now();
     this.ledger.push({
-      ledgerId: `mock-ledger-${Date.now()}`,
+      ledgerId: `mock-ledger-${this.ledger.length + 1}-${now}`,
       userId: entitlement.userId,
       gameId: entitlement.gameId,
-      entitlementId,
-      change: -quantity,
-      action: "consume",
-      source: "progression",
+      entitlementId: entitlement.entitlementId,
+      change,
+      action,
+      source,
       referenceId,
-      reason: reason ?? null,
-      createdAt: Date.now(),
+      reason: reason !== null && reason !== void 0 ? reason : null,
+      createdAt: now,
       balanceAfter: entitlement.quantity
     });
-    const result = { ...entitlement };
+  }
+  emitIfCurrency(entitlement) {
+    if (!this.findDeclaration(entitlement.entitlementId)) return;
+    this.listeners.emit({
+      currencyId: entitlement.entitlementId,
+      balance: entitlement.quantity
+    });
+  }
+};
+var TAG$42 = "Mock Entitlements";
+var MockEntitlementApi = class {
+  constructor(economy = new MockEconomyState()) {
+    _defineProperty(this, "economy", void 0);
+    this.economy = economy;
+  }
+  async listEntitlements(options) {
+    return this.economy.listActive(options);
+  }
+  async getQuantity(entitlementId, options) {
+    return this.economy.getQuantity(entitlementId, options);
+  }
+  async consumeEntitlement(entitlementId, quantity, callback, reason, referenceId) {
+    mockLog(TAG$42, `consumeEntitlement id=${entitlementId} qty=${quantity}`);
+    const resolvedReferenceId = referenceId !== null && referenceId !== void 0 ? referenceId : generateId();
+    const result = this.economy.consume(entitlementId, quantity, resolvedReferenceId, reason);
     if (callback) try {
-      await callback(result, referenceId);
+      await callback(result, resolvedReferenceId);
     } catch (e) {
       console.warn("[RUN:mock] consumeEntitlement callback threw, but consume succeeded", e);
     }
     return result;
   }
   async getLedger(entitlementId, limit, startAfter) {
-    let entries = [...this.ledger];
-    if (entitlementId) entries = entries.filter((e) => e.entitlementId === entitlementId);
-    entries.sort((a, b) => b.createdAt - a.createdAt);
-    if (startAfter) entries = entries.filter((e) => e.createdAt < startAfter);
-    if (limit) entries = entries.slice(0, limit);
-    return entries;
+    return this.economy.getLedger(entitlementId, limit, startAfter);
   }
   /** Test helper: seed an entitlement */
   _seedEntitlement(entitlement) {
-    const idx = this.entitlements.findIndex((e) => e.docId === entitlement.docId);
-    if (idx >= 0) this.entitlements[idx] = entitlement;
-    else this.entitlements.push(entitlement);
+    this.economy.seed(entitlement);
   }
   /** Test helper: reset state */
   _reset() {
-    this.entitlements = [];
-    this.ledger = [];
+    this.economy.reset();
   }
 };
 function initializeEntitlements(rundotGameApiInstance, host) {
   rundotGameApiInstance.entitlements = host.entitlements;
 }
-var RpcStatsApi = class {
-  rpcClient;
-  pending = /* @__PURE__ */ new Map();
-  scheduledFlush = false;
+var RpcCurrencyApi = class {
+  constructor(rpcClient, entitlements) {
+    _defineProperty(this, "rpcClient", void 0);
+    _defineProperty(this, "entitlements", void 0);
+    _defineProperty(this, "spendListeners", new BalanceListeners());
+    this.rpcClient = rpcClient;
+    this.entitlements = entitlements;
+  }
+  getBalance(currencyId) {
+    return readCurrencyBalance(this.entitlements, currencyId);
+  }
+  async spend(currencyId, amount, idempotencyKey) {
+    const result = await spendCurrencyEntitlement(this.entitlements, currencyId, amount, idempotencyKey);
+    this.spendListeners.emit(result);
+    return result;
+  }
+  async grant(currencyId, amount, idempotencyKey) {
+    assertCurrencyRequest(currencyId, amount, idempotencyKey);
+    return this.rpcClient.callT("H5_CURRENCY_GRANT", {
+      currencyId,
+      amount,
+      idempotencyKey
+    });
+  }
+  onBalanceChanged(listener) {
+    const subscription = this.rpcClient.onNotification("CURRENCY_BALANCE_UPDATE", listener);
+    const removeSpendListener = this.spendListeners.add(listener);
+    return () => {
+      subscription.unsubscribe();
+      removeSpendListener();
+    };
+  }
+};
+var TAG$32 = "Mock Currency";
+var MockCurrencyApi = class {
+  constructor(economy = new MockEconomyState()) {
+    _defineProperty(this, "economy", void 0);
+    this.economy = economy;
+  }
+  async getBalance(currencyId) {
+    return this.economy.getCurrencyBalance(currencyId);
+  }
+  async spend(currencyId, amount, idempotencyKey) {
+    mockLog(TAG$32, `spend ${amount} ${currencyId}`);
+    return this.economy.spendCurrency(currencyId, amount, idempotencyKey);
+  }
+  async grant(currencyId, amount, idempotencyKey) {
+    mockLog(TAG$32, `grant ${amount} ${currencyId}`);
+    return this.economy.grantCurrency(currencyId, amount, idempotencyKey);
+  }
+  onBalanceChanged(listener) {
+    return this.economy.onBalanceChanged(listener);
+  }
+};
+function initializeCurrency(rundotGameApiInstance, host) {
+  rundotGameApiInstance.currency = host.currency;
+}
+var NOT_SUPPORTED_CODES = /* @__PURE__ */ new Set([
+  "not-supported",
+  "not_supported",
+  "NOT_SUPPORTED",
+  "HANDLER_NOT_IMPLEMENTED"
+]);
+function isRewardsUnsupported(error) {
+  if (isUnsupportedMessageError(error)) return true;
+  return error instanceof RundotApiError && NOT_SUPPORTED_CODES.has(error.code);
+}
+function toRpcRewardError(error) {
+  if (isRewardsUnsupported(error)) return createRewardsUnavailableError();
+  if (error instanceof RewardError || !(error instanceof RundotApiError)) return error;
+  const info = { retryAfterMs: error.retryAfterMs };
+  return new RewardError(error.code, error.message, info, error.status);
+}
+var RpcRewardsApi = class {
   constructor(rpcClient) {
+    _defineProperty(this, "rpcClient", void 0);
+    this.rpcClient = rpcClient;
+  }
+  async list() {
+    try {
+      return (await this.rpcClient.callT("H5_REWARDS_LIST", {})).rewards;
+    } catch (error) {
+      throw toRpcRewardError(error);
+    }
+  }
+  async claim(rewardId, entryId) {
+    assertRewardClaimRequest(rewardId, entryId);
+    const payload = entryId === void 0 ? { rewardId } : {
+      rewardId,
+      entryId
+    };
+    try {
+      return await this.rpcClient.callT("H5_REWARDS_CLAIM", payload);
+    } catch (error) {
+      throw toRpcRewardError(error);
+    }
+  }
+};
+var HOUR_MS = 36e5;
+var DAY_MS = 24 * HOUR_MS;
+var SEARCH_MARGIN_MS = 16 * HOUR_MS;
+var MAX_ZONE_LENGTH = 64;
+var REWARD_TIME_RE = /^(\d{4})-(\d{2})-(\d{2})(T.*)?$/;
+var DAY_KEY_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
+var DAYS_IN_MONTH = [
+  31,
+  28,
+  31,
+  30,
+  31,
+  30,
+  31,
+  31,
+  30,
+  31,
+  30,
+  31
+];
+var dayFormatters = /* @__PURE__ */ new Map();
+function readDayFormatter(timezone) {
+  const cached = dayFormatters.get(timezone);
+  if (cached) return cached;
+  const formatter = new Intl.DateTimeFormat("en-US", {
+    timeZone: timezone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit"
+  });
+  dayFormatters.set(timezone, formatter);
+  return formatter;
+}
+function padNumber(value, length) {
+  return String(value).padStart(length, "0");
+}
+function formatDayKey(year, month, day) {
+  return `${padNumber(year, 4)}-${padNumber(month, 2)}-${padNumber(day, 2)}`;
+}
+function isCalendarDate(year, month, day) {
+  if (month < 1 || month > 12) return false;
+  const isLeap = year % 4 === 0 && year % 100 !== 0 || year % 400 === 0;
+  const maxDay = month === 2 && isLeap ? 29 : DAYS_IN_MONTH[month - 1];
+  return day >= 1 && day <= maxDay;
+}
+function parseRewardTime(value) {
+  const match = REWARD_TIME_RE.exec(value);
+  if (!match) return null;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  if (!isCalendarDate(year, month, day)) return null;
+  const ms = match[4] === void 0 ? Date.UTC(year, month - 1, day) : Date.parse(value);
+  return Number.isNaN(ms) ? null : ms;
+}
+var OFFSET_ZONE_RE = /^[+-]/;
+function canonicalizeTimeZone(value) {
+  if (typeof value !== "string" || value.length === 0 || value.length > MAX_ZONE_LENGTH) return null;
+  try {
+    const zone = new Intl.DateTimeFormat("en-US", { timeZone: value }).resolvedOptions().timeZone;
+    return OFFSET_ZONE_RE.test(zone) ? null : zone;
+  } catch {
+    return null;
+  }
+}
+function readAccountingDay(nowMs2, timezone) {
+  const parts = readDayFormatter(timezone).formatToParts(nowMs2);
+  const readPart = (type) => {
+    var _parts$find;
+    return Number((_parts$find = parts.find((part) => part.type === type)) === null || _parts$find === void 0 ? void 0 : _parts$find.value);
+  };
+  return formatDayKey(readPart("year"), readPart("month"), readPart("day"));
+}
+function readDayKeyStartUtc(dayKey) {
+  const match = DAY_KEY_RE.exec(dayKey);
+  if (!match) throw new Error(`Not a day key: ${dayKey}`);
+  return Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+}
+function addDays(dayKey, days) {
+  const date = new Date(readDayKeyStartUtc(dayKey) + days * DAY_MS);
+  return formatDayKey(date.getUTCFullYear(), date.getUTCMonth() + 1, date.getUTCDate());
+}
+function findDayStart(dayKey, timezone) {
+  const utcStart = readDayKeyStartUtc(dayKey);
+  let before = utcStart - SEARCH_MARGIN_MS;
+  let atOrAfter = utcStart + SEARCH_MARGIN_MS;
+  while (atOrAfter - before > 1) {
+    const middle = Math.floor((before + atOrAfter) / 2);
+    if (readAccountingDay(middle, timezone) >= dayKey) atOrAfter = middle;
+    else before = middle;
+  }
+  return atOrAfter;
+}
+function findNextDayStart(dayKey, timezone) {
+  return findDayStart(addDays(dayKey, 1), timezone);
+}
+function resolveRewardZone(stored, requested, nowMs2) {
+  if (!stored) return {
+    timezone: requested !== null && requested !== void 0 ? requested : "UTC",
+    timezoneSetAtMs: nowMs2
+  };
+  if (requested !== null && requested !== stored.timezone && nowMs2 - stored.timezoneSetAtMs >= 6048e5) return {
+    timezone: requested,
+    timezoneSetAtMs: nowMs2
+  };
+  return stored;
+}
+function parseOptionalTime(value) {
+  return value === void 0 ? null : parseRewardTime(value);
+}
+function readRewardWindow(rule) {
+  return {
+    fromMs: parseOptionalTime(rule.from),
+    untilMs: parseOptionalTime(rule.until)
+  };
+}
+function isInsideRewardWindow(window2, nowMs2) {
+  if (window2.fromMs !== null && nowMs2 < window2.fromMs) return false;
+  if (window2.untilMs !== null && nowMs2 >= window2.untilMs) return false;
+  return true;
+}
+function fitToRewardWindow(window2, atMs) {
+  if (atMs === null) return null;
+  const start = window2.fromMs !== null && atMs < window2.fromMs ? window2.fromMs : atMs;
+  if (window2.untilMs !== null && start >= window2.untilMs) return null;
+  return start;
+}
+var ENTRY_KINDS = /* @__PURE__ */ new Set(["milestones", "repeatable"]);
+function refuse(code, message, nextClaimAt) {
+  if (nextClaimAt === void 0 || nextClaimAt === null) return {
+    outcome: "refuse",
+    code,
+    message
+  };
+  return {
+    outcome: "refuse",
+    code,
+    message,
+    nextClaimAt
+  };
+}
+function wait2(code, message, retryAtMs) {
+  return {
+    code,
+    message,
+    retryAtMs
+  };
+}
+function readStoredZone(progress) {
+  if (!progress) return null;
+  return {
+    timezone: progress.timezone,
+    timezoneSetAtMs: progress.timezoneSetAtMs
+  };
+}
+function buildBaseProgress(rule, progress, requestedZone, nowMs2) {
+  const requested = canonicalizeTimeZone(requestedZone);
+  const zone = resolveRewardZone(readStoredZone(progress), requested, nowMs2);
+  return {
+    ...progress !== null && progress !== void 0 ? progress : {
+      kind: rule.kind,
+      lastDay: null
+    },
+    timezone: zone.timezone,
+    timezoneSetAtMs: zone.timezoneSetAtMs
+  };
+}
+function isDayUsed(base, today) {
+  return base.lastDay !== null && today <= base.lastDay;
+}
+function waitForNextDay(base) {
+  var _base$lastDay;
+  return wait2("reward_not_ready", "already claimed for this day", findNextDayStart((_base$lastDay = base.lastDay) !== null && _base$lastDay !== void 0 ? _base$lastDay : "", base.timezone));
+}
+function readDueCalendarIndex(rule, base, today) {
+  var _base$calendarIndex;
+  if (base.finished) return null;
+  if (base.lastDay !== null && today > addDays(base.lastDay, 1) && rule.missedDay === "restart") return 0;
+  const index = (_base$calendarIndex = base.calendarIndex) !== null && _base$calendarIndex !== void 0 ? _base$calendarIndex : 0;
+  if (index < rule.days.length) return index;
+  return rule.afterLastDay === "repeat" ? 0 : null;
+}
+function readRepeatableDay(base, today) {
+  var _base$dayCount, _base$dayKeys;
+  if (base.lastDay !== today) return {
+    count: 0,
+    keys: []
+  };
+  return {
+    count: (_base$dayCount = base.dayCount) !== null && _base$dayCount !== void 0 ? _base$dayCount : 0,
+    keys: (_base$dayKeys = base.dayKeys) !== null && _base$dayKeys !== void 0 ? _base$dayKeys : []
+  };
+}
+function readCalendarWait(rule, base, today) {
+  if (base.finished) return wait2("reward_finished", "this calendar is finished", null);
+  if (isDayUsed(base, today)) return waitForNextDay(base);
+  if (readDueCalendarIndex(rule, base, today) === null) return wait2("reward_finished", "this calendar is finished", null);
+  return null;
+}
+function readMilestonesWait(rule, base) {
+  var _base$claimed;
+  const claimed = (_base$claimed = base.claimed) !== null && _base$claimed !== void 0 ? _base$claimed : {};
+  return Object.keys(rule.milestones).some((id) => !Object.hasOwn(claimed, id)) ? null : wait2("reward_already_claimed", "every milestone was already claimed", null);
+}
+function readRepeatableWait(rule, base, today) {
+  const { lastDay, timezone } = base;
+  if (lastDay !== null && today < lastDay) {
+    var _base$dayCount2;
+    return wait2("reward_not_ready", "this accounting day is already past", ((_base$dayCount2 = base.dayCount) !== null && _base$dayCount2 !== void 0 ? _base$dayCount2 : 0) >= rule.perDay ? findNextDayStart(lastDay, timezone) : findDayStart(lastDay, timezone));
+  }
+  const { count } = readRepeatableDay(base, today);
+  if (count < rule.perDay) return null;
+  return wait2("reward_daily_limit", `at most ${rule.perDay} claims a day`, findNextDayStart(today, timezone));
+}
+function readProgressWait(rule, base, today) {
+  switch (rule.kind) {
+    case "calendar":
+      return readCalendarWait(rule, base, today);
+    case "daily":
+      return isDayUsed(base, today) ? waitForNextDay(base) : null;
+    case "gift":
+      return base.giftClaimed ? wait2("reward_already_claimed", "this gift was already claimed", null) : null;
+    case "milestones":
+      return readMilestonesWait(rule, base);
+    case "repeatable":
+      return readRepeatableWait(rule, base, today);
+  }
+}
+function findBlock(open, requiresMet, restriction) {
+  if (!open) return "closed";
+  if (!requiresMet) return "requires";
+  if (restriction) return "test_tag";
+  return null;
+}
+function readNextClaimAt(evaluation, readyAtMs) {
+  if (evaluation.claimable) return null;
+  if (evaluation.blockedBy === "requires" || evaluation.blockedBy === "test_tag") return null;
+  return readyAtMs;
+}
+function evaluateReward(input) {
+  const { rule, progress, requestedZone, nowMs: nowMs2, requiresMet, restriction } = input;
+  const base = buildBaseProgress(rule, progress, requestedZone, nowMs2);
+  const today = readAccountingDay(nowMs2, base.timezone);
+  const window2 = readRewardWindow(rule);
+  const open = isInsideRewardWindow(window2, nowMs2);
+  const blockedBy = findBlock(open, requiresMet, restriction);
+  const progressWait = readProgressWait(rule, base, today);
+  const claimable = blockedBy === null && progressWait === null;
+  const readyAtMs = fitToRewardWindow(window2, progressWait ? progressWait.retryAtMs : nowMs2);
+  return {
+    base,
+    today,
+    window: window2,
+    open,
+    blockedBy,
+    wait: progressWait,
+    claimable,
+    nextClaimAt: readNextClaimAt({
+      blockedBy,
+      claimable
+    }, readyAtMs)
+  };
+}
+function findEntryRefusal(rule, entryId) {
+  const takesEntry = ENTRY_KINDS.has(rule.kind);
+  if (takesEntry && entryId === void 0) return refuse("reward_entry_required", `a ${rule.kind} reward needs an entryId`);
+  if (!takesEntry && entryId !== void 0) return refuse("invalid_argument", `a ${rule.kind} reward takes no entryId`);
+  return null;
+}
+function findEntryWait(rule, base, today, entryId) {
+  if (rule.kind === "milestones") {
+    var _base$claimed2;
+    if (!Object.hasOwn(rule.milestones, entryId)) return refuse("reward_unknown", `milestone "${entryId}" is not in this reward`);
+    if (Object.hasOwn((_base$claimed2 = base.claimed) !== null && _base$claimed2 !== void 0 ? _base$claimed2 : {}, entryId)) return refuse("reward_already_claimed", `milestone "${entryId}" was already claimed`);
+  }
+  if (rule.kind === "repeatable" && readRepeatableDay(base, today).keys.includes(entryId)) return refuse("reward_already_claimed", `entry "${entryId}" was already claimed today`);
+  return null;
+}
+function refuseBlock(block, input, evaluation) {
+  switch (block) {
+    case "closed":
+      return refuse("reward_closed", "this reward is not open now", evaluation.nextClaimAt);
+    case "requires":
+      var _input$rule$requires$, _input$rule$requires;
+      return refuse("reward_requires", `this reward needs "${(_input$rule$requires$ = (_input$rule$requires = input.rule.requires) === null || _input$rule$requires === void 0 ? void 0 : _input$rule$requires.owns) !== null && _input$rule$requires$ !== void 0 ? _input$rule$requires$ : ""}"`);
+    case "test_tag":
+      return input.restriction ? refuseRestriction(input.restriction) : refuse("reward_closed", "this reward is not open now");
+  }
+}
+function refuseRestriction(restriction) {
+  const message = `${restriction.currencyId} cannot be claimed from a test build except by the game's owner and editors`;
+  return {
+    ...refuse(restriction.code, message),
+    currencyId: restriction.currencyId
+  };
+}
+function payCalendar(rule, { base, today }) {
+  var _readDueCalendarIndex;
+  const index = (_readDueCalendarIndex = readDueCalendarIndex(rule, base, today)) !== null && _readDueCalendarIndex !== void 0 ? _readDueCalendarIndex : 0;
+  const day = index + 1;
+  const pastEnd = day >= rule.days.length;
+  const finished = pastEnd && rule.afterLastDay === "stop";
+  const calendarIndex = pastEnd && !finished ? 0 : day;
+  const progress = {
+    ...base,
+    lastDay: today,
+    calendarIndex,
+    finished
+  };
+  const nextAtMs = finished ? null : findNextDayStart(today, base.timezone);
+  return {
+    grant: rule.days[index],
+    identity: today,
+    progress,
+    day,
+    nextAtMs
+  };
+}
+function payDaily(rule, { base, today }) {
+  const progress = {
+    ...base,
+    lastDay: today
+  };
+  return {
+    grant: rule.grant,
+    identity: today,
+    progress,
+    nextAtMs: findNextDayStart(today, base.timezone)
+  };
+}
+function payGift(rule, { base, today }) {
+  const progress = {
+    ...base,
+    lastDay: today,
+    giftClaimed: true
+  };
+  return {
+    grant: rule.grant,
+    identity: "gift",
+    progress,
+    nextAtMs: null
+  };
+}
+function payMilestone(rule, { base, today, entryId }) {
+  var _base$claimed3;
+  const claimed = {
+    ...(_base$claimed3 = base.claimed) !== null && _base$claimed3 !== void 0 ? _base$claimed3 : {},
+    [entryId]: true
+  };
+  const progress = {
+    ...base,
+    lastDay: today,
+    claimed
+  };
+  return {
+    grant: rule.milestones[entryId],
+    identity: entryId,
+    progress,
+    nextAtMs: null
+  };
+}
+function payRepeatable(rule, { base, today, entryId }) {
+  const { count, keys } = readRepeatableDay(base, today);
+  const dayCount = count + 1;
+  const progress = {
+    ...base,
+    lastDay: today,
+    dayCount,
+    dayKeys: [...keys, entryId]
+  };
+  const nextAtMs = dayCount >= rule.perDay ? findNextDayStart(today, base.timezone) : null;
+  return {
+    grant: rule.grant,
+    identity: `${today}:${entryId}`,
+    progress,
+    nextAtMs
+  };
+}
+function payKind(rule, context) {
+  switch (rule.kind) {
+    case "calendar":
+      return payCalendar(rule, context);
+    case "daily":
+      return payDaily(rule, context);
+    case "gift":
+      return payGift(rule, context);
+    case "milestones":
+      return payMilestone(rule, context);
+    case "repeatable":
+      return payRepeatable(rule, context);
+  }
+}
+function decideRewardClaim(input) {
+  var _input$entryId;
+  const entryRefusal = findEntryRefusal(input.rule, input.entryId);
+  if (entryRefusal) return entryRefusal;
+  const evaluation = evaluateReward(input);
+  if (evaluation.blockedBy) return refuseBlock(evaluation.blockedBy, input, evaluation);
+  const { base, today, window: window2 } = evaluation;
+  const entryId = (_input$entryId = input.entryId) !== null && _input$entryId !== void 0 ? _input$entryId : "";
+  const entryWait = findEntryWait(input.rule, base, today, entryId);
+  if (entryWait) return entryWait;
+  if (evaluation.wait) return refuse(evaluation.wait.code, evaluation.wait.message, evaluation.nextClaimAt);
+  const payout = payKind(input.rule, {
+    base,
+    today,
+    entryId
+  });
+  const nextClaimAt = fitToRewardWindow(window2, payout.nextAtMs);
+  return {
+    outcome: "pay",
+    grant: payout.grant,
+    identity: payout.identity,
+    dayKey: today,
+    ...payout.day !== void 0 ? { day: payout.day } : {},
+    progress: payout.progress,
+    nextClaimAt
+  };
+}
+function describeCalendar(rule, shared, evaluation) {
+  const index = readDueCalendarIndex(rule, evaluation.base, evaluation.today);
+  const finished = index === null;
+  const shownIndex = index !== null && index !== void 0 ? index : rule.days.length - 1;
+  const next = finished ? {} : rule.days[shownIndex];
+  return {
+    ...shared,
+    kind: "calendar",
+    day: shownIndex + 1,
+    days: rule.days.length,
+    next,
+    finished
+  };
+}
+function describeDaily(rule, shared) {
+  return {
+    ...shared,
+    kind: "daily",
+    grant: rule.grant
+  };
+}
+function describeGift(rule, shared, evaluation) {
+  var _parseRewardTime;
+  const until = (_parseRewardTime = parseRewardTime(rule.until)) !== null && _parseRewardTime !== void 0 ? _parseRewardTime : 0;
+  return {
+    ...shared,
+    kind: "gift",
+    grant: rule.grant,
+    claimed: evaluation.base.giftClaimed === true,
+    until
+  };
+}
+function describeMilestones(rule, shared, evaluation) {
+  var _evaluation$base$clai;
+  const claimedMap = (_evaluation$base$clai = evaluation.base.claimed) !== null && _evaluation$base$clai !== void 0 ? _evaluation$base$clai : {};
+  const claimed = Object.keys(claimedMap).sort();
+  const remainingEntries = Object.entries(rule.milestones).filter(([id]) => !Object.hasOwn(claimedMap, id));
+  return {
+    ...shared,
+    kind: "milestones",
+    claimed,
+    remaining: Object.fromEntries(remainingEntries)
+  };
+}
+function describeRepeatable(rule, shared, evaluation) {
+  const { count } = readRepeatableDay(evaluation.base, evaluation.today);
+  return {
+    ...shared,
+    kind: "repeatable",
+    grant: rule.grant,
+    claimedToday: count,
+    perDay: rule.perDay
+  };
+}
+function describeKind(rule, shared, evaluation) {
+  switch (rule.kind) {
+    case "calendar":
+      return describeCalendar(rule, shared, evaluation);
+    case "daily":
+      return describeDaily(rule, shared);
+    case "gift":
+      return describeGift(rule, shared, evaluation);
+    case "milestones":
+      return describeMilestones(rule, shared, evaluation);
+    case "repeatable":
+      return describeRepeatable(rule, shared, evaluation);
+  }
+}
+function describeRewardStatus(input) {
+  const evaluation = evaluateReward(input);
+  const shared = {
+    rewardId: input.rewardId,
+    dayKey: evaluation.today,
+    timezone: evaluation.base.timezone,
+    open: evaluation.open,
+    requiresMet: input.requiresMet,
+    claimable: evaluation.claimable,
+    blockedBy: evaluation.blockedBy,
+    nextClaimAt: evaluation.nextClaimAt
+  };
+  return describeKind(input.rule, shared, evaluation);
+}
+var TAG$22 = "Mock Rewards";
+var GAME_CLAIMED_KINDS = /* @__PURE__ */ new Set(["milestones", "repeatable"]);
+var REFUSAL_STATUS = {
+  reward_unknown: 404,
+  reward_requires: 403,
+  reward_entry_required: 400,
+  invalid_argument: 400,
+  currency_premium: 403,
+  currency_server_grant_only: 403
+};
+var CONFLICT_STATUS = 409;
+function isRule(value) {
+  if (value === null || typeof value !== "object") return false;
+  const kind = value.kind;
+  return REWARD_KINDS.some((known) => known === kind);
+}
+function listRuleGrants(rule) {
+  switch (rule.kind) {
+    case "calendar":
+      return rule.days;
+    case "milestones":
+      return Object.values(rule.milestones);
+    case "daily":
+    case "gift":
+    case "repeatable":
+      return [rule.grant];
+  }
+}
+function detachStatus(status) {
+  return JSON.parse(JSON.stringify(status));
+}
+function toRefusalError(refusal, rule) {
+  var _REFUSAL_STATUS$refus;
+  const requires = refusal.code === "reward_requires" ? rule.requires : void 0;
+  const info = {
+    ...refusal.nextClaimAt !== void 0 ? { nextClaimAt: refusal.nextClaimAt } : {},
+    ...refusal.currencyId !== void 0 ? { currencyId: refusal.currencyId } : {},
+    ...requires ? { requires } : {}
+  };
+  const status = (_REFUSAL_STATUS$refus = REFUSAL_STATUS[refusal.code]) !== null && _REFUSAL_STATUS$refus !== void 0 ? _REFUSAL_STATUS$refus : CONFLICT_STATUS;
+  return new RewardError(refusal.code, refusal.message, info, status);
+}
+var MockRewardsApi = class {
+  constructor(economy, options = {}) {
+    var _options$getRewards, _options$readTimezone, _options$allowRequire;
+    _defineProperty(this, "economy", void 0);
+    _defineProperty(this, "getRewards", void 0);
+    _defineProperty(this, "readTimezone", void 0);
+    _defineProperty(this, "allowRequires", void 0);
+    _defineProperty(this, "progressByReward", /* @__PURE__ */ new Map());
+    this.economy = economy;
+    this.getRewards = (_options$getRewards = options.getRewards) !== null && _options$getRewards !== void 0 ? _options$getRewards : (() => void 0);
+    this.readTimezone = (_options$readTimezone = options.readTimezone) !== null && _options$readTimezone !== void 0 ? _options$readTimezone : readDeviceTimeZone;
+    this.allowRequires = (_options$allowRequire = options.allowRequires) !== null && _options$allowRequire !== void 0 ? _options$allowRequire : false;
+  }
+  async list() {
+    const nowMs2 = this.economy.clock.now();
+    const requestedZone = this.readTimezone();
+    return this.readRules().map((entry) => this.describe(entry[0], entry[1], nowMs2, requestedZone));
+  }
+  describe(rewardId, rule, nowMs2, requestedZone) {
+    return detachStatus(describeRewardStatus({
+      rewardId,
+      rule,
+      progress: this.readProgress(rewardId),
+      requestedZone,
+      nowMs: nowMs2,
+      requiresMet: this.isRequiresMet(rule),
+      restriction: null
+    }));
+  }
+  async claim(rewardId, entryId) {
+    assertRewardClaimRequest(rewardId, entryId);
+    mockLog(TAG$22, `claim ${rewardId}${entryId === void 0 ? "" : ` ${entryId}`}`);
+    const rule = this.findRule(rewardId);
+    this.assertRuleCanPay(rule);
+    const decision = decideRewardClaim({
+      rule,
+      progress: this.readProgress(rewardId),
+      requestedZone: this.readTimezone(),
+      nowMs: this.economy.clock.now(),
+      requiresMet: this.isRequiresMet(rule),
+      restriction: null,
+      ...entryId !== void 0 ? { entryId } : {}
+    });
+    if (decision.outcome === "refuse") throw toRefusalError(decision, rule);
+    return this.pay(rewardId, rule, decision, entryId);
+  }
+  advanceTime(ms) {
+    this.economy.clock.advance(ms);
+    mockLog(TAG$22, `clock advanced ${ms} ms`);
+  }
+  pay(rewardId, rule, payout, entryId) {
+    const saveProgress = () => this.progressByReward.set(rewardId, payout.progress);
+    const referenceId = `reward:${rewardId}:${payout.identity}`;
+    const settlement = this.economy.settleRewardGrant(payout.grant, referenceId, saveProgress);
+    if (settlement.outcome === "max_balance") {
+      const message = `Claiming ${rewardId} would take ${settlement.currencyId} past its maxBalance`;
+      throw new RewardError(RewardErrorCode.MAX_BALANCE, message, { currencyId: settlement.currencyId }, 400);
+    }
+    if (settlement.outcome === "unsafe_integer") {
+      const message = `Claiming ${rewardId} would take ${settlement.currencyId} past Number.MAX_SAFE_INTEGER`;
+      throw new RewardError("internal", message, {}, 500);
+    }
+    return {
+      rewardId,
+      kind: rule.kind,
+      dayKey: payout.dayKey,
+      ...payout.day !== void 0 ? { day: payout.day } : {},
+      ...entryId !== void 0 ? { entryId } : {},
+      granted: { ...payout.grant },
+      balances: settlement.balances,
+      nextClaimAt: payout.nextClaimAt
+    };
+  }
+  readRules() {
+    var _this$getRewards;
+    const rewards = (_this$getRewards = this.getRewards()) !== null && _this$getRewards !== void 0 ? _this$getRewards : {};
+    return Object.entries(rewards).filter((entry) => isRule(entry[1]));
+  }
+  findRule(rewardId) {
+    const rewards = this.getRewards();
+    const rule = rewards && Object.hasOwn(rewards, rewardId) ? rewards[rewardId] : void 0;
+    if (!isRule(rule)) {
+      const message = `reward "${rewardId}" is not in rundot/rewards.config.json`;
+      throw new RewardError(RewardErrorCode.UNKNOWN, message, {}, 404);
+    }
+    return rule;
+  }
+  readProgress(rewardId) {
+    var _this$progressByRewar;
+    return (_this$progressByRewar = this.progressByReward.get(rewardId)) !== null && _this$progressByRewar !== void 0 ? _this$progressByRewar : null;
+  }
+  isRequiresMet(rule) {
+    if (!rule.requires) return true;
+    return this.economy.getQuantity(rule.requires.owns) > 0;
+  }
+  /** What the server's upload would reject, refused at claim time instead. */
+  assertRuleCanPay(rule) {
+    this.assertRequiresAccepted(rule);
+    for (const grant of listRuleGrants(rule)) for (const currencyId of Object.keys(grant)) {
+      const declaration = this.findDeclaration(currencyId);
+      this.assertTrusted(rule.kind, currencyId, declaration);
+    }
+  }
+  assertRequiresAccepted(rule) {
+    if (!rule.requires || this.allowRequires) return;
+    throw new RewardError(RewardErrorCode.REQUIRES_UNAVAILABLE, `"requires" is not available yet, and upload rejects a rule that uses it. Remove "requires" for now.`, { requires: rule.requires }, 400);
+  }
+  findDeclaration(currencyId) {
+    const declaration = this.economy.findDeclaration(currencyId);
+    if (!declaration) {
+      const message = `${currencyId} is not declared in rundot/currencies.config.json`;
+      throw new RewardError(RewardErrorCode.UNDECLARED, message, { currencyId }, 400);
+    }
+    return declaration;
+  }
+  assertTrusted(kind, currencyId, declaration) {
+    if (!GAME_CLAIMED_KINDS.has(kind) || !declaration.serverGrantOnly) return;
+    const message = `a ${kind} reward cannot grant ${currencyId}: the game says when the event happened, and ${currencyId} is serverGrantOnly. Upload rejects this rule.`;
+    throw new RewardError(RewardErrorCode.SERVER_GRANT_ONLY, message, { currencyId }, 403);
+  }
+};
+function initializeRewards(rundotGameApiInstance, host) {
+  rundotGameApiInstance.rewards = host.rewards;
+}
+var RpcStatsApi = class {
+  constructor(rpcClient) {
+    _defineProperty(this, "rpcClient", void 0);
+    _defineProperty(this, "pending", /* @__PURE__ */ new Map());
+    _defineProperty(this, "scheduledFlush", false);
     this.rpcClient = rpcClient;
   }
   async submit(statId, value) {
@@ -12649,28 +15637,34 @@ var RpcStatsApi = class {
       for (const [statId, resolvers] of resolversByStatId) {
         const r2 = resultsByStatId.get(statId);
         if (!r2 || !r2.ok) {
-          const err = new Error(r2?.error ?? "stat submit failed");
+          var _r$error;
+          const err = new Error((_r$error = r2 === null || r2 === void 0 ? void 0 : r2.error) !== null && _r$error !== void 0 ? _r$error : "stat submit failed");
           for (const resolver of resolvers) resolver.reject(err);
-        } else for (const resolver of resolvers) resolver.resolve({ grants: r2.grants ?? [] });
+        } else {
+          var _r$grants;
+          for (const resolver of resolvers) resolver.resolve({ grants: (_r$grants = r2.grants) !== null && _r$grants !== void 0 ? _r$grants : [] });
+        }
       }
     } catch (err) {
       for (const [, resolvers] of resolversByStatId) for (const resolver of resolvers) resolver.reject(err);
     }
   }
   async sendBatch(stats) {
-    return (await this.rpcClient.call("H5_STATS_SUBMIT_BATCH", { stats })).results ?? [];
+    var _response$results;
+    return (_response$results = (await this.rpcClient.call("H5_STATS_SUBMIT_BATCH", { stats })).results) !== null && _response$results !== void 0 ? _response$results : [];
   }
 };
 function initializeStats(rundotGameApiInstance, host) {
   rundotGameApiInstance.stats = host.stats;
 }
 var RpcCollectiblesApi = class {
-  rpcClient;
   constructor(rpcClient) {
+    _defineProperty(this, "rpcClient", void 0);
     this.rpcClient = rpcClient;
   }
   async listCards() {
-    return (await this.rpcClient.call("H5_COLLECTIBLES_LIST_CARDS", {})).cards ?? [];
+    var _response$cards;
+    return (_response$cards = (await this.rpcClient.call("H5_COLLECTIBLES_LIST_CARDS", {})).cards) !== null && _response$cards !== void 0 ? _response$cards : [];
   }
   async claimVipCard(seriesId, cardId) {
     const response = await this.rpcClient.call("H5_COLLECTIBLES_VIP_CLAIM", {
@@ -12689,11 +15683,11 @@ function initializeCollectibles(rundotGameApiInstance, host) {
 var INTERACTIVE_PURCHASE_TIMEOUT = -1;
 var USER_CANCELLED_CODE = "USER_CANCELLED";
 function isUserCancelled(error) {
-  return error?.code === USER_CANCELLED_CODE;
+  return (error === null || error === void 0 ? void 0 : error.code) === USER_CANCELLED_CODE;
 }
 var RpcShopApi = class {
-  rpcClient;
   constructor(rpcClient) {
+    _defineProperty(this, "rpcClient", void 0);
     this.rpcClient = rpcClient;
   }
   async getCatalog(includeInactive, includeExpired, includeUnreleased) {
@@ -12745,7 +15739,7 @@ var RpcShopApi = class {
     return await this.rpcClient.call("H5_SHOP_GET_ORDER_STATUS", { orderId });
   }
   async getOrderHistory(options) {
-    return await this.rpcClient.call("H5_SHOP_GET_ORDER_HISTORY", { limit: options?.limit });
+    return await this.rpcClient.call("H5_SHOP_GET_ORDER_HISTORY", { limit: options === null || options === void 0 ? void 0 : options.limit });
   }
   async requestRefund(orderId, reasonCode) {
     return await this.rpcClient.call("H5_SHOP_REQUEST_REFUND", {
@@ -12872,11 +15866,12 @@ var MOCK_COLLECTIONS = [{
     }
   }]
 }];
+var mockOrderSequence = 0;
 function createMockOrder(itemId, item) {
   const now = (/* @__PURE__ */ new Date()).toISOString();
   const mockItem = item || MOCK_ITEMS[0];
   return {
-    orderId: "mock-order-" + Date.now(),
+    orderId: `mock-order-${Date.now()}-${++mockOrderSequence}`,
     userId: "mock-user-123",
     gameId: "mock-game-123",
     configId: "mock-config-123",
@@ -12914,43 +15909,109 @@ function createMockOrder(itemId, item) {
     updatedAt: now
   };
 }
+function attachCurrencyDebit(order, economy) {
+  const { type, value, currencyId } = order.finalPrice;
+  if (type !== "game_currency" || !currencyId) return;
+  order.currencyDebit = {
+    currencyId,
+    amount: Number(value),
+    balanceAfter: economy.getQuantity(currencyId)
+  };
+}
+function findCollectionPrice(collection, itemId) {
+  const override = collection.items.find((i) => i.itemId === itemId);
+  return override ? override.resolvedPrice : collection.resolvedDefaults;
+}
+function createCollectionGrant(collection, itemId) {
+  return {
+    entitlementId: `${collection.collectionId}_${itemId}`,
+    quantity: 1,
+    consumable: collection.entitlement.consumable,
+    ...collection.entitlement.durationDays !== void 0 ? { durationDays: collection.entitlement.durationDays } : {}
+  };
+}
 var MockShopApi = class {
+  constructor(economy = new MockEconomyState(), items = MOCK_ITEMS, collections = MOCK_COLLECTIONS) {
+    _defineProperty(this, "economy", void 0);
+    _defineProperty(this, "items", void 0);
+    _defineProperty(this, "collections", void 0);
+    _defineProperty(this, "ordersByKey", /* @__PURE__ */ new Map());
+    this.economy = economy;
+    this.items = items;
+    this.collections = collections;
+  }
   async getCatalog(includeInactive, includeExpired, includeUnreleased) {
-    const now = Date.now();
-    let items = [...MOCK_ITEMS];
+    const now = this.economy.clock.now();
+    let items = [...this.items];
     if (!includeInactive) items = items.filter((i) => i.active);
     if (!includeExpired) items = items.filter((i) => i.expiresAt === null || i.expiresAt > now);
     if (!includeUnreleased) items = items.filter((i) => i.releasedAt === null || i.releasedAt <= now);
     return {
       configId: "mock-config-123",
       items,
-      collections: MOCK_COLLECTIONS
+      collections: this.collections
     };
   }
   async getItemDetail(itemId) {
-    const item = MOCK_ITEMS.find((i) => i.itemId === itemId);
+    const item = this.items.find((i) => i.itemId === itemId);
     if (!item) throw new Error(`[RUN:mock] Item not found: ${itemId}`);
     return item;
   }
-  async purchase(itemId, _idempotencyKey) {
+  async purchase(itemId, idempotencyKey) {
     mockLog(TAG$12, `purchase itemId=${itemId}`);
-    const item = MOCK_ITEMS.find((i) => i.itemId === itemId);
+    const replay = this.ordersByKey.get(idempotencyKey);
+    if (replay) return {
+      success: true,
+      order: replay
+    };
+    const item = this.items.find((i) => i.itemId === itemId);
     if (!item) throw new RundotApiError("UNKNOWN", "Item not found", 0);
+    this.economy.settleShopPurchase(item.resolvedPrice.finalPrice, item.entitlements, idempotencyKey);
+    const order = createMockOrder(itemId, item);
+    order.idempotencyKey = idempotencyKey;
+    attachCurrencyDebit(order, this.economy);
+    this.ordersByKey.set(idempotencyKey, order);
     return {
       success: true,
-      order: createMockOrder(itemId, item)
+      order
     };
   }
-  async purchaseCollectionItem(collectionId, itemId, _idempotencyKey) {
+  async purchaseCollectionItem(collectionId, itemId, idempotencyKey) {
     mockLog(TAG$12, `purchaseCollectionItem collectionId=${collectionId} itemId=${itemId}`);
+    const replay = this.ordersByKey.get(idempotencyKey);
+    if (replay) return {
+      success: true,
+      order: replay
+    };
+    const collection = this.collections.find((c2) => c2.collectionId === collectionId);
+    if (!collection) throw new RundotApiError("UNKNOWN", "Item not found", 0);
+    const price = findCollectionPrice(collection, itemId);
+    const grant = createCollectionGrant(collection, itemId);
+    this.economy.settleShopPurchase(price.finalPrice, [grant], idempotencyKey);
     const order = createMockOrder(itemId);
     order.collectionId = collectionId;
+    order.itemSnapshot = {
+      name: itemId,
+      price: collection.price,
+      entitlements: [grant]
+    };
+    order.originalPrice = price.originalPrice;
+    order.finalPrice = price.finalPrice;
+    order.appliedSales = price.appliedSales;
+    order.idempotencyKey = idempotencyKey;
+    attachCurrencyDebit(order, this.economy);
+    this.ordersByKey.set(idempotencyKey, order);
     return {
       success: true,
       order
     };
   }
   async getOrder(orderId) {
+    const stored = [...this.ordersByKey.values()].find((o) => o.orderId === orderId);
+    if (stored) return {
+      success: true,
+      order: stored
+    };
     const order = createMockOrder("speed_boost");
     order.orderId = orderId;
     return {
@@ -12989,9 +16050,155 @@ var MockShopApi = class {
 function initializeShop(rundotGameApiInstance, host) {
   rundotGameApiInstance.shop = host.shop;
 }
-var RpcPreloaderApi = class {
-  rpcClient;
+var INTERACTIVE_SUBSCRIBE_TIMEOUT = -1;
+var RpcSubsApi = class {
   constructor(rpcClient) {
+    _defineProperty(this, "rpcClient", void 0);
+    _defineProperty(this, "syncState", "idle");
+    this.rpcClient = rpcClient;
+  }
+  async getOffer() {
+    const offer = await this.rpcClient.call("H5_SUBS_GET_OFFER", {});
+    this.syncState = "synced";
+    return offer;
+  }
+  async getStatus() {
+    const status = await this.rpcClient.call("H5_SUBS_GET_STATUS", {});
+    this.syncState = "synced";
+    return status;
+  }
+  onStatusChange(callback) {
+    const subscription = this.rpcClient.onNotification("H5_SUBS_STATUS_CHANGED", callback);
+    if (this.syncState === "idle") {
+      this.syncState = "in_flight";
+      this.rpcClient.call("H5_SUBS_GET_STATUS", {}).then(() => {
+        this.syncState = "synced";
+      }).catch(() => {
+        if (this.syncState === "in_flight") this.syncState = "idle";
+      });
+    }
+    return () => subscription.unsubscribe();
+  }
+  async subscribe(options) {
+    return this.rpcClient.call("H5_SUBS_SUBSCRIBE", options !== null && options !== void 0 ? options : {}, INTERACTIVE_SUBSCRIBE_TIMEOUT);
+  }
+  async openManage() {
+    await this.rpcClient.call("H5_SUBS_OPEN_MANAGE", {});
+  }
+};
+var DEFAULT_STATUS = {
+  entitled: false,
+  tierId: null,
+  includedTierIds: [],
+  pendingTierId: null,
+  state: "none",
+  renewsAt: null,
+  endsAt: null,
+  accessUntil: null,
+  store: null,
+  canPurchaseHere: true
+};
+var DEFAULT_TIERS = [{
+  id: "supporter",
+  title: "Supporter",
+  perks: "Unlock supporter perks across this creator\u2019s games.",
+  priceLevelId: "w499",
+  usdCents: 499,
+  period: "week",
+  available: true,
+  localizedPrice: "$4.99"
+}];
+var MockSubsApi = class {
+  constructor() {
+    _defineProperty(this, "status", { ...DEFAULT_STATUS });
+    _defineProperty(this, "tiers", DEFAULT_TIERS.map((tier) => ({ ...tier })));
+    _defineProperty(this, "creatorId", "mock-creator");
+    _defineProperty(this, "creatorName", "Mock Creator");
+    _defineProperty(this, "canPurchaseHere", true);
+    _defineProperty(this, "listeners", /* @__PURE__ */ new Set());
+  }
+  /** Test/dev helper to configure the mock offer and notify listeners. */
+  setMockConfig(config) {
+    if (config.creatorId !== void 0) this.creatorId = config.creatorId;
+    if (config.creatorName !== void 0) this.creatorName = config.creatorName;
+    if (config.canPurchaseHere !== void 0) this.canPurchaseHere = config.canPurchaseHere;
+    if (config.tiers !== void 0) this.tiers = config.tiers.map((tier) => ({ ...tier }));
+    if (config.status !== void 0) {
+      this.status = {
+        ...this.status,
+        ...config.status
+      };
+      this.emitStatus();
+    }
+  }
+  async getOffer() {
+    return {
+      creatorId: this.creatorId,
+      creatorName: this.creatorName,
+      canPurchaseHere: this.canPurchaseHere,
+      blockReason: this.canPurchaseHere ? null : "rollout_off",
+      tiers: this.tiers.map((tier) => ({ ...tier })),
+      status: {
+        ...this.status,
+        canPurchaseHere: this.canPurchaseHere
+      },
+      serverNow: (/* @__PURE__ */ new Date()).toISOString()
+    };
+  }
+  async getStatus() {
+    return {
+      ...this.status,
+      canPurchaseHere: this.canPurchaseHere
+    };
+  }
+  onStatusChange(callback) {
+    this.listeners.add(callback);
+    return () => {
+      this.listeners.delete(callback);
+    };
+  }
+  async subscribe(options) {
+    if (!this.canPurchaseHere) throw new RundotApiError("SUBS_NOT_ENABLED", "Subscriptions are not enabled for this game.", 404);
+    const availableTiers = this.tiers.filter((tier) => tier.available);
+    const target = (options === null || options === void 0 ? void 0 : options.tierId) ? availableTiers.find((tier) => tier.id === options.tierId) : availableTiers[0];
+    if (!target) throw new RundotApiError("SUBS_UNKNOWN_TIER", "Requested subscription tier was not found.", 400);
+    const wasSubscribed = this.status.entitled;
+    const nextWeek = new Date(Date.now() + 6048e5).toISOString();
+    const includedTierIds = availableTiers.filter((tier) => tier.usdCents <= target.usdCents).map((tier) => tier.id);
+    this.status = {
+      entitled: true,
+      tierId: target.id,
+      includedTierIds,
+      pendingTierId: null,
+      state: "active",
+      renewsAt: nextWeek,
+      endsAt: null,
+      accessUntil: nextWeek,
+      store: "stripe",
+      canPurchaseHere: this.canPurchaseHere
+    };
+    this.emitStatus();
+    return {
+      outcome: wasSubscribed ? "changed" : "subscribed",
+      status: { ...this.status }
+    };
+  }
+  async openManage() {
+  }
+  emitStatus() {
+    const snapshot = {
+      ...this.status,
+      canPurchaseHere: this.canPurchaseHere
+    };
+    for (const listener of [...this.listeners]) listener(snapshot);
+  }
+};
+function initializeSubscriptions(rundotGameApiInstance, host) {
+  rundotGameApiInstance.subscriptions = host.subscriptions;
+}
+var RpcPreloaderApi = class {
+  constructor(rpcClient) {
+    _defineProperty(this, "rpcClient", void 0);
     this.rpcClient = rpcClient;
   }
   async showLoadScreen() {
@@ -13011,8 +16218,25 @@ function initializePreloader(rundotGameApi, host) {
   rundotGameApi.preloader = host.preloader;
 }
 var RpcUgcApi = class {
-  rpcClient;
   constructor(rpcClient) {
+    _defineProperty(this, "rpcClient", void 0);
+    _defineProperty(this, "voting", {
+      vote: (params) => {
+        return this.rpcClient.call("H5_UGC_VOTING_VOTE", params);
+      },
+      unvote: (params) => {
+        return this.rpcClient.call("H5_UGC_VOTING_UNVOTE", params);
+      },
+      getMyVotes: () => {
+        return this.rpcClient.call("H5_UGC_VOTING_GET_MY_VOTES", {});
+      },
+      getLeaderboard: (params) => {
+        return this.rpcClient.call("H5_UGC_VOTING_GET_LEADERBOARD", params !== null && params !== void 0 ? params : {});
+      },
+      getWinners: (params) => {
+        return this.rpcClient.call("H5_UGC_VOTING_GET_WINNERS", params !== null && params !== void 0 ? params : {});
+      }
+    });
     this.rpcClient = rpcClient;
   }
   async create(params) {
@@ -13028,13 +16252,13 @@ var RpcUgcApi = class {
     return this.rpcClient.call("H5_UGC_GET", { id });
   }
   async listMine(params) {
-    return this.rpcClient.call("H5_UGC_LIST_MINE", params ?? {});
+    return this.rpcClient.call("H5_UGC_LIST_MINE", params !== null && params !== void 0 ? params : {});
   }
   async browse(params) {
-    return this.rpcClient.call("H5_UGC_BROWSE", params ?? {});
+    return this.rpcClient.call("H5_UGC_BROWSE", params !== null && params !== void 0 ? params : {});
   }
   async listShared(params) {
-    return this.rpcClient.call("H5_UGC_LIST_SHARED", params ?? {});
+    return this.rpcClient.call("H5_UGC_LIST_SHARED", params !== null && params !== void 0 ? params : {});
   }
   async addCollaborator(params) {
     await this.rpcClient.call("H5_UGC_ADD_MEMBER", params);
@@ -13064,7 +16288,7 @@ var RpcUgcApi = class {
     return checkText(text, options);
   }
   async count(params) {
-    return this.rpcClient.call("H5_UGC_COUNT", params ?? {});
+    return this.rpcClient.call("H5_UGC_COUNT", params !== null && params !== void 0 ? params : {});
   }
   async follow(targetProfileId) {
     await this.rpcClient.call("H5_UGC_FOLLOW", { targetProfileId });
@@ -13096,7 +16320,7 @@ var RpcUgcApi = class {
   async crossAppCount(targetAppId, params) {
     return this.rpcClient.call("H5_UGC_CROSS_APP_COUNT", {
       targetAppId,
-      ...params ?? {}
+      ...params !== null && params !== void 0 ? params : {}
     });
   }
   async crossAppCreate(params) {
@@ -13163,25 +16387,44 @@ var RpcUgcApi = class {
       recommId
     });
   }
-  voting = {
-    vote: (params) => {
-      return this.rpcClient.call("H5_UGC_VOTING_VOTE", params);
-    },
-    unvote: (params) => {
-      return this.rpcClient.call("H5_UGC_VOTING_UNVOTE", params);
-    },
-    getMyVotes: () => {
-      return this.rpcClient.call("H5_UGC_VOTING_GET_MY_VOTES", {});
-    },
-    getLeaderboard: (params) => {
-      return this.rpcClient.call("H5_UGC_VOTING_GET_LEADERBOARD", params ?? {});
-    },
-    getWinners: (params) => {
-      return this.rpcClient.call("H5_UGC_VOTING_GET_WINNERS", params ?? {});
-    }
-  };
 };
 var MockUgcApi = class {
+  constructor() {
+    _defineProperty(this, "voting", {
+      vote: async () => {
+        console.warn("[RUN] UGC voting not available in mock mode");
+        throw new Error("UGC voting requires backend connection");
+      },
+      unvote: async () => {
+        console.warn("[RUN] UGC voting not available in mock mode");
+        throw new Error("UGC voting requires backend connection");
+      },
+      getMyVotes: async () => {
+        return {
+          weekKey: "mock",
+          totals: {
+            budget: 0,
+            used: 0,
+            remaining: 0
+          },
+          byEntry: []
+        };
+      },
+      getLeaderboard: async () => {
+        return {
+          weekKey: "mock",
+          items: [],
+          nextCursor: null
+        };
+      },
+      getWinners: async () => {
+        return {
+          items: [],
+          nextCursor: null
+        };
+      }
+    });
+  }
   async create(_params) {
     console.warn("[RUN] UGC API not available in mock mode");
     throw new Error("UGC API requires backend connection");
@@ -13325,40 +16568,6 @@ var MockUgcApi = class {
   }
   async setViewPortion(_ugcId, _portion, _recommId) {
   }
-  voting = {
-    vote: async () => {
-      console.warn("[RUN] UGC voting not available in mock mode");
-      throw new Error("UGC voting requires backend connection");
-    },
-    unvote: async () => {
-      console.warn("[RUN] UGC voting not available in mock mode");
-      throw new Error("UGC voting requires backend connection");
-    },
-    getMyVotes: async () => {
-      return {
-        weekKey: "mock",
-        totals: {
-          budget: 0,
-          used: 0,
-          remaining: 0
-        },
-        byEntry: []
-      };
-    },
-    getLeaderboard: async () => {
-      return {
-        weekKey: "mock",
-        items: [],
-        nextCursor: null
-      };
-    },
-    getWinners: async () => {
-      return {
-        items: [],
-        nextCursor: null
-      };
-    }
-  };
 };
 function initializeUgc(rundotGameApiInstance, host) {
   rundotGameApiInstance.ugc = host.ugc;
@@ -13419,7 +16628,8 @@ var MockSocialApi = class {
     return { supported: false };
   }
   async composeSocialPostAsync(options) {
-    const text = stripComposeControlChars(options.text ?? "");
+    var _options$text, _options$platform;
+    const text = stripComposeControlChars((_options$text = options.text) !== null && _options$text !== void 0 ? _options$text : "");
     const title = options.title === void 0 ? void 0 : stripComposeControlChars(options.title);
     validateComposePost({
       text,
@@ -13434,7 +16644,7 @@ var MockSocialApi = class {
       console.warn(`[RUN:mock] composeSocialPostAsync: "${options.platform}" is a share-sheet destination with no mock UI \u2014 returning completed: false`);
       return { completed: false };
     }
-    const destination = options.platform ?? "x";
+    const destination = (_options$platform = options.platform) !== null && _options$platform !== void 0 ? _options$platform : "x";
     const url = destination === "reddit" ? buildRedditComposerUrl({
       text,
       link,
@@ -13486,7 +16696,6 @@ var MockSocialApi = class {
   }
 };
 var RpcAudioGenApi = class {
-  rpcClient;
   constructor(rpcClient) {
     this.rpcClient = rpcClient;
   }
@@ -13528,7 +16737,6 @@ var MockAudioGenApi = class {
   }
 };
 var RpcVideoGenApi = class {
-  rpcClient;
   constructor(rpcClient) {
     this.rpcClient = rpcClient;
   }
@@ -13561,7 +16769,6 @@ var MockVideoGenApi = class {
   }
 };
 var RpcFilesApi = class {
-  rpcClient;
   constructor(rpcClient) {
     this.rpcClient = rpcClient;
   }
@@ -13608,7 +16815,7 @@ var RpcFilesApi = class {
     await this.rpcClient.call("H5_FILES_DELETE", { key });
   }
   async list(params) {
-    return this.rpcClient.call("H5_FILES_LIST", params ?? {});
+    return this.rpcClient.call("H5_FILES_LIST", params !== null && params !== void 0 ? params : {});
   }
   async getQuota() {
     return this.rpcClient.call("H5_FILES_GET_QUOTA", {});
@@ -13744,7 +16951,6 @@ var MockClipsApi = class {
   }
 };
 var RpcThreeDGenApi = class {
-  rpcClient;
   constructor(rpcClient) {
     this.rpcClient = rpcClient;
   }
@@ -13786,8 +16992,8 @@ var MockThreeDGenApi = class {
   }
 };
 var RpcChoicesApi = class {
-  rpcClient;
   constructor(rpcClient) {
+    _defineProperty(this, "rpcClient", void 0);
     this.rpcClient = rpcClient;
   }
   async getBalance() {
@@ -13800,9 +17006,9 @@ var RpcChoicesApi = class {
 var TAG2 = "Mock Choices";
 var INITIAL_BALANCE = 5e3;
 var MockChoicesApi = class {
-  balance;
-  seenRequests;
   constructor(initialBalance = INITIAL_BALANCE) {
+    _defineProperty(this, "balance", void 0);
+    _defineProperty(this, "seenRequests", void 0);
     this.balance = initialBalance;
     this.seenRequests = /* @__PURE__ */ new Map();
   }
@@ -13836,18 +17042,15 @@ var MockChoicesApi = class {
     return result;
   }
 };
-function isAnonymousMultiplayerAllowed() {
-  if (typeof window === "undefined") return false;
-  return window.rundotGame?._config?.anonymousMultiplayerAllowed === true;
+function initializeChoices(rundotGameApiInstance, host) {
+  rundotGameApiInstance.choices = host.choices;
 }
 var RpcAccessGateApi = class {
-  rpcClient;
-  rundotGameApi;
-  autoPromptLogin = true;
-  inFlightLogin = null;
   constructor(rpcClient, rundotGameApi) {
     this.rpcClient = rpcClient;
     this.rundotGameApi = rundotGameApi;
+    _defineProperty(this, "autoPromptLogin", true);
+    _defineProperty(this, "inFlightLogin", null);
   }
   getAccessTier() {
     const profile = this.rundotGameApi._profileData;
@@ -13857,6 +17060,14 @@ var RpcAccessGateApi = class {
   isAnonymous() {
     return this.getAccessTier() === "anonymous";
   }
+  /**
+  * `applyAccessGates` replaces this method on every host it wires, because
+  * only it knows the gated calls and the per-game guest opt-in. A call that
+  * reaches this method means the host was not wired, so it throws.
+  */
+  requiresSignIn(call) {
+    throw new Error(`requiresSignIn("${call}"): applyAccessGates did not wire this host`);
+  }
   async promptLogin(options) {
     if (this.inFlightLogin) return this.inFlightLogin;
     this.inFlightLogin = this.doPromptLogin(options).finally(() => {
@@ -13865,16 +17076,12 @@ var RpcAccessGateApi = class {
     return this.inFlightLogin;
   }
   async doPromptLogin(options) {
-    const result = await this.rpcClient.call("H5_PROMPT_LOGIN", options?.feature ? { feature: options.feature } : {}, -1);
+    const result = await this.rpcClient.call("H5_PROMPT_LOGIN", (options === null || options === void 0 ? void 0 : options.feature) ? { feature: options.feature } : {}, -1);
     if (result.success && result.profile) this.rundotGameApi._profileData = sanitizeProfile(result.profile);
     return result;
   }
 };
-function initializeAccessGate(rundotGameApi, host) {
-  rundotGameApi.accessGate = host.accessGate;
-}
 var RpcVideoApi = class {
-  rpcClient;
   constructor(rpcClient) {
     this.rpcClient = rpcClient;
   }
@@ -13900,57 +17107,19 @@ var RpcVideoApi = class {
 function initializeVideo(rundotGameApi, host) {
   rundotGameApi.video = host.video;
 }
-var RpcActivityApi = class {
-  rpcClient;
-  constructor(rpcClient) {
-    this.rpcClient = rpcClient;
-  }
-  async startActivityAsync(intent) {
-    try {
-      return await this.rpcClient.call("H5_ACTIVITY_START", intent);
-    } catch (error) {
-      if (isUnsupportedMessageError(error)) return {
-        activityId: `unsupported:${intent.key}`,
-        status: "skipped",
-        reason: "unsupported_surface"
-      };
-      throw error;
-    }
-  }
-  updateActivity(input) {
-    this.rpcClient.notify("H5_ACTIVITY_UPDATE", input);
-  }
-  async endActivityAsync(input) {
-    try {
-      await this.rpcClient.call("H5_ACTIVITY_END", input);
-    } catch (error) {
-      if (isUnsupportedMessageError(error)) return;
-      throw error;
-    }
-  }
-  onActivityAction(callback) {
-    return this.rpcClient.onNotification("ACTIVITY_ACTION", (payload) => {
-      if (!isActivityActionEvent(payload)) return;
-      callback(payload);
-    });
-  }
-};
-function initializeActivity(rundotGameApi, host) {
-  rundotGameApi.activity = host.activity;
-}
 var RpcAdminUgcApi = class {
-  rpcClient;
   constructor(rpcClient) {
+    _defineProperty(this, "rpcClient", void 0);
     this.rpcClient = rpcClient;
   }
   async browse(params) {
-    return this.rpcClient.call("H5_APP_ADMIN_UGC_BROWSE", params ?? {});
+    return this.rpcClient.call("H5_APP_ADMIN_UGC_BROWSE", params !== null && params !== void 0 ? params : {});
   }
   async removeEntry(entryId) {
     await this.rpcClient.call("H5_APP_ADMIN_UGC_REMOVE_ENTRY", { entryId });
   }
   async listReports(params) {
-    return this.rpcClient.call("H5_APP_ADMIN_UGC_LIST_REPORTS", params ?? {});
+    return this.rpcClient.call("H5_APP_ADMIN_UGC_LIST_REPORTS", params !== null && params !== void 0 ? params : {});
   }
   async resolveReport(reportId, action) {
     await this.rpcClient.call("H5_APP_ADMIN_UGC_RESOLVE_REPORT", {
@@ -13987,14 +17156,16 @@ function attachInputEngagement(report, win = typeof window === "undefined" ? voi
   };
 }
 var RpcAppApi = class {
-  rpcClient;
-  adminUgc;
-  adminImageGen;
-  adminVideoGen;
-  adminSpriteGen;
-  adminAudioGen;
-  adminThreeDGen;
   constructor(rpcClient) {
+    _defineProperty(this, "rpcClient", void 0);
+    _defineProperty(this, "adminUgc", void 0);
+    _defineProperty(this, "adminImageGen", void 0);
+    _defineProperty(this, "adminVideoGen", void 0);
+    _defineProperty(this, "adminSpriteGen", void 0);
+    _defineProperty(this, "adminAudioGen", void 0);
+    _defineProperty(this, "adminThreeDGen", void 0);
+    _defineProperty(this, "lastReportedEngagementMs", 0);
+    _defineProperty(this, "lastReportedInputEngagementMs", 0);
     this.rpcClient = rpcClient;
     this.adminUgc = new RpcAdminUgcApi(rpcClient);
     this.adminImageGen = createRpcAdminGenApi(rpcClient, {
@@ -14027,13 +17198,13 @@ var RpcAppApi = class {
       listReports: "H5_APP_ADMIN_THREEDGEN_LIST_REPORTS",
       resolveReport: "H5_APP_ADMIN_THREEDGEN_RESOLVE_REPORT"
     });
-    attachInputEngagement(() => this.reportEngagement());
+    attachInputEngagement(() => this.reportInputEngagement());
   }
   async getMyRole() {
     return (await this.rpcClient.call("H5_APP_GET_MY_ROLE", {})).role;
   }
   async resolveLaunchIntent(options) {
-    return this.rpcClient.call("H5_RESOLVE_LAUNCH_INTENT", { maxWaitMs: options?.maxWaitMs });
+    return this.rpcClient.call("H5_RESOLVE_LAUNCH_INTENT", { maxWaitMs: options === null || options === void 0 ? void 0 : options.maxWaitMs });
   }
   async getReleaseNotesAsync() {
     return (await this.rpcClient.call("H5_GET_RELEASE_NOTES")).releaseNotes;
@@ -14041,13 +17212,26 @@ var RpcAppApi = class {
   async openReleaseNotesAsync() {
     await this.rpcClient.call("H5_OPEN_RELEASE_NOTES");
   }
-  lastReportedEngagementMs = 0;
   reportEngagement() {
     const now = Date.now();
     if (now - this.lastReportedEngagementMs < 1e3) return;
     this.lastReportedEngagementMs = now;
+    this.sendEngagementPulse("game");
+  }
+  /**
+  * The SDK's own input listener. Marked `input` so the host can tell player
+  * input from a game's reportEngagement() during passive watching, and
+  * throttled apart from it so a game pulsing every second cannot hide input.
+  */
+  reportInputEngagement() {
+    const now = Date.now();
+    if (now - this.lastReportedInputEngagementMs < 1e3) return;
+    this.lastReportedInputEngagementMs = now;
+    this.sendEngagementPulse("input");
+  }
+  sendEngagementPulse(source) {
     try {
-      this.rpcClient.notify("H5_ENGAGEMENT_PULSE");
+      this.rpcClient.notify("H5_ENGAGEMENT_PULSE", { source });
     } catch {
     }
   }
@@ -14056,7 +17240,6 @@ function initializeApp(rundotGameApiInstance, host) {
   rundotGameApiInstance.app = host.app;
 }
 var RpcAttributionApi = class {
-  rpcClient;
   constructor(rpcClient) {
     this.rpcClient = rpcClient;
   }
@@ -14065,10 +17248,10 @@ var RpcAttributionApi = class {
   }
 };
 var RpcPlayableApi = class {
-  rpcClient;
-  rundotGameApi;
-  preSaveHooks = /* @__PURE__ */ new Set();
   constructor(rpcClient, rundotGameApi) {
+    _defineProperty(this, "rpcClient", void 0);
+    _defineProperty(this, "rundotGameApi", void 0);
+    _defineProperty(this, "preSaveHooks", /* @__PURE__ */ new Set());
     this.rpcClient = rpcClient;
     this.rundotGameApi = rundotGameApi;
     this.rpcClient.onNotification("HOST_FLUSH_STATE", async () => {
@@ -14091,21 +17274,21 @@ var RpcPlayableApi = class {
   }
   async cta(options) {
     try {
-      return await this.rpcClient.call("H5_PLAYABLE_CTA", options ?? {});
+      return await this.rpcClient.call("H5_PLAYABLE_CTA", options !== null && options !== void 0 ? options : {});
     } catch {
       return { completed: false };
     }
   }
   async complete(outcome) {
     try {
-      await this.rpcClient.call("H5_PLAYABLE_COMPLETE", outcome ?? {});
+      await this.rpcClient.call("H5_PLAYABLE_COMPLETE", outcome !== null && outcome !== void 0 ? outcome : {});
     } catch {
     }
   }
   milestone(name, params) {
     this.rpcClient.notify("H5_PLAYABLE_MILESTONE", {
       name,
-      params: params ?? {},
+      params: params !== null && params !== void 0 ? params : {},
       timestamp: Date.now()
     });
   }
@@ -14195,69 +17378,71 @@ function createUnavailableSimulationApi() {
   };
 }
 var MockHost = class {
-  ads;
-  analytics;
-  deviceCache;
-  appStorage;
-  ownerStorage;
-  sharedStorage;
-  /** @deprecated */
-  avatar3d;
-  navigation;
-  notifications;
-  popups;
-  profile;
-  system;
-  cdn;
-  time;
-  ai;
-  textGen;
-  haptics;
-  gamepad;
-  features;
-  liveops;
-  lifecycle;
-  simulation;
-  logging;
-  iap;
-  credits;
-  leaderboard;
-  ugc;
-  preloader;
-  social;
-  imageGen;
-  audioGen;
-  videoGen;
-  files;
-  clips;
-  spriteGen;
-  threeDGen;
-  entitlements;
-  choices;
-  stats;
-  collectibles;
-  shop;
-  accessGate;
-  multiplayer;
-  extraction;
-  video;
-  activity;
-  app;
-  attribution;
-  assetLibrary;
-  playable;
-  context;
-  instanceId = "mock";
-  state = 0;
   get isInitialized() {
     return this._isInitialized;
   }
-  rundotGameApi;
-  _isInitialized = false;
-  _overlay;
-  _mockLifecyclesApi;
-  _mockAdsApi;
   constructor(rundotGameApi) {
+    _defineProperty(this, "ads", void 0);
+    _defineProperty(this, "analytics", void 0);
+    _defineProperty(this, "deviceCache", void 0);
+    _defineProperty(this, "appStorage", void 0);
+    _defineProperty(this, "ownerStorage", void 0);
+    _defineProperty(this, "sharedStorage", void 0);
+    _defineProperty(this, "avatar3d", void 0);
+    _defineProperty(this, "navigation", void 0);
+    _defineProperty(this, "notifications", void 0);
+    _defineProperty(this, "popups", void 0);
+    _defineProperty(this, "profile", void 0);
+    _defineProperty(this, "system", void 0);
+    _defineProperty(this, "cdn", void 0);
+    _defineProperty(this, "time", void 0);
+    _defineProperty(this, "ai", void 0);
+    _defineProperty(this, "textGen", void 0);
+    _defineProperty(this, "haptics", void 0);
+    _defineProperty(this, "gamepad", void 0);
+    _defineProperty(this, "features", void 0);
+    _defineProperty(this, "liveops", void 0);
+    _defineProperty(this, "lifecycle", void 0);
+    _defineProperty(this, "simulation", void 0);
+    _defineProperty(this, "logging", void 0);
+    _defineProperty(this, "iap", void 0);
+    _defineProperty(this, "credits", void 0);
+    _defineProperty(this, "leaderboard", void 0);
+    _defineProperty(this, "teamLeaderboard", void 0);
+    _defineProperty(this, "ugc", void 0);
+    _defineProperty(this, "preloader", void 0);
+    _defineProperty(this, "social", void 0);
+    _defineProperty(this, "imageGen", void 0);
+    _defineProperty(this, "audioGen", void 0);
+    _defineProperty(this, "videoGen", void 0);
+    _defineProperty(this, "files", void 0);
+    _defineProperty(this, "clips", void 0);
+    _defineProperty(this, "spriteGen", void 0);
+    _defineProperty(this, "threeDGen", void 0);
+    _defineProperty(this, "entitlements", void 0);
+    _defineProperty(this, "currency", void 0);
+    _defineProperty(this, "rewards", void 0);
+    _defineProperty(this, "choices", void 0);
+    _defineProperty(this, "stats", void 0);
+    _defineProperty(this, "collectibles", void 0);
+    _defineProperty(this, "shop", void 0);
+    _defineProperty(this, "subscriptions", void 0);
+    _defineProperty(this, "accessGate", void 0);
+    _defineProperty(this, "multiplayer", void 0);
+    _defineProperty(this, "video", void 0);
+    _defineProperty(this, "activity", void 0);
+    _defineProperty(this, "app", void 0);
+    _defineProperty(this, "attribution", void 0);
+    _defineProperty(this, "assetLibrary", void 0);
+    _defineProperty(this, "playable", void 0);
+    _defineProperty(this, "context", void 0);
+    _defineProperty(this, "instanceId", "mock");
+    _defineProperty(this, "state", 0);
+    _defineProperty(this, "rundotGameApi", void 0);
+    _defineProperty(this, "_isInitialized", false);
+    _defineProperty(this, "_overlay", void 0);
+    _defineProperty(this, "_mockLifecyclesApi", void 0);
+    _defineProperty(this, "_mockAdsApi", void 0);
     this.rundotGameApi = rundotGameApi;
     this._overlay = this.createOverlay();
     this._mockAdsApi = new MockAdsApi(this._overlay);
@@ -14271,7 +17456,7 @@ var MockHost = class {
     this.sharedStorage = {
       open: ({ appId, namespace }) => {
         if (appId === "") throw new Error("sharedStorage.open: appId must be a non-empty string or omitted");
-        return createMockStorageApi("appStorage", `mock#shared/${appId ?? "mock-app"}/${namespace}`);
+        return createMockStorageApi("appStorage", `mock#shared/${appId !== null && appId !== void 0 ? appId : "mock-app"}/${namespace}`);
       },
       read: ({ appId }) => {
         if (appId === "") throw new Error("sharedStorage.read: appId must be a non-empty string or omitted");
@@ -14285,6 +17470,7 @@ var MockHost = class {
     };
     this.simulation = createUnavailableSimulationApi();
     this.leaderboard = new MockLeaderboardApi();
+    this.teamLeaderboard = new MockTeamLeaderboardApi();
     this.ugc = new MockUgcApi();
     this.avatar3d = new MockAvatarApi(rundotGameApi);
     this.navigation = new MockNavigationApi(rundotGameApi);
@@ -14301,8 +17487,14 @@ var MockHost = class {
     this.haptics = new MockHapticsApi(rundotGameApi);
     this.gamepad = new MockGamepadApi();
     this.features = new MockFeaturesApi();
-    this.liveops = new MockLiveOpsApi(() => rundotGameApi._mock?.liveops?.client, {
-      getUnitId: () => rundotGameApi._profileData?.id,
+    this.liveops = new MockLiveOpsApi(() => {
+      var _rundotGameApi$_mock;
+      return (_rundotGameApi$_mock = rundotGameApi._mock) === null || _rundotGameApi$_mock === void 0 || (_rundotGameApi$_mock = _rundotGameApi$_mock.liveops) === null || _rundotGameApi$_mock === void 0 ? void 0 : _rundotGameApi$_mock.client;
+    }, {
+      getUnitId: () => {
+        var _rundotGameApi$_profi;
+        return (_rundotGameApi$_profi = rundotGameApi._profileData) === null || _rundotGameApi$_profi === void 0 ? void 0 : _rundotGameApi$_profi.id;
+      },
       onExposure: (assignment, configVersion) => {
         this.analytics.recordCustomEvent("liveops_experiment_exposure", {
           experiment_id: assignment.experimentId,
@@ -14326,11 +17518,21 @@ var MockHost = class {
     this.clips = new MockClipsApi();
     this.spriteGen = new MockSpriteGenApi();
     this.threeDGen = new MockThreeDGenApi();
-    this.entitlements = new MockEntitlementApi();
+    const economy = new MockEconomyState(() => {
+      var _rundotGameApi$_mock2;
+      return (_rundotGameApi$_mock2 = rundotGameApi._mock) === null || _rundotGameApi$_mock2 === void 0 ? void 0 : _rundotGameApi$_mock2.currencies;
+    });
+    this.entitlements = new MockEntitlementApi(economy);
+    this.currency = new MockCurrencyApi(economy);
+    this.rewards = new MockRewardsApi(economy, { getRewards: () => {
+      var _rundotGameApi$_mock3;
+      return (_rundotGameApi$_mock3 = rundotGameApi._mock) === null || _rundotGameApi$_mock3 === void 0 ? void 0 : _rundotGameApi$_mock3.rewards;
+    } });
     this.choices = new MockChoicesApi();
     this.stats = new MockStatsApi();
     this.collectibles = new MockCollectiblesApi();
-    this.shop = new MockShopApi();
+    this.shop = new MockShopApi(economy);
+    this.subscriptions = new MockSubsApi();
     this.video = new MockVideoApi();
     this.activity = new MockActivityApi();
     this.app = new MockAppApi(rundotGameApi);
@@ -14342,16 +17544,16 @@ var MockHost = class {
     this.rundotGameApi.sharedAssets = this.assetLibrary;
     this.accessGate = new MockAccessGateApi(rundotGameApi);
     this.multiplayer = createLocalMultiplayerApi({ getProfile: () => rundotGameApi.getProfile() });
-    this.extraction = new MockExtractionApi();
     applyAccessGates(this);
   }
   initialize(options) {
+    var _this$rundotGameApi$_, _this$rundotGameApi$_2;
     this._isInitialized = true;
     this.rundotGameApi._profileData = this.profile.getCurrentProfile();
     this.rundotGameApi._deviceData = this.system.getDevice();
     this.rundotGameApi._environmentData = this.system.getEnvironment();
-    this.rundotGameApi._localeData = this.rundotGameApi._mock?.locale || "en-US";
-    this.rundotGameApi._languageCodeData = this.rundotGameApi._mock?.languageCode || "en";
+    this.rundotGameApi._localeData = ((_this$rundotGameApi$_ = this.rundotGameApi._mock) === null || _this$rundotGameApi$_ === void 0 ? void 0 : _this$rundotGameApi$_.locale) || "en-US";
+    this.rundotGameApi._languageCodeData = ((_this$rundotGameApi$_2 = this.rundotGameApi._mock) === null || _this$rundotGameApi$_2 === void 0 ? void 0 : _this$rundotGameApi$_2.languageCode) || "en";
     applySafeAreaUpdate(this.rundotGameApi, this.rundotGameApi._safeAreaData || {
       top: 0,
       right: 0,
@@ -14366,10 +17568,10 @@ var MockHost = class {
     this.context = {
       initializeAsleep: false,
       safeArea: this.rundotGameApi._safeAreaData,
-      launchParams: options?.launchParams || { "MOCK_LAUNCH_PARAMS_KEY": "MOCK_LAUNCH_PARAMS_VALUE" },
-      shareParams: options?.shareParams || { "MOCK_SHARE_PARAMS_KEY": "MOCK_SHARE_PARAMS_VALUE" },
+      launchParams: (options === null || options === void 0 ? void 0 : options.launchParams) || { "MOCK_LAUNCH_PARAMS_KEY": "MOCK_LAUNCH_PARAMS_VALUE" },
+      shareParams: (options === null || options === void 0 ? void 0 : options.shareParams) || { "MOCK_SHARE_PARAMS_KEY": "MOCK_SHARE_PARAMS_VALUE" },
       notificationParams: {},
-      shareLinkId: options?.shareParams ? "mock-share-id" : void 0
+      shareLinkId: (options === null || options === void 0 ? void 0 : options.shareParams) ? "mock-share-id" : void 0
     };
     return Promise.resolve(this.context);
   }
@@ -14603,7 +17805,7 @@ var MockHost = class {
         overflow: hidden;
         color: black;
       `;
-      if (options?.title) {
+      if (options === null || options === void 0 ? void 0 : options.title) {
         const titleContainer = document.createElement("div");
         titleContainer.style.cssText = `
           padding: 16px;
@@ -14616,7 +17818,7 @@ var MockHost = class {
         titleContainer.innerText = options.title;
         actionSheet.appendChild(titleContainer);
       }
-      if (options?.message) {
+      if (options === null || options === void 0 ? void 0 : options.message) {
         const messageContainer = document.createElement("div");
         messageContainer.style.cssText = `
           padding: 8px 16px;
@@ -14671,7 +17873,7 @@ var MockHost = class {
         optionsContainer.appendChild(optionItem);
       });
       actionSheet.appendChild(optionsContainer);
-      if (!options?.disableCancel) {
+      if (!(options === null || options === void 0 ? void 0 : options.disableCancel)) {
         const cancelButton = document.createElement("div");
         cancelButton.style.cssText = `
         padding: 14px 16px;
@@ -14681,14 +17883,14 @@ var MockHost = class {
         color: #3b82f6;
         border-top: 1px solid #eaeaea;
       `;
-        cancelButton.innerText = options?.cancelButtonText || "Cancel";
+        cancelButton.innerText = (options === null || options === void 0 ? void 0 : options.cancelButtonText) || "Cancel";
         cancelButton.addEventListener("click", () => {
           this.hideActionSheetOverlay();
           resolve(null);
         });
         actionSheet.appendChild(cancelButton);
       }
-      if (!options?.disableCancel) {
+      if (!(options === null || options === void 0 ? void 0 : options.disableCancel)) {
         const closeButton = document.createElement("div");
         closeButton.style.cssText = `
           position: absolute;
@@ -14720,319 +17922,102 @@ var MockHost = class {
     if (overlay.actionSheetOverlay) overlay.actionSheetOverlay.style.display = "none";
   }
 };
-var HOST_MOUNT_PARAM = "_pid";
-function mountParams(win) {
-  try {
-    return new URLSearchParams(win.location?.search ?? "");
-  } catch {
-    return null;
-  }
-}
-function isInsideHostedEnvironment(win) {
-  if (!win) return false;
-  const params = mountParams(win);
-  if (params?.get("forceLocal") === "true") return false;
-  if (typeof win.ReactNativeWebView !== "undefined") return true;
-  return params?.has(HOST_MOUNT_PARAM) === true;
-}
-function parseMountConfig(win) {
-  const params = new URLSearchParams(win.location?.search ?? "");
-  if (!params.has("_pid")) return null;
-  const hashParams = new URLSearchParams((win.location?.hash ?? "").replace(/^#/, ""));
-  return {
-    poolId: params.get("_pid") || "",
-    nonce: hashParams.get("_nonce") || params.get("_nonce") || "",
-    parentOrigin: params.get("_parent") || "",
-    appId: params.get("_appId") || "",
-    debug: params.get("_dbg") === "1"
+function attachRpcSuspensionMonitor(rpcClient, lifecycle, win, doc) {
+  const targetWin = win !== null && win !== void 0 ? win : typeof window !== "undefined" ? window : void 0;
+  const targetDoc = doc !== null && doc !== void 0 ? doc : typeof document !== "undefined" ? document : void 0;
+  let disposed = false;
+  let documentHidden = targetDoc ? targetDoc.visibilityState !== "visible" : false;
+  let hostSleeping = false;
+  let hostPaused = false;
+  const sync = () => {
+    if (disposed) return;
+    rpcClient.setSuspended(documentHidden || hostSleeping || hostPaused);
   };
-}
-function getMountConfig(win = typeof window !== "undefined" ? window : void 0) {
-  if (!win) return null;
-  if (win.__rundotConfig) return win.__rundotConfig;
-  const parsed = parseMountConfig(win);
-  if (!parsed) return null;
-  win.__rundotConfig = parsed;
-  if (!win.rundotGame) win.rundotGame = {};
-  win.rundotGame._config = {
-    ...win.rundotGame._config,
-    ...parsed
+  const onVisibilityChange = () => {
+    documentHidden = targetDoc ? targetDoc.visibilityState !== "visible" : false;
+    sync();
   };
-  return parsed;
-}
-var RundotGameTransport = class {
-  messageHandler;
-  onNotificationCallbacks = [];
-  onNotificationCallbacksToRemove = [];
-  onRundotGameMessageCallbacks = [];
-  onResponseCallbacks = [];
-  onResponseCallbacksToRemove = [];
-  _instanceId = null;
-  isStarted = false;
-  isProcessingMessage = false;
-  constructor() {
-    this.messageHandler = async (event) => {
-      const cfg = getMountConfig();
-      const expectedParentOrigin = cfg && cfg.parentOrigin || "";
-      const expectedNonce = cfg && cfg.nonce || "";
-      if (!(event.origin === "" && event.source == null)) {
-        if (expectedParentOrigin && event.origin !== expectedParentOrigin) return;
-        if (typeof window !== "undefined" && event.source !== window.parent) return;
-      }
-      this.isProcessingMessage = true;
-      let message;
-      if (typeof event.data === "string") try {
-        message = JSON.parse(event.data);
-      } catch {
-        this.isProcessingMessage = false;
-        return;
-      }
-      else message = event.data;
-      if (!message) {
-        this.logInfo("No message found. Ignoring message...");
-        this.isProcessingMessage = false;
-        return;
-      }
-      if (expectedNonce && message.nonce !== expectedNonce) {
-        this.isProcessingMessage = false;
-        return;
-      }
-      this.notifyRundotGameMessageReceived(message);
-      if (message.type === "PAUSE" || message.type === "RESUME" || message.type === "AWAKE" || message.type === "SLEEP" || message.type === "QUIT" || message.type === "IDENTITY_CHANGED" || message.type === "BACK_BUTTON" || message.type === "H5_SYSTEM_FULLSCREEN_STATE_CHANGED" || message.type === "H5_SYSTEM_POINTER_INPUT" || message.type === "H5_SAFE_AREA_CHANGED" || message.type === "H5_DEVICE_CHANGED") {
-        const notification = {
-          type: "rpc-notification",
-          id: message.type,
-          payload: message.data
-        };
-        this.handleNotification(notification);
-        this.isProcessingMessage = false;
-        return;
-      }
-      const messageData = message.data;
-      if (!messageData) {
-        this.logWarn("No data found. Ignoring message...");
-        this.isProcessingMessage = false;
-        return;
-      }
-      if (message.type === "H5_SIMULATION_UPDATE") {
-        const notification = {
-          type: "rpc-notification",
-          id: message.type,
-          payload: message.data
-        };
-        this.handleNotification(notification);
-        this.isProcessingMessage = false;
-        return;
-      }
-      if (message.type === "H5_VIDEO_RESUME_FROM_NATIVE_PLAYBACK" || message.type === "H5_VIDEO_NATIVE_PLAYBACK_ERROR") {
-        const notification = {
-          type: "rpc-notification",
-          id: message.type,
-          payload: message.data
-        };
-        this.handleNotification(notification);
-        this.isProcessingMessage = false;
-        return;
-      }
-      if (message.type === "H5_VIDEO_GEN_JOB_STARTED") {
-        const notification = {
-          type: "rpc-notification",
-          id: message.type,
-          payload: message.data
-        };
-        this.handleNotification(notification);
-        this.isProcessingMessage = false;
-        return;
-      }
-      if (message.type === "NOTIFICATION_PARAMS_UPDATE") {
-        const notification = {
-          type: "rpc-notification",
-          id: message.type,
-          payload: message.data
-        };
-        this.handleNotification(notification);
-        this.isProcessingMessage = false;
-        return;
-      }
-      if (message.type === "CREDITS_BALANCE_UPDATE") {
-        const notification = {
-          type: "rpc-notification",
-          id: message.type,
-          payload: message.data
-        };
-        this.handleNotification(notification);
-        this.isProcessingMessage = false;
-        return;
-      }
-      if (message.type === "ACTIVITY_ACTION") {
-        const notification = {
-          type: "rpc-notification",
-          id: message.type,
-          payload: message.data
-        };
-        this.handleNotification(notification);
-        this.isProcessingMessage = false;
-        return;
-      }
-      if (message.type === "GAMEPAD_SNAPSHOT" || message.type === "GAMEPAD_CONNECTED" || message.type === "GAMEPAD_DISCONNECTED") {
-        const notification = {
-          type: "rpc-notification",
-          id: message.type,
-          payload: message.data
-        };
-        this.handleNotification(notification);
-        this.isProcessingMessage = false;
-        return;
-      }
-      if (message.type === "H5_AI_CHAT_COMPLETION_STREAM_CHUNK" || message.type === "H5_AI_CHAT_COMPLETION_STREAM_DONE" || message.type === "H5_AI_CHAT_COMPLETION_STREAM_ERROR") {
-        const notification = {
-          type: "rpc-notification",
-          id: message.type,
-          payload: message.data
-        };
-        this.handleNotification(notification);
-        this.isProcessingMessage = false;
-        return;
-      }
-      if (message.type === "HOST_FLUSH_STATE") {
-        const notification = {
-          type: "rpc-notification",
-          id: message.type,
-          payload: message.data
-        };
-        this.handleNotification(notification);
-        this.isProcessingMessage = false;
-        return;
-      }
-      const requestId = messageData.requestId;
-      if (!requestId) {
-        this.logWarn("No requestId. Ignoring message...");
-        this.isProcessingMessage = false;
-        return;
-      }
-      if (message.type !== "H5_RESPONSE") {
-        this.logWarn(`Ignoring unknown message type: ${message.type}`);
-        this.isProcessingMessage = false;
-        return;
-      }
-      const success = messageData.success;
-      let error = void 0;
-      if (!success) error = {
-        message: messageData.error || "Unknown error",
-        ...messageData.errorCode ? { code: messageData.errorCode } : {},
-        ...messageData.errorDetail ? { detail: messageData.errorDetail } : {},
-        ...messageData.errorInfo ? { errorDetail: messageData.errorInfo } : {},
-        ...messageData.retryAfterMs !== void 0 ? { retryAfterMs: messageData.retryAfterMs } : {}
-      };
-      let result = messageData.value;
-      if (result === void 0) result = messageData.data;
-      const response = {
-        type: "rpc-response",
-        id: requestId,
-        result,
-        method: message.type,
-        error
-      };
-      await this.handleResponse(response);
-      this.isProcessingMessage = false;
-    };
-  }
-  onNotification(callback) {
-    this.onNotificationCallbacks.push(callback);
-    return { unsubscribe: () => {
-      if (this.isProcessingMessage) this.onNotificationCallbacks.push(callback);
-      else this.removeOnNotificationCallback(callback);
-    } };
-  }
-  onRequest(callback) {
-    throw new Error("Method not implemented.");
-  }
-  onResponse(callback) {
-    this.onResponseCallbacks.push(callback);
-    return { unsubscribe: () => {
-      if (this.isProcessingMessage) this.onResponseCallbacksToRemove.push(callback);
-      else this.removeOnResponseCallback(callback);
-    } };
-  }
-  get instanceId() {
-    return this._instanceId;
-  }
-  set instanceId(instanceId) {
-    this._instanceId = instanceId;
-  }
-  sendRequest(request) {
-    const instanceId = this.instanceId || "unknown";
-    const message = {
-      type: request.method,
-      direction: "H5_TO_APP",
-      data: {
-        ...request.args && typeof request.args === "object" ? request.args : {},
-        requestId: request.id
-      },
-      instanceId,
-      timestamp: Date.now()
-    };
-    this.sendRundotGameMessage(message);
-  }
-  sendRundotGameMessage(message) {
-    const cfg = getMountConfig();
-    const nonce = cfg && cfg.nonce || "";
-    if (nonce && !message.nonce) message.nonce = nonce;
-    const messageAsString = JSON.stringify(message, null, 2);
-    const reactNativeWebView = window.ReactNativeWebView;
-    if (reactNativeWebView) reactNativeWebView.postMessage(messageAsString);
-    else {
-      const parentOrigin = cfg && cfg.parentOrigin || "*";
-      window.parent.postMessage(messageAsString, parentOrigin);
+  const onFreeze = () => {
+    documentHidden = true;
+    sync();
+  };
+  const onDocumentResume = () => {
+    documentHidden = targetDoc ? targetDoc.visibilityState !== "visible" : false;
+    sync();
+  };
+  const onPageHide = () => {
+    documentHidden = true;
+    sync();
+  };
+  const onPageShow = () => {
+    documentHidden = targetDoc ? targetDoc.visibilityState !== "visible" : false;
+    sync();
+  };
+  const onPointerDown = (event) => {
+    if (!event.isTrusted) return;
+    if ((documentHidden || hostSleeping || hostPaused) && (!targetDoc || targetDoc.visibilityState === "visible")) {
+      documentHidden = false;
+      hostSleeping = false;
+      hostPaused = false;
+      sync();
     }
+  };
+  if (targetDoc) {
+    targetDoc.addEventListener("visibilitychange", onVisibilityChange);
+    targetDoc.addEventListener("freeze", onFreeze);
+    targetDoc.addEventListener("resume", onDocumentResume);
   }
-  sendResponse(response) {
-    throw new Error("Method not implemented.");
+  if (targetWin) {
+    targetWin.addEventListener("pagehide", onPageHide);
+    targetWin.addEventListener("pageshow", onPageShow);
+    targetWin.addEventListener("pointerdown", onPointerDown, {
+      capture: true,
+      passive: true
+    });
   }
-  start() {
-    if (this.isStarted) return;
-    this.isStarted = true;
-    getMountConfig();
-    window.addEventListener("message", this.messageHandler, true);
-    this.logInfo(`Started`);
-  }
-  stop() {
-    if (!this.isStarted) return;
-    this.isStarted = false;
-    window.removeEventListener("message", this.messageHandler);
-    this.logInfo(`Stopped`);
-  }
-  handleNotification(notification) {
-    for (const callback of this.onNotificationCallbacks) callback(notification);
-    for (const callback of this.onNotificationCallbacksToRemove) this.removeOnNotificationCallback(callback);
-    this.onNotificationCallbacksToRemove.length = 0;
-  }
-  async handleResponse(response) {
-    for (const callback of this.onResponseCallbacks) if (await callback(response)) break;
-    for (const callback of this.onResponseCallbacksToRemove) this.removeOnResponseCallback(callback);
-    this.onResponseCallbacksToRemove.length = 0;
-  }
-  removeOnResponseCallback(callback) {
-    this.onResponseCallbacks.splice(this.onResponseCallbacks.indexOf(callback), 1);
-  }
-  removeOnNotificationCallback(callback) {
-    this.onNotificationCallbacks.splice(this.onNotificationCallbacks.indexOf(callback), 1);
-  }
-  logInfo(message, ...params) {
-  }
-  logWarn(message, ...params) {
-    console.warn(`[RUN:transport] ${message}`, ...params);
-  }
-  onRundotGameMessage(callback) {
-    this.onRundotGameMessageCallbacks.push(callback);
-    return { unsubscribe: () => {
-      this.onRundotGameMessageCallbacks.splice(this.onRundotGameMessageCallbacks.indexOf(callback), 1);
-    } };
-  }
-  notifyRundotGameMessageReceived(message) {
-    for (const callback of this.onRundotGameMessageCallbacks) callback(message);
-  }
-};
+  const sleepSub = lifecycle.onSleep(() => {
+    hostSleeping = true;
+    sync();
+  });
+  const awakeSub = lifecycle.onAwake(() => {
+    hostSleeping = false;
+    if (targetDoc && targetDoc.visibilityState === "visible") documentHidden = false;
+    sync();
+  });
+  const pauseSub = lifecycle.onPause(() => {
+    hostPaused = true;
+    sync();
+  });
+  const resumeSub = lifecycle.onResume(() => {
+    hostPaused = false;
+    hostSleeping = false;
+    if (targetDoc && targetDoc.visibilityState === "visible") documentHidden = false;
+    sync();
+  });
+  const dispose = () => {
+    if (disposed) return;
+    disposed = true;
+    if (targetDoc) {
+      targetDoc.removeEventListener("visibilitychange", onVisibilityChange);
+      targetDoc.removeEventListener("freeze", onFreeze);
+      targetDoc.removeEventListener("resume", onDocumentResume);
+    }
+    if (targetWin) {
+      targetWin.removeEventListener("pagehide", onPageHide);
+      targetWin.removeEventListener("pageshow", onPageShow);
+      targetWin.removeEventListener("pointerdown", onPointerDown, true);
+    }
+    sleepSub.unsubscribe();
+    awakeSub.unsubscribe();
+    pauseSub.unsubscribe();
+    resumeSub.unsubscribe();
+    quitSub.unsubscribe();
+    rpcClient.setSuspended(false);
+  };
+  const quitSub = lifecycle.onQuit(dispose);
+  sync();
+  return { unsubscribe: dispose };
+}
 var NOOP_SUBSCRIPTION = { unsubscribe: () => {
 } };
 function attachBrowserLifecycleResumeRecovery(lifecycle, win = typeof window === "undefined" ? void 0 : window, doc = typeof document === "undefined" ? void 0 : document) {
@@ -15055,8 +18040,10 @@ function attachBrowserLifecycleResumeRecovery(lifecycle, win = typeof window ===
     else lifecycle.cancelResumeRecovery();
   };
   const onPointerDown = (event) => {
+    var _win$performance;
     if (!isVisible()) return;
-    const timeOrigin = (win.performance ?? (typeof performance !== "undefined" ? performance : void 0))?.timeOrigin;
+    const perf = (_win$performance = win.performance) !== null && _win$performance !== void 0 ? _win$performance : typeof performance !== "undefined" ? performance : void 0;
+    const timeOrigin = perf === null || perf === void 0 ? void 0 : perf.timeOrigin;
     const timeStamp = event.timeStamp;
     const at = Number.isFinite(timeOrigin) && Number.isFinite(timeStamp) ? timeOrigin + timeStamp : Date.now();
     lifecycle.scheduleResumeRecovery(isVisible, {
@@ -15077,7 +18064,7 @@ function attachBrowserLifecycleResumeRecovery(lifecycle, win = typeof window ===
     win.removeEventListener("pageshow", onForeground);
     win.removeEventListener("pointerdown", onPointerDown, { capture: true });
     win.removeEventListener("pagehide", onBackground);
-    quitSubscription?.unsubscribe();
+    quitSubscription === null || quitSubscription === void 0 || quitSubscription.unsubscribe();
     quitSubscription = null;
   };
   doc.addEventListener("visibilitychange", onVisibilityChange);
@@ -15093,6 +18080,114 @@ function buildInitSdkArgs() {
   return { sdkVersion: SDK_VERSION };
 }
 var INSTALLED_FLAG = "__rundotRuntimeErrorReporting";
+var REPORTED_ERRORS_KEY = /* @__PURE__ */ Symbol.for("rundot.reportedRuntimeErrors.v1");
+var REPORTED_FINGERPRINTS_KEY = /* @__PURE__ */ Symbol.for("rundot.reportedRuntimeErrorFingerprints.v1");
+function reportedRuntimeErrors() {
+  const host = globalThis;
+  const existing = host[REPORTED_ERRORS_KEY];
+  if (existing instanceof WeakSet) return existing;
+  const registry = /* @__PURE__ */ new WeakSet();
+  try {
+    Object.defineProperty(host, REPORTED_ERRORS_KEY, {
+      configurable: true,
+      value: registry
+    });
+  } catch {
+    try {
+      host[REPORTED_ERRORS_KEY] = registry;
+    } catch {
+    }
+  }
+  return registry;
+}
+function isClaimable(value) {
+  return typeof value === "object" && value !== null || typeof value === "function";
+}
+function reportedRuntimeErrorFingerprints() {
+  const host = globalThis;
+  const existing = host[REPORTED_FINGERPRINTS_KEY];
+  if (existing instanceof Map) return existing;
+  const registry = /* @__PURE__ */ new Map();
+  try {
+    Object.defineProperty(host, REPORTED_FINGERPRINTS_KEY, {
+      configurable: true,
+      value: registry
+    });
+  } catch {
+    try {
+      host[REPORTED_FINGERPRINTS_KEY] = registry;
+    } catch {
+    }
+  }
+  return registry;
+}
+function bridgeFingerprint(message, stack) {
+  return `${message}|${firstStackFrame(stack)}`;
+}
+function pruneBridgeFingerprints(registry, now) {
+  for (const [key, seenAt] of registry) if (now - seenAt >= 6e4) registry.delete(key);
+  while (registry.size > 64) {
+    const oldest = registry.keys().next().value;
+    if (oldest === void 0) break;
+    registry.delete(oldest);
+  }
+}
+function hasRecentBridgeFingerprint(fingerprint, now) {
+  return bridgeFingerprintClaimedAt(fingerprint, now) !== void 0;
+}
+function bridgeFingerprintClaimedAt(fingerprint, now) {
+  try {
+    const registry = reportedRuntimeErrorFingerprints();
+    pruneBridgeFingerprints(registry, now);
+    return registry.get(fingerprint);
+  } catch {
+    return;
+  }
+}
+function recordBridgeFingerprint(fingerprint, now) {
+  try {
+    const registry = reportedRuntimeErrorFingerprints();
+    pruneBridgeFingerprints(registry, now);
+    registry.set(fingerprint, now);
+    pruneBridgeFingerprints(registry, now);
+  } catch {
+  }
+}
+function bridgeFingerprintForValue(value) {
+  try {
+    if (value instanceof Error) return bridgeFingerprint(value.message || String(value), value.stack);
+    if (isClaimable(value)) {
+      const candidate = value;
+      if (typeof candidate.message === "string" && candidate.message.length > 0) return bridgeFingerprint(candidate.message, typeof candidate.stack === "string" ? candidate.stack : void 0);
+    }
+  } catch {
+    return;
+  }
+}
+function claimRuntimeErrorReport(value) {
+  if (!isClaimable(value)) return true;
+  try {
+    const registry = reportedRuntimeErrors();
+    if (registry.has(value)) return false;
+    const fingerprint = bridgeFingerprintForValue(value);
+    const now = Date.now();
+    const fingerprintClaimed = fingerprint !== void 0 && hasRecentBridgeFingerprint(fingerprint, now);
+    registry.add(value);
+    if (fingerprintClaimed) return false;
+    if (fingerprint !== void 0) recordBridgeFingerprint(fingerprint, now);
+    return true;
+  } catch {
+    return true;
+  }
+}
+function hasClaimedIdentity(value) {
+  if (!isClaimable(value)) return false;
+  try {
+    return reportedRuntimeErrors().has(value);
+  } catch {
+    return false;
+  }
+}
 function toByteCount(value) {
   return typeof value === "number" && Number.isFinite(value) && value >= 0 ? value : void 0;
 }
@@ -15104,7 +18199,7 @@ function readMemory() {
 }
 function readMemorySnapshot(perf) {
   try {
-    const mem = perf?.memory;
+    const mem = perf === null || perf === void 0 ? void 0 : perf.memory;
     if (!mem || typeof mem !== "object") return null;
     const fields = mem;
     const used = toByteCount(fields.usedJSHeapSize);
@@ -15129,6 +18224,34 @@ function toReportUrl(href) {
     return "";
   }
 }
+function firstStackFrame(stack) {
+  if (!stack) return "";
+  for (const rawLine of stack.split("\n")) {
+    const line = rawLine.trim();
+    if (line.startsWith("at ")) return line;
+    if (/^(?:[^@:\s][^@:]*)?@[^\s]+:\d+(?::\d+)?$/.test(line)) return line;
+  }
+  return "";
+}
+function runtimeErrorFingerprint(context, message, stack, where) {
+  const key = [
+    context,
+    message,
+    where.filename || "",
+    where.lineno || 0,
+    where.colno || 0,
+    firstStackFrame(stack)
+  ].join("|");
+  let hash = 2166136261;
+  for (let index = 0; index < key.length; index++) {
+    hash ^= key.charCodeAt(index);
+    hash = Math.imul(hash, 16777619) >>> 0;
+  }
+  return {
+    key,
+    hash: hash.toString(16).padStart(8, "0")
+  };
+}
 function describe(value) {
   if (value instanceof Error) return {
     message: value.message || String(value),
@@ -15136,7 +18259,8 @@ function describe(value) {
   };
   if (typeof value === "string") return { message: value };
   try {
-    return { message: JSON.stringify(value) ?? String(value) };
+    var _JSON$stringify;
+    return { message: (_JSON$stringify = JSON.stringify(value)) !== null && _JSON$stringify !== void 0 ? _JSON$stringify : String(value) };
   } catch {
     return { message: String(value) };
   }
@@ -15148,37 +18272,114 @@ function installRuntimeErrorReporting(send, win = typeof window !== "undefined" 
   };
   win[INSTALLED_FLAG] = true;
   let errorCount = 0;
+  const fingerprints = /* @__PURE__ */ new Map();
+  const emissionTimes = [];
+  const pruneEmissions = (now) => {
+    while (emissionTimes.length > 0 && now - emissionTimes[0] >= 6e4) emissionTimes.shift();
+  };
+  const fingerprintEntry = (key, now) => {
+    const existing = fingerprints.get(key);
+    if (existing) return existing;
+    if (fingerprints.size >= 64) {
+      let oldestKey;
+      let oldestSeenAt = Number.POSITIVE_INFINITY;
+      for (const [candidateKey, candidate] of fingerprints) if (candidate.lastSeenAt < oldestSeenAt) {
+        oldestSeenAt = candidate.lastSeenAt;
+        oldestKey = candidateKey;
+      }
+      if (oldestKey !== void 0) fingerprints.delete(oldestKey);
+    }
+    const entry = {
+      firstSeenAt: now,
+      lastSeenAt: now,
+      suppressedCount: 0
+    };
+    fingerprints.set(key, entry);
+    return entry;
+  };
   const report = (value, context, where = {}) => {
-    if (errorCount >= 10) return;
-    errorCount++;
-    const { message, stack } = describe(value);
     try {
-      send({
-        message,
-        stack: stack || "No stack trace available",
-        errorType: "runtime",
-        filename: where.filename || void 0,
-        lineno: where.lineno || 0,
-        colno: where.colno || 0,
-        memory: readMemory(),
-        context,
-        url: toReportUrl(win.location?.href ?? ""),
-        errorCount,
-        timestamp: Date.now()
-      });
+      if (hasClaimedIdentity(value)) return;
+      const now = Date.now();
+      const { message, stack } = describe(value);
+      const bridgeFp = bridgeFingerprint(message, stack);
+      const fingerprint = runtimeErrorFingerprint(context, message, stack, where);
+      const existingEntry = fingerprints.get(fingerprint.key);
+      if ((existingEntry === null || existingEntry === void 0 ? void 0 : existingEntry.lastEmittedAt) !== void 0 && now - existingEntry.lastEmittedAt < 6e4) {
+        existingEntry.lastSeenAt = now;
+        existingEntry.suppressedCount++;
+        return;
+      }
+      const bridgeClaimedAt = bridgeFingerprintClaimedAt(bridgeFp, now);
+      if (bridgeClaimedAt !== void 0) {
+        let claimedUnderOtherKey = false;
+        for (const [candidateKey, candidate] of fingerprints) if (candidate.bridgeFingerprint === bridgeFp && candidate.lastEmittedAt !== void 0 && now - candidate.lastEmittedAt < 6e4) {
+          claimedUnderOtherKey = candidateKey !== fingerprint.key;
+          break;
+        }
+        if (!claimedUnderOtherKey) {
+          const claimed = fingerprintEntry(fingerprint.key, now);
+          claimed.lastSeenAt = now;
+          claimed.lastEmittedAt = bridgeClaimedAt;
+          claimed.bridgeFingerprint = bridgeFp;
+          claimed.suppressedCount++;
+          return;
+        }
+      }
+      const entry = fingerprintEntry(fingerprint.key, now);
+      entry.lastSeenAt = now;
+      pruneEmissions(now);
+      if (emissionTimes.length >= 10) {
+        entry.suppressedCount++;
+        return;
+      }
+      const suppressedCount = entry.suppressedCount;
+      entry.suppressedCount = 0;
+      entry.lastEmittedAt = now;
+      entry.bridgeFingerprint = bridgeFp;
+      emissionTimes.push(now);
+      errorCount++;
+      claimRuntimeErrorReport(value);
+      recordBridgeFingerprint(bridgeFp, now);
+      try {
+        var _win$location$href, _win$location;
+        send({
+          message,
+          stack: stack || "No stack trace available",
+          errorType: "runtime",
+          filename: where.filename || void 0,
+          lineno: where.lineno || 0,
+          colno: where.colno || 0,
+          memory: readMemory(),
+          context,
+          url: toReportUrl((_win$location$href = (_win$location = win.location) === null || _win$location === void 0 ? void 0 : _win$location.href) !== null && _win$location$href !== void 0 ? _win$location$href : ""),
+          errorCount,
+          fingerprint: fingerprint.hash,
+          suppressedCount,
+          timestamp: now
+        });
+      } catch {
+      }
     } catch {
     }
   };
   const onError = (event) => {
-    if (!event || event.error == null && !event.message) return;
-    report(event.error ?? event.message, "global-error", {
-      filename: typeof event.filename === "string" ? event.filename : void 0,
-      lineno: toPosition(event.lineno),
-      colno: toPosition(event.colno)
-    });
+    try {
+      var _event$error;
+      if (!event || event.error == null && !event.message) return;
+      report((_event$error = event.error) !== null && _event$error !== void 0 ? _event$error : event.message, "global-error", {
+        filename: typeof event.filename === "string" ? event.filename : void 0,
+        lineno: toPosition(event.lineno),
+        colno: toPosition(event.colno)
+      });
+    } catch {
+    }
   };
   const onRejection = (event) => {
-    report(event?.reason, "unhandled-rejection");
+    try {
+      report(event === null || event === void 0 ? void 0 : event.reason, "unhandled-rejection");
+    } catch {
+    }
   };
   win.addEventListener("error", onError);
   win.addEventListener("unhandledrejection", onRejection);
@@ -15189,18 +18390,18 @@ function installRuntimeErrorReporting(send, win = typeof window !== "undefined" 
   };
 }
 var RpcSocialApi = class {
-  rpcClient;
-  lastSentShareIntent = null;
   constructor(rpcClient) {
     this.rpcClient = rpcClient;
+    _defineProperty(this, "lastSentShareIntent", null);
   }
   async setShareIntentAsync(options) {
+    var _options$metadata;
     validateShareIntentParams(options.shareParams);
     validateShareMetadata(options.metadata);
     validateShareTarget(options.target);
     const payload = {
       shareParams: options.shareParams,
-      metadata: options.metadata ?? {},
+      metadata: (_options$metadata = options.metadata) !== null && _options$metadata !== void 0 ? _options$metadata : {},
       slug: options.slug,
       target: options.target
     };
@@ -15225,10 +18426,11 @@ var RpcSocialApi = class {
     }
   }
   async shareLinkAsync(options) {
+    var _options$metadata2;
     validateShareTarget(options.target);
     const result = await this.rpcClient.call("H5_SHARE_LINK", {
       shareParams: options.shareParams,
-      metadata: options.metadata ?? {},
+      metadata: (_options$metadata2 = options.metadata) !== null && _options$metadata2 !== void 0 ? _options$metadata2 : {},
       slug: options.slug,
       target: options.target
     });
@@ -15238,11 +18440,12 @@ var RpcSocialApi = class {
     };
   }
   async createQRCodeAsync(options) {
+    var _options$metadata3, _options$qrOptions;
     validateShareTarget(options.target);
     const result = await this.rpcClient.call("H5_CREATE_SHARE_QRCODE", {
       shareParams: options.shareParams,
-      metadata: options.metadata ?? {},
-      qrOptions: options.qrOptions ?? {},
+      metadata: (_options$metadata3 = options.metadata) !== null && _options$metadata3 !== void 0 ? _options$metadata3 : {},
+      qrOptions: (_options$qrOptions = options.qrOptions) !== null && _options$qrOptions !== void 0 ? _options$qrOptions : {},
       slug: options.slug,
       target: options.target
     });
@@ -15282,13 +18485,14 @@ var RpcSocialApi = class {
       mimeType,
       title,
       text
-    })).cancelled };
+    }, -1)).cancelled };
   }
   async canShareFileAsync() {
     return { supported: (await this.rpcClient.call("H5_CAN_SHARE_FILE", {})).supported };
   }
   async composeSocialPostAsync(options) {
-    const text = stripComposeControlChars(options.text ?? "");
+    var _options$text, _options$metadata4;
+    const text = stripComposeControlChars((_options$text = options.text) !== null && _options$text !== void 0 ? _options$text : "");
     const title = options.title === void 0 ? void 0 : stripComposeControlChars(options.title);
     validateComposePost({
       text,
@@ -15310,7 +18514,7 @@ var RpcSocialApi = class {
       subreddit: options.subreddit,
       platform: options.platform,
       shareParams: options.shareParams,
-      metadata: options.metadata ?? {},
+      metadata: (_options$metadata4 = options.metadata) !== null && _options$metadata4 !== void 0 ? _options$metadata4 : {},
       media
     }, -1);
     return {
@@ -15356,7 +18560,6 @@ var RpcSocialApi = class {
   }
 };
 var RpcCaptureConsent = class {
-  rpcClient;
   constructor(rpcClient) {
     this.rpcClient = rpcClient;
   }
@@ -15396,6 +18599,13 @@ var GATED_ADS_METHODS = {
   isInterstitialAdReadyAsync: "ads",
   showInterstitialAd: "ads"
 };
+var GATED_SUBS_METHODS = {
+  getOffer: "ungated",
+  getStatus: "ungated",
+  onStatusChange: "ungated",
+  subscribe: "subscriptions",
+  openManage: "ungated"
+};
 var capabilityDisabled = () => new RundotApiError("CAPABILITY_DISABLED", "This capability is disabled on this platform.");
 var IAP_DISABLED_OUTCOMES = {
   spendCurrency: async () => ({
@@ -15424,21 +18634,26 @@ var ADS_DISABLED_OUTCOMES = {
   isInterstitialAdReadyAsync: async () => false,
   showInterstitialAd: async () => false
 };
-function assertOutcomes(table, outcomes, api) {
-  for (const [method, capability] of Object.entries(table)) if (capability !== "ungated" && !outcomes[method]) throw new Error(`[capability-gate] ${api}.${method} is gated but has no disabled outcome`);
+var SUBS_DISABLED_OUTCOMES = { subscribe: async () => {
+  throw capabilityDisabled();
+} };
+function assertOutcomes(table, outcomes, api2) {
+  for (const [method, capability] of Object.entries(table)) if (capability !== "ungated" && !outcomes[method]) throw new Error(`[capability-gate] ${api2}.${method} is gated but has no disabled outcome`);
 }
 assertOutcomes(GATED_IAP_METHODS, IAP_DISABLED_OUTCOMES, "iap");
 assertOutcomes(GATED_SHOP_METHODS, SHOP_DISABLED_OUTCOMES, "shop");
 assertOutcomes(GATED_ADS_METHODS, ADS_DISABLED_OUTCOMES, "ads");
+assertOutcomes(GATED_SUBS_METHODS, SUBS_DISABLED_OUTCOMES, "subscriptions");
 function isCapabilityDisabled(capability, readCapabilities2) {
   try {
-    return readCapabilities2()?.[capability] === false;
+    var _readCapabilities;
+    return ((_readCapabilities = readCapabilities2()) === null || _readCapabilities === void 0 ? void 0 : _readCapabilities[capability]) === false;
   } catch {
     return false;
   }
 }
-function gateApi(api, table, outcomes, readCapabilities2) {
-  return new Proxy(api, { get(target, prop, receiver) {
+function gateApi(api2, table, outcomes, readCapabilities2) {
+  return new Proxy(api2, { get(target, prop, receiver) {
     const value = Reflect.get(target, prop, receiver);
     if (typeof value !== "function") return value;
     const capability = typeof prop === "string" ? table[prop] : void 0;
@@ -15454,84 +18669,87 @@ function gateCapabilities(apis, readCapabilities2) {
   return {
     ads: gateApi(apis.ads, GATED_ADS_METHODS, ADS_DISABLED_OUTCOMES, readCapabilities2),
     iap: gateApi(apis.iap, GATED_IAP_METHODS, IAP_DISABLED_OUTCOMES, readCapabilities2),
-    shop: gateApi(apis.shop, GATED_SHOP_METHODS, SHOP_DISABLED_OUTCOMES, readCapabilities2)
+    shop: gateApi(apis.shop, GATED_SHOP_METHODS, SHOP_DISABLED_OUTCOMES, readCapabilities2),
+    subscriptions: gateApi(apis.subscriptions, GATED_SUBS_METHODS, SUBS_DISABLED_OUTCOMES, readCapabilities2)
   };
 }
 var RpcJoinTicketProvider = class {
-  rpcClient;
   constructor(rpcClient) {
     this.rpcClient = rpcClient;
   }
-  async requestTicket(req) {
-    return this.rpcClient.call("H5_REQUEST_JOIN_TICKET", req);
+  requestTicket(req, options) {
+    return this.rpcClient.call("H5_REQUEST_JOIN_TICKET", req, void 0, options === null || options === void 0 ? void 0 : options.signal);
   }
 };
 var MAX_REPORTED_RPC_TIMEOUTS = 20;
 var RemoteHost = class {
-  ads;
-  analytics;
-  deviceCache;
-  appStorage;
-  ownerStorage;
-  sharedStorage;
-  /** @deprecated */
-  avatar3d;
-  navigation;
-  notifications;
-  popups;
-  profile;
-  system;
-  cdn;
-  time;
-  ai;
-  textGen;
-  haptics;
-  gamepad;
-  features;
-  liveops;
-  lifecycle;
-  simulation;
-  logging;
-  iap;
-  credits;
-  leaderboard;
-  ugc;
-  preloader;
-  social;
-  imageGen;
-  audioGen;
-  videoGen;
-  files;
-  clips;
-  spriteGen;
-  threeDGen;
-  entitlements;
-  choices;
-  stats;
-  collectibles;
-  shop;
-  accessGate;
-  multiplayer;
-  extraction;
-  video;
-  activity;
-  app;
-  attribution;
-  assetLibrary;
-  playable;
-  anonymousMultiplayerAllowed;
-  context;
-  instanceId = "unknown";
   get isInitialized() {
     return this._isInitialized;
   }
-  rundotGameApi;
-  rpcClient;
-  _isInitialized = false;
-  _roomServerUrl = "";
-  _anonymousMultiplayerAllowed = false;
-  lifecycleRecoverySubscription = null;
   constructor(rundotGameApi) {
+    _defineProperty(this, "ads", void 0);
+    _defineProperty(this, "analytics", void 0);
+    _defineProperty(this, "deviceCache", void 0);
+    _defineProperty(this, "appStorage", void 0);
+    _defineProperty(this, "ownerStorage", void 0);
+    _defineProperty(this, "sharedStorage", void 0);
+    _defineProperty(this, "avatar3d", void 0);
+    _defineProperty(this, "navigation", void 0);
+    _defineProperty(this, "notifications", void 0);
+    _defineProperty(this, "popups", void 0);
+    _defineProperty(this, "profile", void 0);
+    _defineProperty(this, "system", void 0);
+    _defineProperty(this, "cdn", void 0);
+    _defineProperty(this, "time", void 0);
+    _defineProperty(this, "ai", void 0);
+    _defineProperty(this, "textGen", void 0);
+    _defineProperty(this, "haptics", void 0);
+    _defineProperty(this, "gamepad", void 0);
+    _defineProperty(this, "features", void 0);
+    _defineProperty(this, "liveops", void 0);
+    _defineProperty(this, "lifecycle", void 0);
+    _defineProperty(this, "simulation", void 0);
+    _defineProperty(this, "logging", void 0);
+    _defineProperty(this, "iap", void 0);
+    _defineProperty(this, "credits", void 0);
+    _defineProperty(this, "leaderboard", void 0);
+    _defineProperty(this, "teamLeaderboard", void 0);
+    _defineProperty(this, "ugc", void 0);
+    _defineProperty(this, "preloader", void 0);
+    _defineProperty(this, "social", void 0);
+    _defineProperty(this, "imageGen", void 0);
+    _defineProperty(this, "audioGen", void 0);
+    _defineProperty(this, "videoGen", void 0);
+    _defineProperty(this, "files", void 0);
+    _defineProperty(this, "clips", void 0);
+    _defineProperty(this, "spriteGen", void 0);
+    _defineProperty(this, "threeDGen", void 0);
+    _defineProperty(this, "entitlements", void 0);
+    _defineProperty(this, "currency", void 0);
+    _defineProperty(this, "rewards", void 0);
+    _defineProperty(this, "choices", void 0);
+    _defineProperty(this, "stats", void 0);
+    _defineProperty(this, "collectibles", void 0);
+    _defineProperty(this, "shop", void 0);
+    _defineProperty(this, "subscriptions", void 0);
+    _defineProperty(this, "accessGate", void 0);
+    _defineProperty(this, "multiplayer", void 0);
+    _defineProperty(this, "video", void 0);
+    _defineProperty(this, "activity", void 0);
+    _defineProperty(this, "app", void 0);
+    _defineProperty(this, "attribution", void 0);
+    _defineProperty(this, "assetLibrary", void 0);
+    _defineProperty(this, "playable", void 0);
+    _defineProperty(this, "guestCalls", void 0);
+    _defineProperty(this, "context", void 0);
+    _defineProperty(this, "instanceId", "unknown");
+    _defineProperty(this, "rundotGameApi", void 0);
+    _defineProperty(this, "rpcClient", void 0);
+    _defineProperty(this, "_isInitialized", false);
+    _defineProperty(this, "_roomServerUrl", "");
+    _defineProperty(this, "_guestCalls", void 0);
+    _defineProperty(this, "lifecycleRecoverySubscription", null);
+    _defineProperty(this, "rpcSuspensionSubscription", null);
     this.rundotGameApi = rundotGameApi;
     const rpcClient = new RpcClient();
     this.rpcClient = rpcClient;
@@ -15631,7 +18849,10 @@ var RemoteHost = class {
     this.gamepad = new RpcGamepadApi(rpcClient, { autoSubscribe: false });
     this.features = new RpcFeaturesApi(rpcClient);
     this.liveops = new RpcLiveOpsApi(rpcClient, {
-      getUnitId: () => this.rundotGameApi._profileData?.id,
+      getUnitId: () => {
+        var _this$rundotGameApi$_;
+        return (_this$rundotGameApi$_ = this.rundotGameApi._profileData) === null || _this$rundotGameApi$_ === void 0 ? void 0 : _this$rundotGameApi$_.id;
+      },
       onExposure: (assignment, configVersion) => {
         this.analytics.recordCustomEvent("liveops_experiment_exposure", {
           experiment_id: assignment.experimentId,
@@ -15649,6 +18870,7 @@ var RemoteHost = class {
     const baseIap = new RpcIapApi(rpcClient);
     this.credits = new RpcCreditsApi(rpcClient);
     this.leaderboard = new RpcLeaderboardApi(rpcClient);
+    this.teamLeaderboard = new RpcTeamLeaderboardApi(rpcClient);
     this.ugc = new RpcUgcApi(rpcClient);
     this.preloader = new RpcPreloaderApi(rpcClient);
     this.social = new RpcSocialApi(rpcClient);
@@ -15664,10 +18886,13 @@ var RemoteHost = class {
     this.spriteGen = new RpcSpriteGenApi(rpcClient);
     this.threeDGen = new RpcThreeDGenApi(rpcClient);
     this.entitlements = new RpcEntitlementApi(rpcClient);
+    this.currency = new RpcCurrencyApi(rpcClient, this.entitlements);
+    this.rewards = new RpcRewardsApi(rpcClient);
     this.choices = new RpcChoicesApi(rpcClient);
     this.stats = new RpcStatsApi(rpcClient);
     this.collectibles = new RpcCollectiblesApi(rpcClient);
     const baseShop = new RpcShopApi(rpcClient);
+    const baseSubscriptions = new RpcSubsApi(rpcClient);
     this.video = new RpcVideoApi(rpcClient);
     this.activity = new RpcActivityApi(rpcClient);
     this.app = new RpcAppApi(rpcClient);
@@ -15681,25 +18906,71 @@ var RemoteHost = class {
       serverUrl: () => this._roomServerUrl,
       ticketProvider: new RpcJoinTicketProvider(rpcClient),
       listUserRooms: async (options) => {
-        return (await rpcClient.call("H5_LIST_USER_REALTIME_ROOMS", options ?? {})).rooms;
-      }
+        var _options$includeSleep;
+        return (await rpcClient.call("H5_LIST_USER_REALTIME_ROOMS", {
+          ...options,
+          includeSleeping: (_options$includeSleep = options === null || options === void 0 ? void 0 : options.includeSleeping) !== null && _options$includeSleep !== void 0 ? _options$includeSleep : true
+        })).rooms;
+      },
+      listPublicRooms: async (options) => {
+        try {
+          return (await rpcClient.call("H5_LIST_PUBLIC_ROOMS", {
+            ...(options === null || options === void 0 ? void 0 : options.roomType) !== void 0 ? { roomType: options.roomType } : {},
+            ...(options === null || options === void 0 ? void 0 : options.limit) !== void 0 ? { limit: options.limit } : {}
+          })).rooms;
+        } catch (err) {
+          var _code;
+          const errCode = typeof err === "object" && err !== null ? (_code = err.code) !== null && _code !== void 0 ? _code : err.errorCode : void 0;
+          if (isUnsupportedMessageError(err) || errCode === "not-supported") throw Object.assign(/* @__PURE__ */ new Error("PUBLIC_ROOMS_UNSUPPORTED: This host version does not support listing public rooms."), { code: "PUBLIC_ROOMS_UNSUPPORTED" });
+          throw err;
+        }
+      },
+      inviteToRoom: async (roomId, recipientProfileIds, opts) => {
+        return rpcClient.call("H5_INVITE_TO_ROOM", {
+          roomId,
+          recipientProfileIds,
+          ...opts !== null && opts !== void 0 ? opts : {}
+        });
+      },
+      stagedAdmission: /* @__PURE__ */ (() => {
+        const callStaged = async (messageId, payload) => {
+          try {
+            return await rpcClient.call(messageId, payload);
+          } catch (err) {
+            var _code2;
+            const errCode = typeof err === "object" && err !== null ? (_code2 = err.code) !== null && _code2 !== void 0 ? _code2 : err.errorCode : void 0;
+            if (isUnsupportedMessageError(err) || errCode === "not-supported") throw Object.assign(/* @__PURE__ */ new Error("STAGED_ADMISSION_UNSUPPORTED: This host version does not support staged squad admission."), { code: "STAGED_ADMISSION_UNSUPPORTED" });
+            throw err;
+          }
+        };
+        return {
+          createLobby: (req) => callStaged("H5_CREATE_STAGED_LOBBY", { ...req }),
+          commitLobby: (req) => callStaged("H5_COMMIT_STAGED_LOBBY", { ...req }),
+          transferLobby: (req) => callStaged("H5_TRANSFER_STAGED_LOBBY", { ...req }),
+          cancelLobby: (req) => callStaged("H5_CANCEL_STAGED_LOBBY", { ...req })
+        };
+      })()
     });
-    this.extraction = new MockExtractionApi();
-    this.anonymousMultiplayerAllowed = () => this._anonymousMultiplayerAllowed;
+    this.guestCalls = () => this._guestCalls;
     const gatedApis = gateCapabilities({
       ads: baseAds,
       iap: baseIap,
-      shop: baseShop
+      shop: baseShop,
+      subscriptions: baseSubscriptions
     }, () => this.system.getEnvironment().capabilities);
     this.ads = gatedApis.ads;
     this.iap = gatedApis.iap;
     this.shop = gatedApis.shop;
+    this.subscriptions = gatedApis.subscriptions;
     applyAccessGates(this);
   }
   async initialize(options) {
+    var _this$rpcSuspensionSu, _response$roomServerU, _this$lifecycleRecove, _response$launchParam;
     const transport = new RundotGameTransport();
     transport.start();
     this.rpcClient.start(transport);
+    (_this$rpcSuspensionSu = this.rpcSuspensionSubscription) === null || _this$rpcSuspensionSu === void 0 || _this$rpcSuspensionSu.unsubscribe();
+    this.rpcSuspensionSubscription = attachRpcSuspensionMonitor(this.rpcClient, this.lifecycle);
     installRuntimeErrorReporting((report) => this.rpcClient.notify("H5_JS_RUNTIME_ERROR", report));
     let reportedTimeouts = 0;
     this.rpcClient.setTimeoutReporter((report) => {
@@ -15713,8 +18984,8 @@ var RemoteHost = class {
     const response = await this.rpcClient.call("INITIALIZE_SDK", buildInitSdkArgs(), -1);
     transport.instanceId = response.instanceId;
     this.instanceId = response.instanceId;
-    this._roomServerUrl = response.roomServerUrl ?? "";
-    this._anonymousMultiplayerAllowed = response.anonymousMultiplayerAllowed === void 0 ? isAnonymousMultiplayerAllowed() : response.anonymousMultiplayerAllowed === true;
+    this._roomServerUrl = (_response$roomServerU = response.roomServerUrl) !== null && _response$roomServerU !== void 0 ? _response$roomServerU : "";
+    this._guestCalls = Array.isArray(response.guestCalls) ? new Set(response.guestCalls) : void 0;
     this.rundotGameApi._profileData = sanitizeProfile(response.profile);
     this.rundotGameApi._deviceData = response.device;
     this.rundotGameApi._environmentData = response.environment;
@@ -15723,10 +18994,10 @@ var RemoteHost = class {
     applySafeAreaUpdate(this.rundotGameApi, response.safeArea);
     this._isInitialized = true;
     await this.rpcClient.call("READY", {});
-    this.disposeLifecycleRecovery();
+    (_this$lifecycleRecove = this.lifecycleRecoverySubscription) === null || _this$lifecycleRecove === void 0 || _this$lifecycleRecove.unsubscribe();
     this.lifecycleRecoverySubscription = attachBrowserLifecycleResumeRecovery(this.lifecycle);
     this.gamepad.subscribe();
-    const { g2gLaunch, g2gReturn, ...launchParams } = response.launchParams ?? {};
+    const { g2gLaunch, g2gReturn, ...launchParams } = (_response$launchParam = response.launchParams) !== null && _response$launchParam !== void 0 ? _response$launchParam : {};
     this.context = buildInitializationContext({
       safeArea: this.rundotGameApi._safeAreaData,
       initializeAsleep: response.initializeAsleep,
@@ -15743,8 +19014,11 @@ var RemoteHost = class {
   }
   /** @internal */
   disposeLifecycleRecovery() {
-    this.lifecycleRecoverySubscription?.unsubscribe();
+    var _this$lifecycleRecove2, _this$rpcSuspensionSu2;
+    (_this$lifecycleRecove2 = this.lifecycleRecoverySubscription) === null || _this$lifecycleRecove2 === void 0 || _this$lifecycleRecove2.unsubscribe();
     this.lifecycleRecoverySubscription = null;
+    (_this$rpcSuspensionSu2 = this.rpcSuspensionSubscription) === null || _this$rpcSuspensionSu2 === void 0 || _this$rpcSuspensionSu2.unsubscribe();
+    this.rpcSuspensionSubscription = null;
   }
   onNotificationParamsUpdate(callback) {
     const subscription = this.rpcClient.onNotification("NOTIFICATION_PARAMS_UPDATE", callback);
@@ -15770,7 +19044,7 @@ function buildInitializationContext(snapshot, onDeprecatedRead) {
         if (!warned2.has(field)) {
           warned2.add(field);
           console.warn(`RundotGameAPI.context.${field} is deprecated; use RundotGameAPI.app.resolveLaunchIntent(). Removed in v6.0.0.`);
-          onDeprecatedRead?.(field);
+          onDeprecatedRead === null || onDeprecatedRead === void 0 || onDeprecatedRead(field);
         }
         return value;
       },
@@ -15785,11 +19059,12 @@ function buildInitializationContext(snapshot, onDeprecatedRead) {
   defineDeprecatedIntentField("shareLinkId", snapshot.shareLinkId);
   return context;
 }
-async function createHost(rundotGameApi, isMock) {
+function createHostSync(rundotGameApi, isMock) {
   if (isMock) {
+    var _getPlaygroundConfig;
     const factory = globalThis.__RUNDOT_PLAYGROUND_HOST_FACTORY__;
     if (factory) return factory(rundotGameApi);
-    if (getPlaygroundConfig()?.sandboxedOrigin) throw new Error("[RUN] Playground runtime did not load, and this preview has no mock fallback. Reload the preview.");
+    if ((_getPlaygroundConfig = getPlaygroundConfig()) === null || _getPlaygroundConfig === void 0 ? void 0 : _getPlaygroundConfig.sandboxedOrigin) throw new Error("[RUN] Playground runtime did not load, and this preview has no mock fallback. Reload the preview.");
     return new MockHost(rundotGameApi);
   }
   return new RemoteHost(rundotGameApi);
@@ -15802,7 +19077,6 @@ function initializeClips(rundotGameApi, host) {
 }
 
 // node_modules/@series-inc/rundot-game-sdk/dist/rundot-game-api/index.js
-init_core_DLpmdjtO();
 function initializeAudioGen(rundotGameApi, host) {
   rundotGameApi.audioGen = host.audioGen;
 }
@@ -15815,12 +19089,199 @@ function initializeFiles(rundotGameApi, host) {
 function initializeThreeDGen(rundotGameApi, host) {
   rundotGameApi.threeDGen = host.threeDGen;
 }
-function initializeChoices(rundotGameApiInstance, host) {
-  rundotGameApiInstance.choices = host.choices;
-}
 function initializeAttribution(rundotGameApiInstance, host) {
   rundotGameApiInstance.attribution = host.attribution;
 }
+var HEARTBEAT_INTERVAL_MS = 1e4;
+var BYTES_PER_MB = 1048576;
+var LIFECYCLE_PAUSE_TYPES = /* @__PURE__ */ new Set(["SLEEP", "PAUSE"]);
+var LIFECYCLE_RESUME_TYPES = /* @__PURE__ */ new Set(["AWAKE", "RESUME"]);
+function emptyInputCounts() {
+  return {
+    touch: 0,
+    mouse: 0,
+    pen: 0,
+    key: 0
+  };
+}
+var INPUT_LISTENER_OPTIONS = {
+  capture: true,
+  passive: true
+};
+function getPerformanceMemory() {
+  if (typeof performance !== "undefined" && "memory" in performance && performance.memory != null) return performance.memory;
+  return null;
+}
+function bytesToMB(bytes) {
+  return Math.round(bytes / BYTES_PER_MB * 100) / 100;
+}
+function getDomNodeCount() {
+  if (typeof document !== "undefined") return document.getElementsByTagName("*").length;
+  return null;
+}
+var PostMessageHeartbeatTransport = class {
+  constructor(instanceId) {
+    _defineProperty(this, "instanceId", void 0);
+    this.instanceId = instanceId;
+  }
+  sendHeartbeat(payload) {
+    const cfg = getMountConfig();
+    const nonce = cfg && cfg.nonce || "";
+    const parentOrigin = cfg && cfg.parentOrigin || "*";
+    const message = JSON.stringify({
+      type: "H5_HEARTBEAT",
+      direction: "H5_TO_APP",
+      data: payload,
+      instanceId: this.instanceId,
+      timestamp: Date.now(),
+      ...nonce ? { nonce } : {}
+    });
+    try {
+      const rn = window.ReactNativeWebView;
+      if (rn) rn.postMessage(message);
+      else window.parent.postMessage(message, parentOrigin);
+    } catch (_2) {
+    }
+  }
+};
+var HeartbeatService = class {
+  constructor(transport) {
+    _defineProperty(this, "transport", void 0);
+    _defineProperty(this, "startTime", Date.now());
+    _defineProperty(this, "intervalId", null);
+    _defineProperty(this, "rafId", null);
+    _defineProperty(this, "frameCount", 0);
+    _defineProperty(this, "lastTickTime", Date.now());
+    _defineProperty(this, "running", false);
+    _defineProperty(this, "inputs", emptyInputCounts());
+    _defineProperty(this, "inputListenersAttached", false);
+    _defineProperty(this, "onMessage", void 0);
+    _defineProperty(this, "onPointerDown", (event) => {
+      if (!event.isTrusted) return;
+      const kind = event.pointerType;
+      if (kind === "touch" || kind === "mouse" || kind === "pen") this.inputs[kind]++;
+    });
+    _defineProperty(this, "onKeyDown", (event) => {
+      if (!event.isTrusted || event.repeat) return;
+      this.inputs.key++;
+    });
+    this.transport = transport;
+    this.onMessage = (event) => {
+      const cfg = getMountConfig();
+      const expectedParentOrigin = cfg && cfg.parentOrigin || "";
+      const expectedNonce = cfg && cfg.nonce || "";
+      if (!(event.origin === "" && event.source == null)) {
+        if (expectedParentOrigin && event.origin !== expectedParentOrigin) return;
+        if (typeof window !== "undefined" && event.source !== window.parent) return;
+      }
+      let type;
+      let nonce;
+      try {
+        const data = typeof event.data === "string" ? JSON.parse(event.data) : event.data;
+        type = data === null || data === void 0 ? void 0 : data.type;
+        nonce = data === null || data === void 0 ? void 0 : data.nonce;
+      } catch {
+        return;
+      }
+      if (!type) return;
+      if (expectedNonce && nonce !== expectedNonce) return;
+      if (LIFECYCLE_PAUSE_TYPES.has(type)) this.pause();
+      else if (LIFECYCLE_RESUME_TYPES.has(type)) this.resume();
+      else if (type === "QUIT") this.stop();
+    };
+  }
+  attach() {
+    if (typeof window !== "undefined") window.addEventListener("message", this.onMessage);
+    if (typeof document !== "undefined" && !this.inputListenersAttached) {
+      document.addEventListener("pointerdown", this.onPointerDown, INPUT_LISTENER_OPTIONS);
+      document.addEventListener("keydown", this.onKeyDown, INPUT_LISTENER_OPTIONS);
+      this.inputListenersAttached = true;
+    }
+  }
+  start() {
+    if (this.running) return;
+    this.running = true;
+    this.lastTickTime = Date.now();
+    this.frameCount = 0;
+    this.startRafLoop();
+    this.intervalId = setInterval(() => this.tick(), HEARTBEAT_INTERVAL_MS);
+  }
+  stop() {
+    this.running = false;
+    this.stopInterval();
+    this.stopRafLoop();
+    if (typeof window !== "undefined") window.removeEventListener("message", this.onMessage);
+    if (typeof document !== "undefined" && this.inputListenersAttached) {
+      document.removeEventListener("pointerdown", this.onPointerDown, { capture: true });
+      document.removeEventListener("keydown", this.onKeyDown, { capture: true });
+      this.inputListenersAttached = false;
+    }
+  }
+  isRunning() {
+    return this.running;
+  }
+  collect() {
+    const now = Date.now();
+    const elapsedSinceLastTick = now - this.lastTickTime;
+    let fps = null;
+    if (elapsedSinceLastTick > 0 && this.frameCount > 0) fps = Math.round(this.frameCount / (elapsedSinceLastTick / 1e3) * 10) / 10;
+    const mem = getPerformanceMemory();
+    return {
+      uptimeMs: now - this.startTime,
+      heapUsedMB: mem ? bytesToMB(mem.usedJSHeapSize) : null,
+      heapTotalMB: mem ? bytesToMB(mem.totalJSHeapSize) : null,
+      heapLimitMB: mem ? bytesToMB(mem.jsHeapSizeLimit) : null,
+      fps,
+      domNodeCount: getDomNodeCount(),
+      touchInputs: this.inputs.touch,
+      mouseInputs: this.inputs.mouse,
+      penInputs: this.inputs.pen,
+      keyInputs: this.inputs.key
+    };
+  }
+  tick() {
+    const payload = this.collect();
+    this.frameCount = 0;
+    this.inputs = emptyInputCounts();
+    this.lastTickTime = Date.now();
+    try {
+      this.transport.sendHeartbeat(payload);
+    } catch (_2) {
+    }
+  }
+  pause() {
+    this.stopInterval();
+    this.stopRafLoop();
+  }
+  resume() {
+    if (this.running) {
+      this.lastTickTime = Date.now();
+      this.frameCount = 0;
+      this.inputs = emptyInputCounts();
+      this.startRafLoop();
+      if (this.intervalId == null) this.intervalId = setInterval(() => this.tick(), HEARTBEAT_INTERVAL_MS);
+    } else this.start();
+  }
+  startRafLoop() {
+    if (this.rafId != null) return;
+    if (typeof requestAnimationFrame === "undefined") return;
+    const loop = () => {
+      this.frameCount++;
+      this.rafId = requestAnimationFrame(loop);
+    };
+    this.rafId = requestAnimationFrame(loop);
+  }
+  stopRafLoop() {
+    if (this.rafId != null && typeof cancelAnimationFrame !== "undefined") cancelAnimationFrame(this.rafId);
+    this.rafId = null;
+  }
+  stopInterval() {
+    if (this.intervalId != null) {
+      clearInterval(this.intervalId);
+      this.intervalId = null;
+    }
+  }
+};
 var RundotGameAssetLoader = class {
   constructor() {
     this.cache = /* @__PURE__ */ new Map();
@@ -15828,8 +19289,8 @@ var RundotGameAssetLoader = class {
     this.isWebView = false;
     this.rundotGameAPI = null;
   }
-  setRundotGameAPI(api) {
-    this.rundotGameAPI = api;
+  setRundotGameAPI(api2) {
+    this.rundotGameAPI = api2;
     this.isWebView = typeof window !== "undefined" && typeof window.ReactNativeWebView !== "undefined";
   }
   /**
@@ -15968,7 +19429,17 @@ var RundotGameAssetLoader = class {
     });
   }
   _detectType(url) {
-    const ext = url.split(".").pop()?.toLowerCase();
+    var _cleanPath$split$pop;
+    if (typeof url === "string" && /^data:/i.test(url)) {
+      const commaIdx = url.indexOf(",");
+      const mime = url.slice(5, commaIdx >= 0 ? commaIdx : url.length).split(";")[0].trim().toLowerCase();
+      if (mime.startsWith("image/")) return "image";
+      if (mime.startsWith("audio/")) return "audio";
+      if (mime.startsWith("video/")) return "video";
+      if (mime === "application/json" || mime.endsWith("+json")) return "json";
+      return "text";
+    }
+    const ext = (_cleanPath$split$pop = (typeof url === "string" ? url.split("#")[0].split("?")[0] : "").split(".").pop()) === null || _cleanPath$split$pop === void 0 ? void 0 : _cleanPath$split$pop.toLowerCase();
     if ([
       "jpg",
       "jpeg",
@@ -16012,7 +19483,7 @@ var RundotGameAssetLoader = class {
         isOptional: item.isOptional || false
       };
     });
-    const results = await Promise.allSettled(normalizedUrls.map(async (item) => {
+    const results = await settleAll(normalizedUrls.map(async (item) => {
       try {
         const result = await this.loadAsset(item.url, {
           ...options,
@@ -16046,11 +19517,15 @@ var RundotGameAssetLoader = class {
         };
       }
     }));
-    const failedRequired = results.filter((r2) => (r2.status === "rejected" || !r2.value?.success) && !r2.value?.isOptional);
+    const failedRequired = results.filter((r2) => {
+      var _r$value, _r$value2;
+      return (r2.status === "rejected" || !((_r$value = r2.value) === null || _r$value === void 0 ? void 0 : _r$value.success)) && !((_r$value2 = r2.value) === null || _r$value2 === void 0 ? void 0 : _r$value2.isOptional);
+    });
     if (failedRequired.length > 0) {
       console.warn(`[RUN:assets] ${failedRequired.length} required assets failed to load`);
       failedRequired.forEach((r2) => {
-        console.warn(`[RUN:assets] Failed required asset: ${r2.value?.url}`);
+        var _r$value3;
+        console.warn(`[RUN:assets] Failed required asset: ${(_r$value3 = r2.value) === null || _r$value3 === void 0 ? void 0 : _r$value3.url}`);
       });
     }
     return results.map((r2) => r2.value);
@@ -17151,7 +20626,7 @@ var k = (function() {
       key: "eq_tolerance",
       value: function(e, t) {
         var i = s(e);
-        if (t ??= 1e-7, this.sign !== i.sign || Math.abs(this.layer - i.layer) > 1) return false;
+        if (t == null && (t = 1e-7), this.sign !== i.sign || Math.abs(this.layer - i.layer) > 1) return false;
         var a = this.mag, l = i.mag;
         return this.layer > i.layer && (l = ie(l)), this.layer < i.layer && (a = ie(a)), Math.abs(a - l) <= t * Math.max(Math.abs(a), Math.abs(l));
       }
@@ -18846,10 +22321,9 @@ function createNumbersAPI() {
   };
   return numbersAPI;
 }
-async function initializeNumbers(rundotGameApiInstance) {
-  const { createProxiedObject: createProxiedObject2, createProxiedMethod: createProxiedMethod2 } = await Promise.resolve().then(() => (init_core_CUZ70pdB(), core_CUZ70pdB_exports));
+function initializeNumbers(rundotGameApiInstance) {
   const numbersAPI = createNumbersAPI();
-  rundotGameApiInstance.numbers = createProxiedObject2.call(rundotGameApiInstance, "numbers", {
+  rundotGameApiInstance.numbers = createProxiedObject.call(rundotGameApiInstance, "numbers", {
     isBigNumber: numbersAPI.isBigNumber,
     normalize: numbersAPI.normalize,
     format: { incremental: numbersAPI.format.incremental },
@@ -18860,171 +22334,21 @@ async function initializeNumbers(rundotGameApiInstance) {
   });
 }
 function initializeContext(rundotGameApi, host) {
+  var _host$onNotificationP, _host$notifyNotificat;
   rundotGameApi.context = host.context || {
     initializeAsleep: false,
     launchParams: {},
     shareParams: {},
     notificationParams: {}
   };
-  host.onNotificationParamsUpdate?.((params) => {
+  (_host$onNotificationP = host.onNotificationParamsUpdate) === null || _host$onNotificationP === void 0 || _host$onNotificationP.call(host, (params) => {
     if (rundotGameApi.context) rundotGameApi.context.notificationParams = params;
   });
-  host.notifyNotificationParamsSubscribeReady?.();
+  (_host$notifyNotificat = host.notifyNotificationParamsSubscribeReady) === null || _host$notifyNotificat === void 0 || _host$notifyNotificat.call(host);
 }
 function initializeMultiplayerApi(rundotGameApi, host) {
   rundotGameApi.realtime = host.multiplayer;
 }
-var HEARTBEAT_INTERVAL_MS = 1e4;
-var BYTES_PER_MB = 1048576;
-var LIFECYCLE_PAUSE_TYPES = /* @__PURE__ */ new Set(["SLEEP", "PAUSE"]);
-var LIFECYCLE_RESUME_TYPES = /* @__PURE__ */ new Set(["AWAKE", "RESUME"]);
-function getPerformanceMemory() {
-  if (typeof performance !== "undefined" && "memory" in performance && performance.memory != null) return performance.memory;
-  return null;
-}
-function bytesToMB(bytes) {
-  return Math.round(bytes / BYTES_PER_MB * 100) / 100;
-}
-function getDomNodeCount() {
-  if (typeof document !== "undefined") return document.getElementsByTagName("*").length;
-  return null;
-}
-var PostMessageHeartbeatTransport = class {
-  instanceId;
-  constructor(instanceId) {
-    this.instanceId = instanceId;
-  }
-  sendHeartbeat(payload) {
-    const cfg = getMountConfig();
-    const nonce = cfg && cfg.nonce || "";
-    const parentOrigin = cfg && cfg.parentOrigin || "*";
-    const message = JSON.stringify({
-      type: "H5_HEARTBEAT",
-      direction: "H5_TO_APP",
-      data: payload,
-      instanceId: this.instanceId,
-      timestamp: Date.now(),
-      ...nonce ? { nonce } : {}
-    });
-    try {
-      const rn = window.ReactNativeWebView;
-      if (rn) rn.postMessage(message);
-      else window.parent.postMessage(message, parentOrigin);
-    } catch (_2) {
-    }
-  }
-};
-var HeartbeatService = class {
-  transport;
-  startTime = Date.now();
-  intervalId = null;
-  rafId = null;
-  frameCount = 0;
-  lastTickTime = Date.now();
-  running = false;
-  onMessage;
-  constructor(transport) {
-    this.transport = transport;
-    this.onMessage = (event) => {
-      const cfg = getMountConfig();
-      const expectedParentOrigin = cfg && cfg.parentOrigin || "";
-      const expectedNonce = cfg && cfg.nonce || "";
-      if (!(event.origin === "" && event.source == null)) {
-        if (expectedParentOrigin && event.origin !== expectedParentOrigin) return;
-        if (typeof window !== "undefined" && event.source !== window.parent) return;
-      }
-      let type;
-      let nonce;
-      try {
-        const data = typeof event.data === "string" ? JSON.parse(event.data) : event.data;
-        type = data?.type;
-        nonce = data?.nonce;
-      } catch {
-        return;
-      }
-      if (!type) return;
-      if (expectedNonce && nonce !== expectedNonce) return;
-      if (LIFECYCLE_PAUSE_TYPES.has(type)) this.pause();
-      else if (LIFECYCLE_RESUME_TYPES.has(type)) this.resume();
-      else if (type === "QUIT") this.stop();
-    };
-  }
-  attach() {
-    if (typeof window !== "undefined") window.addEventListener("message", this.onMessage);
-  }
-  start() {
-    if (this.running) return;
-    this.running = true;
-    this.lastTickTime = Date.now();
-    this.frameCount = 0;
-    this.startRafLoop();
-    this.intervalId = setInterval(() => this.tick(), HEARTBEAT_INTERVAL_MS);
-  }
-  stop() {
-    this.running = false;
-    this.stopInterval();
-    this.stopRafLoop();
-    if (typeof window !== "undefined") window.removeEventListener("message", this.onMessage);
-  }
-  isRunning() {
-    return this.running;
-  }
-  collect() {
-    const now = Date.now();
-    const elapsedSinceLastTick = now - this.lastTickTime;
-    let fps = null;
-    if (elapsedSinceLastTick > 0 && this.frameCount > 0) fps = Math.round(this.frameCount / (elapsedSinceLastTick / 1e3) * 10) / 10;
-    const mem = getPerformanceMemory();
-    return {
-      uptimeMs: now - this.startTime,
-      heapUsedMB: mem ? bytesToMB(mem.usedJSHeapSize) : null,
-      heapTotalMB: mem ? bytesToMB(mem.totalJSHeapSize) : null,
-      heapLimitMB: mem ? bytesToMB(mem.jsHeapSizeLimit) : null,
-      fps,
-      domNodeCount: getDomNodeCount()
-    };
-  }
-  tick() {
-    const payload = this.collect();
-    this.frameCount = 0;
-    this.lastTickTime = Date.now();
-    try {
-      this.transport.sendHeartbeat(payload);
-    } catch (_2) {
-    }
-  }
-  pause() {
-    this.stopInterval();
-    this.stopRafLoop();
-  }
-  resume() {
-    if (this.running) {
-      this.lastTickTime = Date.now();
-      this.frameCount = 0;
-      this.startRafLoop();
-      if (this.intervalId == null) this.intervalId = setInterval(() => this.tick(), HEARTBEAT_INTERVAL_MS);
-    } else this.start();
-  }
-  startRafLoop() {
-    if (this.rafId != null) return;
-    if (typeof requestAnimationFrame === "undefined") return;
-    const loop = () => {
-      this.frameCount++;
-      this.rafId = requestAnimationFrame(loop);
-    };
-    this.rafId = requestAnimationFrame(loop);
-  }
-  stopRafLoop() {
-    if (this.rafId != null && typeof cancelAnimationFrame !== "undefined") cancelAnimationFrame(this.rafId);
-    this.rafId = null;
-  }
-  stopInterval() {
-    if (this.intervalId != null) {
-      clearInterval(this.intervalId);
-      this.intervalId = null;
-    }
-  }
-};
 var HapticStyle = {
   LIGHT: "light",
   MEDIUM: "medium",
@@ -19034,7 +22358,8 @@ var HapticStyle = {
   ERROR: "error"
 };
 var RundotGameAPI$1 = class {
-  constructor() {
+  constructor(deps) {
+    this._deps = deps;
     this._shared = {
       initialized: false,
       initPromise: null
@@ -19048,6 +22373,12 @@ var RundotGameAPI$1 = class {
       _pendingMessages: []
     };
     const deterministicInstanceId = this._generateDeterministicInstanceId();
+    const hasWindow = typeof window !== "undefined";
+    const hasNavigator = typeof navigator !== "undefined";
+    const userAgent = hasNavigator ? navigator.userAgent : "";
+    const innerWidth = hasWindow ? window.innerWidth : 400;
+    const innerHeight = hasWindow ? window.innerHeight : 800;
+    const pixelRatio = hasWindow ? window.devicePixelRatio || 1 : 1;
     this._mock = {
       appId: "mock-app",
       mode: "preview",
@@ -19065,28 +22396,28 @@ var RundotGameAPI$1 = class {
         platformVersion: "mock-1.0",
         browserInfo: {
           browser: "MockBrowser",
-          userAgent: navigator.userAgent,
-          isMobile: /Mobi|Android/i.test(navigator.userAgent),
-          isTablet: /iPad|Tablet|Pad/i.test(navigator.userAgent),
-          language: navigator.language || "en-US"
+          userAgent,
+          isMobile: /Mobi|Android/i.test(userAgent),
+          isTablet: /iPad|Tablet|Pad/i.test(userAgent),
+          language: hasNavigator && navigator.language || "en-US"
         }
       },
       device: {
         screenSize: {
-          width: window.innerWidth,
-          height: window.innerHeight
+          width: innerWidth,
+          height: innerHeight
         },
         viewportSize: {
-          width: window.innerWidth - 20,
-          height: window.innerHeight - 20
+          width: innerWidth - 20,
+          height: innerHeight - 20
         },
-        orientation: window.innerWidth > window.innerHeight ? "landscape" : "portrait",
-        pixelRatio: window.devicePixelRatio || 1,
+        orientation: innerWidth > innerHeight ? "landscape" : "portrait",
+        pixelRatio,
         fontScale: 1,
-        deviceType: window.innerWidth > 768 ? "tablet" : "phone",
+        deviceType: innerWidth > 768 ? "tablet" : "phone",
         platform: "web",
         isWeb: true,
-        isMobile: /Mobi|Android/i.test(navigator.userAgent),
+        isMobile: /Mobi|Android/i.test(userAgent),
         hapticsEnabled: false,
         haptics: {
           supported: false,
@@ -19114,7 +22445,7 @@ var RundotGameAPI$1 = class {
         isWeb: false
       }
     };
-    if (typeof window !== "undefined" && window.__RUNDOT_GAME_MOCK__) Object.assign(this._mock, window.__RUNDOT_GAME_MOCK__);
+    if (hasWindow && window.__RUNDOT_GAME_MOCK__) Object.assign(this._mock, window.__RUNDOT_GAME_MOCK__);
     this._detectHostedEnvironment();
     this.config = createProxiedObject.call(this, "config", {});
     const originalConfig = this.config;
@@ -19131,12 +22462,12 @@ var RundotGameAPI$1 = class {
           if (uiProp === "safeArea") throw new Error("Use RundotGameAPI.system.getSafeArea() instead.");
           if (uiProp === "hudInsets") throw new Error("Use RundotGameAPI.system.getSafeArea() instead.");
           if (uiProp === "controls") throw new Error("UI controls are no longer supported.");
-          throw new Error(`RundotGameAPI.config.ui.${uiProp} is not supported.`);
+          throw new Error(`RundotGameAPI.config.ui.${String(uiProp)} is not supported.`);
         } });
         return target[prop];
       },
       set(target, prop, value) {
-        if (prop === "locale" || prop === "languageCode" || prop === "user" || prop === "device" || prop === "environment" || prop === "profile") throw new Error(`RundotGameAPI.config.${prop} cannot be set. Configuration is read-only.`);
+        if (prop === "locale" || prop === "languageCode" || prop === "user" || prop === "device" || prop === "environment" || prop === "profile") throw new Error(`RundotGameAPI.config.${String(prop)} cannot be set. Configuration is read-only.`);
         if (prop === "ui") {
           console.warn("[RUN] Cannot set config.ui");
           return true;
@@ -19156,7 +22487,15 @@ var RundotGameAPI$1 = class {
         return Reflect.getOwnPropertyDescriptor(target, prop);
       }
     });
-    this._hostPromise = this._createHostAsync();
+    try {
+      this.host = this._createHost();
+      this._hostPromise = Promise.resolve(this.host);
+    } catch (err) {
+      this.host = null;
+      this._hostPromise = Promise.reject(err);
+      this._hostPromise.catch(() => {
+      });
+    }
     initializeAssetLoader(this, createProxiedMethod);
     this.getLocale = () => {
       if (this._localeData) return this._localeData;
@@ -19170,7 +22509,8 @@ var RundotGameAPI$1 = class {
   }
   _generateDeterministicInstanceId() {
     try {
-      let normalizedUrl = (window.location.href || "").replace(/^https?:\/\/[^\/]+/, "");
+      var _window$location;
+      let normalizedUrl = (typeof window !== "undefined" && ((_window$location = window.location) === null || _window$location === void 0 ? void 0 : _window$location.href) || "").replace(/^https?:\/\/[^/]+/, "");
       normalizedUrl = normalizedUrl.split("?")[0].split("#")[0].trim();
       if (!normalizedUrl.startsWith("/H5/") && !normalizedUrl.startsWith("H5/")) {
         if (!normalizedUrl.includes("/")) normalizedUrl = `/H5/${normalizedUrl}/index.html`;
@@ -19189,17 +22529,11 @@ var RundotGameAPI$1 = class {
     }
   }
   _detectHostedEnvironment() {
-    this._bootstrap.isInsideHostedEnvironment = isInsideHostedEnvironment(typeof window !== "undefined" ? window : void 0);
+    this._bootstrap.isInsideHostedEnvironment = this._deps.detectHostedEnvironment ? this._deps.detectHostedEnvironment(typeof window !== "undefined" ? window : void 0) : false;
   }
-  /**
-  * Create and initialize the Host asynchronously.
-  *
-  * This is async because createHost uses dynamic import for PlaygroundHost,
-  * which prevents Firebase from being bundled in production builds.
-  */
-  async _createHostAsync() {
+  _createHost() {
     const isInsideHostedEnv = this._bootstrap.isInsideHostedEnvironment;
-    const host = await createHost(this, !isInsideHostedEnv);
+    const host = this._deps.createHostSync(this, !isInsideHostedEnv);
     this.host = host;
     initializeStorage(this, host);
     initializeAds(this, host);
@@ -19208,6 +22542,7 @@ var RundotGameAPI$1 = class {
     initializeIap(this, host);
     initializeCredits(this, host);
     initializeLeaderboard(this, host);
+    initializeTeamLeaderboard(this, host);
     initializeUgc(this, host);
     initializeLocalNotifications(this, host);
     initializePreloader(this, host);
@@ -19236,19 +22571,22 @@ var RundotGameAPI$1 = class {
     initializeLiveOps(this, host);
     initializeSocial(this, host);
     initializeEntitlements(this, host);
+    initializeCurrency(this, host);
+    initializeRewards(this, host);
     initializeChoices(this, host);
     initializeStats(this, host);
     initializeCollectibles(this, host);
     initializeShop(this, host);
+    initializeSubscriptions(this, host);
     initializeAccessGate(this, host);
     initializeMultiplayerApi(this, host);
-    initializeExtractionApi(this, host);
     initializeVideo(this, host);
     initializeActivity(this, host);
     initializeApp(this, host);
     initializeAttribution(this, host);
     initializeAssetLibrary(this, host);
     initializePlayable(this, host);
+    if (host.context) initializeContext(this, host);
     return host;
   }
   async _initialize() {
@@ -19259,9 +22597,7 @@ var RundotGameAPI$1 = class {
         await this._hostPromise;
         const result = await this.host.initialize();
         initializeContext(this, this.host);
-        const heartbeat = new HeartbeatService(new PostMessageHeartbeatTransport(this.host.instanceId));
-        heartbeat.attach();
-        if (!result.initializeAsleep) heartbeat.start();
+        if (this._deps.onInitialized) this._deps.onInitialized(this.host, result);
         this._shared.initialized = true;
         resolve(result);
       } catch (err) {
@@ -19271,36 +22607,66 @@ var RundotGameAPI$1 = class {
     return this._shared.initPromise;
   }
   /**
-  * @deprecated The SDK initializes on import. Keep this method for existing games.
+  * Resolves once SDK host initialization completes.
+  * Projects using `rundotGameLibrariesPlugin` have HTML entry modules gated
+  * automatically; non-plugin builds and non-HTML entry scripts should await
+  * this before reading synchronous host caches (`context`, `getProfile()`,
+  * `system.getDevice()`, `system.getEnvironment()`, `system.getSafeArea()`).
   */
   async initializeAsync() {
     return this._initialize();
   }
 };
-var instance = new RundotGameAPI$1();
-window.RundotGameAPI = instance;
-instance.HapticStyle = HapticStyle;
-instance.isAvailable = function() {
+function bootstrapRundotGameApi(deps) {
+  const instance2 = new RundotGameAPI$1(deps);
+  if (typeof window !== "undefined") window.RundotGameAPI = instance2;
+  instance2.HapticStyle = HapticStyle;
+  instance2.isAvailable = function() {
+    try {
+      return !!(typeof window !== "undefined" && window.RundotGameAPI) || !!this;
+    } catch {
+      return false;
+    }
+  };
   try {
-    return !!(typeof window !== "undefined" && window.RundotGameAPI) || !!this;
-  } catch {
-    return false;
+    initializeNumbers(instance2);
+  } catch (error) {
+    console.error("[RUN] Failed to initialize numbers system:", error);
   }
-};
-try {
-  await initializeNumbers(instance);
-} catch (error) {
-  console.error("[RUN] Failed to initialize numbers system:", error);
+  instance2._initialize().then(() => {
+    instance2.log(`[RUN] v${SDK_VERSION} initialized.`);
+  }).catch((error) => {
+    console.error("[RUN] Failed to initialize RUN.world SDK:", error);
+  });
+  return instance2;
 }
-try {
-  await instance._initialize();
-  instance.log(`[RUN] v${SDK_VERSION} initialized.`);
-} catch (error) {
-  console.error("[RUN] Failed to initialize RUN.world SDK:", error);
-}
+var instance = bootstrapRundotGameApi({
+  createHostSync,
+  detectHostedEnvironment: isInsideHostedEnvironment,
+  onInitialized(host, result) {
+    const heartbeat = new HeartbeatService(new PostMessageHeartbeatTransport(host.instanceId));
+    heartbeat.attach();
+    if (!result.initializeAsleep) heartbeat.start();
+  }
+});
 
 // scripts/rundot-ads-entry.mjs
-function isRunHost() {
+var state = {
+  hosted: false,
+  // inside a real RUN host (not MockHost)
+  ready: false,
+  // init finished (success or not)
+  ads: false,
+  // capabilities.ads
+  haptics: false,
+  // device haptics supported + enabled
+  steam: false,
+  // isSteamDesktop || isSteamDeck
+  platform: "",
+  rewards: null
+  // null = unknown, true/false after rewards.list()
+};
+function hostedSignal() {
   try {
     if (typeof window === "undefined") return false;
     let params = null;
@@ -19309,112 +22675,326 @@ function isRunHost() {
     } catch (_2) {
     }
     if (params && params.get("forceLocal") === "true") return false;
-    const boot = instance && instance._bootstrap;
-    const hosted = typeof window.ReactNativeWebView !== "undefined" || (params ? params.has("_pid") : false) || !!(boot && boot.isInsideHostedEnvironment === true);
-    if (!hosted) return false;
-    if (instance && typeof instance.isMock === "function" && instance.isMock() === true) return false;
-    return true;
+    return typeof window.ReactNativeWebView !== "undefined" || (params ? params.has("_pid") : false);
   } catch (_2) {
     return false;
   }
 }
-function adsApi() {
-  try {
-    if (!isRunHost()) return null;
-    return instance && instance.ads ? instance.ads : null;
-  } catch (_2) {
-    return null;
-  }
+function settle(p, ms, fallback) {
+  return Promise.race([
+    Promise.resolve().then(() => p).catch(() => fallback),
+    new Promise((r2) => setTimeout(() => r2(fallback), ms))
+  ]);
 }
-function analyticsApi() {
+function quiet(p) {
   try {
-    return instance && instance.analytics ? instance.analytics : null;
+    if (p && typeof p.catch === "function") p.catch(() => {
+    });
   } catch (_2) {
-    return null;
   }
+  return p;
 }
-function catchVoid(result) {
+async function init() {
   try {
-    if (result != null && typeof result.then === "function" && typeof result.catch === "function") {
-      result.catch(function() {
-      });
+    if (!hostedSignal()) return;
+    if (typeof instance.initializeAsync === "function") {
+      await settle(instance.initializeAsync(), 8e3, null);
+    }
+    if (typeof instance.isMock === "function" && instance.isMock() === true) return;
+    state.hosted = true;
+    try {
+      const env = instance.system.getEnvironment();
+      state.ads = !!(env && env.capabilities && env.capabilities.ads === true);
+      state.steam = !!(env && (env.isSteamDesktop || env.isSteamDeck));
+      state.platform = env && env.platform || "";
+    } catch (_2) {
+      state.ads = false;
+    }
+    try {
+      const dev = instance.system.getDevice();
+      state.haptics = !!(dev && dev.haptics && dev.haptics.supported && dev.haptics.enabled);
+    } catch (_2) {
+      state.haptics = false;
     }
   } catch (_2) {
+    state.hosted = false;
+  } finally {
+    state.ready = true;
+    try {
+      window.dispatchEvent(new CustomEvent("paperrun:ready", { detail: { hosted: state.hosted } }));
+    } catch (_2) {
+    }
   }
 }
-var PaperAnalytics = {
-  available: true,
-  isRunHost,
-  recordCustomEvent(name, payload) {
+var readyPromise = init();
+function api(name) {
+  if (!state.hosted) return null;
+  try {
+    return instance[name] || null;
+  } catch (_2) {
+    return null;
+  }
+}
+var PaperRun = {
+  version: "1.1.0",
+  ready: readyPromise,
+  state,
+  hosted() {
+    return state.hosted;
+  },
+  /** Steam rule: the ONLY gate for showing any rewarded-ad control. */
+  adsAvailable() {
+    return state.hosted && state.ads === true;
+  },
+  hapticsAvailable() {
+    return state.hosted && state.haptics;
+  },
+  onSteam() {
+    return state.steam;
+  },
+  /* ---------- ads ---------- */
+  async isRewardedReady() {
+    if (!PaperRun.adsAvailable()) return false;
+    const ads = api("ads");
+    if (!ads) return false;
+    return !!await settle(ads.isRewardedAdReadyAsync(), 4e3, false);
+  },
+  /** Call only from a player's tap on a Watch Ad control. */
+  async showRewarded(options) {
+    if (!PaperRun.adsAvailable()) return false;
+    const ads = api("ads");
+    if (!ads) return false;
     try {
-      const a = analyticsApi();
-      if (!a || typeof a.recordCustomEvent !== "function") return;
-      catchVoid(a.recordCustomEvent(name, payload || {}));
+      const ready = await settle(ads.isRewardedAdReadyAsync(), 4e3, false);
+      if (!ready) return false;
+      return !!await ads.showRewardedAdAsync(options || { adDisplayId: "rewarded", adDisplayName: "Rewarded" });
+    } catch (_2) {
+      return false;
+    }
+  },
+  async showInterstitial(options) {
+    if (!state.hosted) return false;
+    const ads = api("ads");
+    if (!ads) return false;
+    try {
+      if (typeof ads.isInterstitialAdReadyAsync === "function") {
+        const ready = await settle(ads.isInterstitialAdReadyAsync(), 4e3, false);
+        if (!ready) return false;
+      }
+      return !!await ads.showInterstitialAd(options || { adDisplayId: "siege_break", adDisplayName: "Siege Break" });
+    } catch (_2) {
+      return false;
+    }
+  },
+  /* ---------- cloud save (appStorage). Rejections are passed through on purpose: a failed read is NOT an empty save. ---------- */
+  async cloudGet(key) {
+    const s2 = api("appStorage");
+    if (!s2) throw Object.assign(new Error("no cloud"), { code: "NO_CLOUD" });
+    return await s2.getItem(key);
+  },
+  async cloudSet(key, value) {
+    const s2 = api("appStorage");
+    if (!s2) throw Object.assign(new Error("no cloud"), { code: "NO_CLOUD" });
+    await s2.setItem(key, value);
+    return true;
+  },
+  /* ---------- currency + rewards (beta) ---------- */
+  async rewardsList() {
+    const r2 = api("rewards");
+    if (!r2) {
+      state.rewards = false;
+      return null;
+    }
+    try {
+      const list = await settle(r2.list(), 8e3, null);
+      state.rewards = Array.isArray(list);
+      return list;
+    } catch (_2) {
+      state.rewards = false;
+      return null;
+    }
+  },
+  /** Resolves { ok:true, result } or { ok:false, code, nextClaimAt }. Never rejects. */
+  async rewardsClaim(id, entryId) {
+    const r2 = api("rewards");
+    if (!r2) return { ok: false, code: "rewards_unavailable", nextClaimAt: null };
+    try {
+      const result = entryId ? await r2.claim(id, entryId) : await r2.claim(id);
+      return { ok: true, result };
+    } catch (e) {
+      return { ok: false, code: e && e.code || "error", nextClaimAt: e && e.nextClaimAt || null };
+    }
+  },
+  async currencyBalance(id) {
+    const c2 = api("currency");
+    if (!c2) return null;
+    try {
+      return await settle(c2.getBalance(id), 8e3, null);
+    } catch (_2) {
+      return null;
+    }
+  },
+  /** Spend server currency. Resolves true only when the server confirmed. */
+  async currencySpend(id, amount, key) {
+    const c2 = api("currency");
+    if (!c2) return false;
+    try {
+      await c2.spend(id, amount, key);
+      return true;
+    } catch (_2) {
+      return false;
+    }
+  },
+  /* ---------- leaderboards ---------- */
+  async lbSubmit(params) {
+    const l = api("leaderboard");
+    if (!l) return null;
+    try {
+      return await settle(l.submitScore(params), 1e4, null);
+    } catch (_2) {
+      return null;
+    }
+  },
+  async lbPodium(opts) {
+    const l = api("leaderboard");
+    if (!l) return null;
+    try {
+      return await settle(l.getPodiumScores(opts), 1e4, null);
+    } catch (_2) {
+      return null;
+    }
+  },
+  /* ---------- sharing ("beat my score") ---------- */
+  async share(opts) {
+    const s2 = api("social");
+    if (!s2) return null;
+    try {
+      return await s2.shareLinkAsync(opts);
+    } catch (_2) {
+      return null;
+    }
+  },
+  async launchIntent() {
+    const a = api("app");
+    if (!a || typeof a.resolveLaunchIntent !== "function") return null;
+    try {
+      return await settle(a.resolveLaunchIntent({ maxWaitMs: 800 }), 3e3, null);
+    } catch (_2) {
+      return null;
+    }
+  },
+  /* ---------- haptics ---------- */
+  haptic(style) {
+    if (!PaperRun.hapticsAvailable()) return;
+    try {
+      quiet(instance.triggerHapticAsync(style));
     } catch (_2) {
     }
   },
-  trackFunnelStep(step, name, funnel, funnelOrder) {
+  /* ---------- notifications (opt-in Daily Siege reminder) ---------- */
+  async notifPermission() {
+    const n = api("notifications");
+    if (!n || typeof n.getPermissionStatusAsync !== "function") return "unknown";
     try {
-      const a = analyticsApi();
-      if (!a || typeof a.trackFunnelStep !== "function") return;
-      catchVoid(a.trackFunnelStep(step, name, funnel, funnelOrder));
+      return await settle(n.getPermissionStatusAsync(), 4e3, "unknown");
+    } catch (_2) {
+      return "unknown";
+    }
+  },
+  async notifRequest() {
+    const n = api("notifications");
+    if (!n || typeof n.requestPermissionAsync !== "function") return null;
+    try {
+      return await n.requestPermissionAsync();
+    } catch (_2) {
+      return null;
+    }
+  },
+  async notifSchedule(input) {
+    const n = api("notifications");
+    if (!n) return null;
+    try {
+      return await n.submitMessageAsync(input);
+    } catch (_2) {
+      return null;
+    }
+  },
+  async notifCancel(id) {
+    const n = api("notifications");
+    if (!n) return false;
+    try {
+      await n.cancelNotification(id);
+      return true;
+    } catch (_2) {
+      return false;
+    }
+  },
+  /* ---------- controller (normalized across web, Steam Deck / Steam Input, Backbone) ---------- */
+  pads() {
+    const g = api("gamepad");
+    if (!g) return null;
+    try {
+      if (typeof g.isSupported === "function" && !g.isSupported()) return null;
+      return g.getGamepads();
+    } catch (_2) {
+      return null;
+    }
+  },
+  /* ---------- lifecycle ---------- */
+  onPause(cb) {
+    const lc = api("lifecycles");
+    if (!lc) return;
+    try {
+      lc.onPause(() => {
+        try {
+          cb();
+        } catch (_2) {
+        }
+      });
+    } catch (_2) {
+    }
+    try {
+      lc.onQuit && lc.onQuit(() => {
+        try {
+          cb();
+        } catch (_2) {
+        }
+      });
+    } catch (_2) {
+    }
+  },
+  /* ---------- analytics ---------- */
+  track(name, payload) {
+    const a = api("analytics");
+    if (!a || typeof a.recordCustomEvent !== "function") return;
+    try {
+      quiet(a.recordCustomEvent(name, payload || {}));
     } catch (_2) {
     }
   }
 };
 var PaperAds = {
   available: true,
-  /** True only inside the RUN host (native app webview or RUN web iframe). */
-  isRunHost,
-  async isRewardedReady() {
-    try {
-      const ads = adsApi();
-      if (!ads || typeof ads.isRewardedAdReadyAsync !== "function") return false;
-      return !!await ads.isRewardedAdReadyAsync();
-    } catch (_2) {
-      return false;
-    }
-  },
-  async showRewarded(options) {
-    try {
-      const ads = adsApi();
-      if (!ads || typeof ads.showRewardedAdAsync !== "function") return false;
-      const ready = await PaperAds.isRewardedReady();
-      if (!ready) return false;
-      const earned = await ads.showRewardedAdAsync(options || {
-        adDisplayId: "rewarded",
-        adDisplayName: "Rewarded"
-      });
-      return !!earned;
-    } catch (_2) {
-      return false;
-    }
-  },
-  async showInterstitial(options) {
-    try {
-      const ads = adsApi();
-      if (!ads || typeof ads.showInterstitialAd !== "function") return false;
-      if (typeof ads.isInterstitialAdReadyAsync === "function") {
-        const ready = await ads.isInterstitialAdReadyAsync();
-        if (!ready) return false;
-      }
-      const shown = await ads.showInterstitialAd(options || {
-        adDisplayId: "siege_break",
-        adDisplayName: "Siege Break"
-      });
-      return !!shown;
-    } catch (_2) {
-      return false;
-    }
+  isRunHost: () => state.hosted,
+  adsAvailable: () => PaperRun.adsAvailable(),
+  isRewardedReady: () => PaperRun.isRewardedReady(),
+  showRewarded: (o) => PaperRun.showRewarded(o),
+  showInterstitial: (o) => PaperRun.showInterstitial(o)
+};
+var PaperAnalytics = {
+  available: true,
+  isRunHost: () => state.hosted,
+  recordCustomEvent: (n, p) => PaperRun.track(n, p),
+  trackFunnelStep() {
   }
 };
 try {
+  window.PaperRun = PaperRun;
   window.PaperAds = PaperAds;
   window.PaperAnalytics = PaperAnalytics;
-  window.RundotGameAPI = instance;
 } catch (_2) {
 }
-var rundot_ads_entry_default = PaperAds;
+var rundot_ads_entry_default = PaperRun;
 export {
   rundot_ads_entry_default as default
 };

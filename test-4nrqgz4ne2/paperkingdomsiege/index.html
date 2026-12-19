@@ -141,7 +141,7 @@ let sfxGate={};
 function arpU(fs,t,step,type,vol,D){fs.forEach((f,i)=>osc(type,f,t+i*step,step*1.4,vol,D))}
 function bp(t,dur,vol,f,q){const c=AU.ctx,s=c.createBufferSource();s.buffer=AU.noise;const b=c.createBiquadFilter();b.type='bandpass';b.frequency.value=f;b.Q.value=q||1.2;const g=c.createGain();g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);s.connect(b);b.connect(g);g.connect(AU.sfx);s.start(t,Math.random()*.5);s.stop(t+dur+.02)}
 function crumple(t,n,vol){for(let i=0;i<n;i++)bp(t+i*.028+Math.random()*.02,.04+Math.random()*.04,vol*(0.6+Math.random()*.5),1500+Math.random()*3500,2)}
-function sfx(name,v){const c=AU.ctx;if(!c||c.state!=='running')return;const t=c.currentTime,D=AU.sfx;const now=performance.now();if(sfxGate[name]&&now-sfxGate[name]<(name==='fold'?60:35))return;sfxGate[name]=now;v=v||0;
+function sfx(name,v){hapt(name);const c=AU.ctx;if(!c||c.state!=='running')return;const t=c.currentTime,D=AU.sfx;const now=performance.now();if(sfxGate[name]&&now-sfxGate[name]<(name==='fold'?60:35))return;sfxGate[name]=now;v=v||0;
  switch(name){
  case'click':bp(t,.04,.25,2600,3);osc('triangle',880,t,.05,.12,D);break;
  case'back':bp(t,.04,.2,1800,3);osc('triangle',587,t,.06,.1,D);break;
@@ -429,11 +429,13 @@ function botThink(S,unl){if(S.result)return;if(S.phase==='ready')startWave(S);
  if(S.wall.cd<=0&&unl.includes('wall')){const lead=S.en.filter(e=>!e.air&&!e.boss).sort((a,b)=>b.d/b.path.len-a.d/a.path.len)[0];if(lead&&lead.d/lead.path.len>.5){const q=lead.path.at(lead.d+30);placeWall(S,q.x,q.y)}}}
 
 /* ---------- save ---------- */
-const VERSION='1.0.2',SKEY='paperkingdomsiege_v1',W=360,H=640;
-function defSave(){return{v:1,set:{music:.7,sfx:.8,mute:false,shake:true,tips:true,fast:false},seals:0,up:{},banner:'red',owned:['red'],stars:[],unlocked:1,endBest:0,daily:{k:0,best:0,plays:0,won:0},seen:{},
+const VERSION='1.1.0',SKEY='paperkingdomsiege_v1',W=360,H=640;
+function defSave(){return{v:1,set:{music:.7,sfx:.8,mute:false,shake:true,tips:true,fast:false,haptics:true,remind:false},seals:0,up:{},banner:'red',owned:['red'],stars:[],unlocked:1,endBest:0,daily:{k:0,best:0,plays:0,won:0},seen:{},n:0,sweeps:0,keys:null,
  stats:{plays:0,wins:0,losses:0,folds:0,built:0,ink:0,walls:0,time:0,leaks:0,bosses:0,seals:0}}}
-let SAVE=defSave();try{const s=JSON.parse(localStorage.getItem(SKEY)||'null');if(s&&s.v===1){SAVE=Object.assign(defSave(),s);SAVE.set=Object.assign(defSave().set,s.set||{});SAVE.stats=Object.assign(defSave().stats,s.stats||{});SAVE.up=Object.assign({},s.up||{});SAVE.daily=Object.assign(defSave().daily,s.daily||{});SAVE.seen=Object.assign({},s.seen||{})}}catch(e){}
-function persist(){try{localStorage.setItem(SKEY,JSON.stringify(SAVE))}catch(e){}}
+function normalizeSave(s){const d=defSave();if(!s||s.v!==1)return d;const o=Object.assign(d,s);o.set=Object.assign(defSave().set,s.set||{});o.stats=Object.assign(defSave().stats,s.stats||{});o.up=Object.assign({},s.up||{});o.daily=Object.assign(defSave().daily,s.daily||{});o.seen=Object.assign({},s.seen||{});
+ o.stars=Array.isArray(s.stars)?s.stars.slice():[];o.owned=Array.isArray(s.owned)&&s.owned.length?s.owned.slice():['red'];o.keys=s.keys&&typeof s.keys==='object'?Object.assign({},s.keys):null;o.n=s.n|0;o.sweeps=s.sweeps|0;return o}
+let SAVE=defSave();try{const s=JSON.parse(localStorage.getItem(SKEY)||'null');if(s&&s.v===1)SAVE=normalizeSave(s)}catch(e){}
+function persist(){SAVE.n=(SAVE.n||0)+1;try{localStorage.setItem(SKEY,JSON.stringify(SAVE))}catch(e){}cloudMark()}
 function banner(){return BANNERS.find(b=>b.id===SAVE.banner)||BANNERS[0]}
 function maxReached(){return Math.min(11,SAVE.unlocked-1)}
 function unlockedTowers(S){const lim=S&&S.mode==='camp'?S.li:Math.max(maxReached(),0);return TORDER.filter(t=>TOWERS[t].unlock<=lim)}
@@ -451,22 +453,23 @@ let treasuryReady=false,chanceReady=false,lastAdAt=0,breaksSinceAd=0,pendingMode
 function toast(m){toastM=m;toastT=2.6}
 function showHint(text,key,dur){if(key){if(SAVE.seen[key])return;SAVE.seen[key]=1;persist()}if(!SAVE.set.tips&&key)return;hint={text,t:0,dur:dur||6};sfx('tick')}
 /* ---------- ads bridge (RUN only; safe no-op elsewhere) ---------- */
-function runHost(){try{return !!(window.PaperAds&&window.PaperAds.isRunHost&&window.PaperAds.isRunHost())}catch(e){return false}}
+function runHost(){return onRun()}
 function withTimeout(p,ms){return Promise.race([Promise.resolve(p).catch(()=>false),new Promise(r=>setTimeout(()=>r(false),ms))])}
-async function rewardedReady(){if(!runHost())return false;try{return !!(await withTimeout(window.PaperAds.isRewardedReady(),4000))}catch(e){return false}}
-async function adRewarded(id,name){if(!runHost()){toast('ADS ONLY RUN ON RUN.WORLD - BONUS SKIPPED');return false}if(adBusy)return false;adBusy=true;AU.duck=0;applyVolumes();
- try{const ok=await withTimeout(window.PaperAds.showRewarded({adDisplayId:id,adDisplayName:name}),45000);if(!ok)toast('NO AD RIGHT NOW - TRY AGAIN LATER');track('ad_rewarded',{id,ok:!!ok});return !!ok}catch(e){return false}finally{adBusy=false;AU.duck=1;applyVolumes();last=performance.now()}}
+async function rewardedReady(){if(!adsOn())return false;try{return !!(await withTimeout(window.PaperRun.isRewardedReady(),4000))}catch(e){return false}}
+/* Only ever called from a player's tap on a Watch Ad control, and only offered while adsOn() (capabilities.ads). */
+async function adRewarded(id,name){if(!adsOn())return false;if(adBusy)return false;adBusy=true;AU.duck=0;applyVolumes();
+ try{const ok=await withTimeout(window.PaperRun.showRewarded({adDisplayId:id,adDisplayName:name}),45000);if(!ok)toast('NO AD RIGHT NOW - TRY AGAIN LATER');track('ad_rewarded',{id,ok:!!ok});return !!ok}catch(e){return false}finally{adBusy=false;AU.duck=1;applyVolumes();last=performance.now()}}
 /* capped interstitial: at most every 2nd break, >=90s apart, never in the first 60s of a session. A failed or timed-out ad still counts toward the cap. */
 async function adInterstitial(){breaksSinceAd++;if(!runHost())return false;const now=Date.now();if(breaksSinceAd<2||now-lastAdAt<90000||sessionT<60)return false;if(adBusy)return false;adBusy=true;AU.duck=0;applyVolumes();
- try{const ok=await withTimeout(window.PaperAds.showInterstitial({adDisplayId:'siege_break',adDisplayName:'Siege Break'}),20000);track('ad_interstitial',{ok:!!ok});return !!ok}catch(e){return false}finally{lastAdAt=Date.now();breaksSinceAd=0;adBusy=false;AU.duck=1;applyVolumes();last=performance.now()}}
-function track(n,p){try{window.PaperAnalytics&&window.PaperAnalytics.recordCustomEvent(n,p||{})}catch(e){}}
+ try{const ok=await withTimeout(window.PaperRun.showInterstitial({adDisplayId:'siege_break',adDisplayName:'Siege Break'}),20000);track('ad_interstitial',{ok:!!ok});return !!ok}catch(e){return false}finally{lastAdAt=Date.now();breaksSinceAd=0;adBusy=false;AU.duck=1;applyVolumes();last=performance.now()}}
+function track(n,p){try{window.PaperRun&&window.PaperRun.track(n,p||{})}catch(e){}}
 /* ---------- scene flow ---------- */
 function musicFor(S){if(!S)return'title';if(S.boss)return'boss';if(S.mode==='endless')return'endless';return REALMS[S.cfg.r].music}
 function go(s){scene=s;BTN=[];focus=-1;press=null;sel=null;pick=null;aim=null;
- const mus={title:'title',map:'title',howto:'title',records:'title',settings:'title',credits:'title',shop:'shop',intro:'title'}[s];if(mus)playMusic(mus);
- if(s==='credits')credY=0;if(s==='intro'){treasuryReady=false;rewardedReady().then(v=>treasuryReady=v)}}
+ const mus={title:'title',map:'title',howto:'title',records:'title',settings:'title',credits:'title',shop:'shop',intro:'title',mail:'title',ranks:'title',controls:'title'}[s];if(mus)playMusic(mus);
+ if(s==='credits')credY=0;if(s==='mail')mailRefresh();if(s==='ranks')lbLoad();if(s!=='controls')rebind=null;if(s==='intro'){treasuryReady=false;rewardedReady().then(v=>treasuryReady=v)}}
 function openIntro(mode,li){pendingMode=mode;introLi=li;go('intro')}
-function startGame(mode,li,treasury){S=newGame(mode,li,SAVE.up);S.speed=SAVE.set.fast?2:1;if(treasury){S.gold+=100;S.treasury=1}paused=false;notice=null;hint=null;resultInfo=null;bgFor=null;EV=[];
+function startGame(mode,li,treasury){S=newGame(mode,li,SAVE.up);fcur=0;aimPt=null;S.speed=SAVE.set.fast?2:1;if(treasury){S.gold+=100;S.treasury=1}paused=false;notice=null;hint=null;resultInfo=null;bgFor=null;EV=[];
  SAVE.stats.plays++;if(mode==='daily'){if(SAVE.daily.k!==dayKey())SAVE.daily={k:dayKey(),best:0,plays:0,won:0};SAVE.daily.plays++}persist();scene='play';BTN=[];sel=null;pick=null;aim=null;playMusic(musicFor(S));
  track('level_start',{mode,li});
  if(mode==='camp'&&li===0)showHint('Tap a dashed paper pad next to the road to build a tower.','t_build',9);
@@ -481,10 +484,208 @@ function finish(){const r=S.result,st=starsFor(S);let seals=0,first=false,prev=0
  else{const w=r==='win'?S.nWaves:Math.max(0,S.wave-1);if(w>SAVE.daily.best)SAVE.daily.best=w;if(r==='win'&&!SAVE.daily.won){SAVE.daily.won=1;seals=15;first=true}else seals=Math.floor(w/3)}
  SAVE.seals+=seals;SAVE.stats.seals+=seals;persist();resultInfo={r,st,seals,first,prev,waves:Math.max(0,S.result==='win'?S.nWaves:S.wave-1)};resultT=0;scene='result';BTN=[];
  track(r==='win'?'level_win':'level_lose',{mode:S.mode,li:S.li,stars:st,wave:S.wave});
- playMusic(r==='win'?null:'defeat');if(r==='win'){stopMusic();sfx('win')}else sfx('lose');chanceReady=false;if(r!=='win'&&!S.chance&&S.mode==='camp')rewardedReady().then(v=>chanceReady=v)}
+ playMusic(r==='win'?null:'defeat');if(r==='win'){stopMusic();sfx('win')}else sfx('lose');chanceReady=false;if(r!=='win'&&!S.chance&&S.mode==='camp')rewardedReady().then(v=>chanceReady=v);runAfterFinish()}
 async function leaveResult(next){await adInterstitial();if(next==='next')openIntro('camp',Math.min(11,S.li+1));else if(next==='retry'){if(S.mode==='camp')openIntro('camp',S.li);else startGame(S.mode,0)}else go(S.mode==='camp'?'map':'title')}
 async function useChance(){const ok=await adRewarded('second_chance','Second Chance');if(ok&&S&&S.result==='lose'){secondChance(S);SAVE.stats.losses=Math.max(0,SAVE.stats.losses-1);persist();scene='play';BTN=[];sfx('reward');playMusic(musicFor(S));toast('THE CASTLE IS PATCHED UP!')}}
 async function useTreasury(){const ok=await adRewarded('royal_treasury','Royal Treasury');if(ok){sfx('reward');startGame(pendingMode,introLi,true);toast('ROYAL TREASURY: +100 GOLD')}}
+
+/* ---------- RUN.world features (v1.1.0): cloud save, Royal Mail rewards, leaderboards, challenges, haptics, reminder ---------- */
+/* Everything here is a no-op outside a real RUN host (window.PaperRun missing or not hosted). */
+const CKEY='paperKingdomSiege_v1';/* appStorage key: RUN rejects keys with a period */
+const RCUR='royal_seals';
+const STREAK_DAYS=[5,6,8,10,12,15,25];/* mirrors rundot/rewards.config.json siege_streak (display only; the server decides) */
+function RUNB(){return window.PaperRun||null}
+function onRun(){try{const R=RUNB();return !!(R&&R.hosted())}catch(e){return false}}
+/* Steam rule: every rewarded-ad control is gated on capabilities.ads through this, never on "is an ad ready" alone. */
+function adsOn(){try{const R=RUNB();return !!(R&&R.adsAvailable())}catch(e){return false}}
+/* ---------- cloud save ---------- */
+const CLOUD={canWrite:false,busy:false,dirty:0,saved:0,timer:0,status:'local',fails:0};
+function cloudMark(){CLOUD.dirty++;if(!CLOUD.canWrite||CLOUD.timer)return;CLOUD.timer=setTimeout(()=>{CLOUD.timer=0;cloudFlush()},CLOUD.fails?15000:2500)}
+function cloudFlush(){const R=RUNB();if(!R||!CLOUD.canWrite||CLOUD.busy||CLOUD.saved===CLOUD.dirty)return;const snap=CLOUD.dirty;CLOUD.busy=true;
+ let body;try{body=JSON.stringify(SAVE)}catch(e){CLOUD.busy=false;return}
+ R.cloudSet(CKEY,body).then(()=>{CLOUD.saved=Math.max(CLOUD.saved,snap);CLOUD.status='cloud';CLOUD.fails=0},()=>{CLOUD.status='retry';CLOUD.fails++}).finally(()=>{CLOUD.busy=false;if(CLOUD.saved!==CLOUD.dirty){CLOUD.dirty--;cloudMark()}})}
+function mergeSaves(a,b){const base=(b.n||0)>=(a.n||0)?b:a,o=base===a?b:a;const m=normalizeSave(JSON.parse(JSON.stringify(base)));
+ m.unlocked=Math.max(a.unlocked||1,b.unlocked||1);
+ for(let i=0;i<12;i++){const v=Math.max(a.stars[i]||0,b.stars[i]||0);if(v)m.stars[i]=v}
+ m.endBest=Math.max(a.endBest||0,b.endBest||0);
+ m.owned=[...new Set([...(a.owned||[]),...(b.owned||[])])];
+ for(const k of new Set([...Object.keys(a.up||{}),...Object.keys(b.up||{})]))m.up[k]=Math.max(a.up[k]||0,b.up[k]||0);
+ for(const k in m.stats)m.stats[k]=Math.max(a.stats[k]||0,b.stats[k]||0);
+ m.seen=Object.assign({},o.seen||{},base.seen||{});m.sweeps=Math.max(a.sweeps||0,b.sweeps||0);
+ if(o.daily&&o.daily.k===m.daily.k){m.daily.best=Math.max(m.daily.best||0,o.daily.best||0);m.daily.won=(m.daily.won||o.daily.won)?1:0;m.daily.plays=Math.max(m.daily.plays||0,o.daily.plays||0)}
+ else if(o.daily&&o.daily.k>m.daily.k)m.daily=Object.assign({},o.daily);
+ m.n=Math.max(a.n||0,b.n||0);return m}
+/* Load the cloud save. A failed read is not an empty save: this session then never writes to the cloud. */
+async function cloudBoot(){const R=RUNB();if(!R||!R.hosted())return;let raw;
+ try{raw=await R.cloudGet(CKEY)}catch(e){CLOUD.status='offline';return}
+ if(raw){let s=null;try{s=JSON.parse(raw)}catch(e){CLOUD.status='unreadable';return}
+  if(!s||s.v!==1){CLOUD.status='unknown';return}
+  SAVE=mergeSaves(SAVE,normalizeSave(s));try{applyVolumes()}catch(e){}}
+ CLOUD.canWrite=true;CLOUD.status='cloud';
+ try{localStorage.setItem(SKEY,JSON.stringify(SAVE))}catch(e){}
+ CLOUD.dirty++;cloudFlush()}/* first write also migrates old browser progress into the cloud */
+/* ---------- Royal Mail: Currency + Rewards (beta), paid by the server ---------- */
+const MAIL={list:null,loaded:false,busy:false};
+async function mailRefresh(){const R=RUNB();if(!R||!R.hosted())return;const l=await R.rewardsList();MAIL.list=Array.isArray(l)?l:null;MAIL.loaded=true}
+function mailStatus(id){return MAIL.list?MAIL.list.find(r=>r.rewardId===id)||null:null}
+function mailOn(){return onRun()&&!!(MAIL.list&&MAIL.list.length)}
+function dailyWonToday(){return SAVE.daily.k===dayKey()&&!!SAVE.daily.won}
+function mailBadge(){if(!mailOn())return false;const a=mailStatus('royal_stipend'),b=mailStatus('siege_streak');return !!((a&&a.claimable)||(b&&b.claimable&&dailyWonToday()))}
+/* Server seals are moved into the castle purse (SAVE.seals) with an idempotent spend, so they are never counted twice. */
+async function sweepSeals(){const R=RUNB();if(!R||!R.hosted()||!CLOUD.canWrite)return 0;const bal=await R.currencyBalance(RCUR);if(!(bal>0))return 0;
+ const key='sweep-'+(SAVE.sweeps||0);const ok=await R.currencySpend(RCUR,Math.floor(bal),key);if(!ok)return 0;
+ SAVE.sweeps=(SAVE.sweeps||0)+1;SAVE.seals+=Math.floor(bal);SAVE.stats.seals+=Math.floor(bal);persist();cloudFlush();return Math.floor(bal)}
+function mailErr(code){return({reward_not_ready:'ALREADY CLAIMED TODAY - BACK TOMORROW',reward_daily_limit:'BONUS USED TODAY',reward_already_claimed:'ALREADY CLAIMED',rewards_unavailable:'ROYAL MAIL IS RESTING - TRY LATER',reward_closed:'THIS REWARD IS CLOSED',rate_limited:'TOO FAST - TRY AGAIN IN A MOMENT',currency_max_balance:'YOUR PURSE IS FULL'})[code]||'COULD NOT CLAIM - TRY AGAIN'}
+async function mailClaim(id,entry){const R=RUNB();if(MAIL.busy||!R)return false;MAIL.busy=true;let ok=false;
+ try{const r=await R.rewardsClaim(id,entry);
+  if(r.ok){ok=true;const g=(r.result&&r.result.granted&&r.result.granted[RCUR])||0;const got=await sweepSeals();sfx('reward');
+   toast(got>0?'+'+got+' ROYAL SEALS!':(g>0?'+'+g+' SEALS KEPT SAFE ON RUN':'CLAIMED!'));track('reward_claim',{id,g})}
+  else{sfx('nope');toast(mailErr(r.code))}}
+ catch(e){toast(mailErr(''))}
+ finally{MAIL.busy=false;await mailRefresh()}return ok}
+async function mailAdBonus(){if(!adsOn()||MAIL.busy)return;const ok=await adRewarded('royal_mail_bonus','Royal Mail Bonus');if(ok)await mailClaim('mail_ad_bonus','ad-'+dayKey())}
+function fmtWait(ms){if(!(ms>0))return'SOON';const m=Math.ceil(ms/60000);return m>=60?Math.floor(m/60)+'H '+(m%60)+'M':m+'M'}
+function drawMail(){const c=ctx;deskBG(c,'#8a5a4a',91);header('ROYAL MAIL',null);c.save();c.translate(180,330);card(c,-160,-256,320,500,'#fbf4e2',111);c.restore();
+ c.save();sealIcon(c,150,92,1.4);ptext(c,''+SAVE.seals,166,93,16,'#3b2a1a','left',{sh:false,w:'900'});c.restore();
+ if(!MAIL.loaded){ptext(c,'OPENING THE ROYAL MAIL...',180,300,12,'#7a5a3a','center',{sh:false})}
+ else if(!mailOn()){wrapText(c,'The Royal Mail is not available right now. Your seals from battles still go straight into your purse.',180,260,250,16,11,'#3b2a1a','center')}
+ else{const st=mailStatus('royal_stipend'),sk=mailStatus('siege_streak'),ab=mailStatus('mail_ad_bonus');let y=118;
+  if(st){ptext(c,'ROYAL STIPEND',34,y,13,'#c8443a','left',{sh:false,w:'900'});ptext(c,'+'+(st.grant&&st.grant[RCUR]||3)+' seals every day you visit',34,y+17,9.5,'#7a5a3a','left',{sh:false});
+   btn('m_stipend',222,y-10,104,36,st.claimable?'CLAIM':'CLAIMED',()=>{if(!st.claimable){toast('NEXT IN '+fmtWait((st.nextClaimAt||0)-Date.now()));return}sfx('click');mailClaim('royal_stipend')},{fs:13,col:st.claimable?'#fff3c9':'#efe6d0',dis:MAIL.busy,sub:st.claimable?'':'NEXT '+fmtWait((st.nextClaimAt||0)-Date.now()),sfs:7});y+=62}
+  if(sk){const day=sk.day||1,n=Math.min(7,sk.days||7);ptext(c,'SIEGE STREAK',34,y,13,'#c8443a','left',{sh:false,w:'900'});
+   wrapText(c,'Win the Daily Siege, then claim the next day. Miss a day and the streak starts again at day 1.',34,y+16,290,13,9.5,'#7a5a3a','left');y+=48;
+   for(let i=0;i<n;i++){const x=38+i*41,cur=i===day-1,done=i<day-1;c.save();pfill(c,cc=>rr(cc,x,y,36,48,4),cur?'#fff3c9':done?'#e6dcc4':'#f6efdc',{d:cur?2.4:1.2});if(cur){c.strokeStyle='#c8443a';c.lineWidth=1.6;rr(c,x-1,y-1,38,50,5);c.stroke()}
+    ptext(c,'DAY '+(i+1),x+18,y+9,7.5,'#7a5a3a','center',{sh:false});sealIcon(c,x+18,y+25,1);ptext(c,'+'+STREAK_DAYS[i],x+18,y+41,9,done?'#a89a86':'#3b2a1a','center',{sh:false,w:'900'});if(done)ptext(c,'\u2714',x+29,y+16,10,'#3c9a52','center',{sh:false});c.restore()}
+   y+=60;const won=dailyWonToday(),dayL=SAVE.unlocked<3;
+   if(sk.claimable&&won)btn('m_streak',60,y,240,40,'CLAIM DAY '+day,()=>{sfx('click');mailClaim('siege_streak')},{fs:15,col:'#fff3c9',dis:MAIL.busy});
+   else if(sk.claimable)btn('m_daily',60,y,240,40,dayL?'DAILY SIEGE LOCKED':'PLAY TODAY\'S DAILY SIEGE',()=>{if(dayL){sfx('nope');toast('BEAT LEVEL 2 TO UNLOCK THE DAILY SIEGE');return}sfx('click');openIntro('daily',0)},{fs:13,dis:dayL,sub:dayL?'BEAT LEVEL 2 FIRST':'WIN IT TO CLAIM DAY '+day,sfs:8});
+   else ptext(c,'DAY CLAIMED - NEXT IN '+fmtWait((sk.nextClaimAt||0)-Date.now()),180,y+20,11,'#3c9a52','center',{sh:false,w:'900'});y+=58}
+  if(ab&&adsOn()){btn('m_adbonus',60,y,240,40,'BONUS SEALS',()=>{if(!ab.claimable){toast('BONUS USED TODAY');return}sfx('click');mailAdBonus()},{fs:14,col:'#f6e3a0',dis:MAIL.busy||!ab.claimable,sub:ab.claimable?'WATCH AN AD: +'+(ab.grant&&ab.grant[RCUR]||5)+' SEALS':'USED TODAY - BACK TOMORROW',sfs:8});y+=50}
+  ptext(c,'Seals from the Royal Mail go into your Workshop purse.',180,Math.max(y+8,500),8.5,'#7a5a3a','center',{sh:false})}
+ btn('back',10,596,96,34,'< BACK',()=>{sfx('back');go('title')},{fs:13})}
+/* ---------- leaderboards + "beat my score" challenges ---------- */
+const LB={view:'endless',data:null,loading:false,back:'title',err:false};
+let CHALLENGE=null;
+function lbFmt(mode,s){return mode==='endless'?'WAVE '+s:Math.floor(s/100)+' WAVES \u2022 '+(s%100)+'\u2665'}
+function lbScore(mode,waves,hearts){return mode==='endless'?waves:waves*100+Math.max(0,Math.min(99,Math.ceil(hearts||0)))}
+async function lbLoad(){const R=RUNB();if(!R||!R.hosted())return;LB.loading=true;LB.err=false;LB.data=null;const v=LB.view;
+ const d=await R.lbPodium({mode:v,period:v==='daily'?'daily':'alltime',topCount:10,contextAhead:1,contextBehind:1});if(LB.view!==v)return;LB.loading=false;LB.data=d;LB.err=!d}
+function openRanks(view,back){LB.view=view||'endless';LB.back=back||scene;go('ranks')}
+function drawRanks(){const c=ctx;deskBG(c,'#4f6a7a',97);header('LEADERBOARDS',null);c.save();c.translate(180,334);card(c,-160,-238,320,470,'#fbf4e2',121);c.restore();
+ btn('lb_endless',30,64,146,30,'ENDLESS',()=>{if(LB.view!=='endless'){LB.view='endless';sfx('page');lbLoad()}},{fs:12,col:LB.view==='endless'?'#fff3c9':'#e6dcc4'});
+ btn('lb_daily',184,64,146,30,'DAILY SIEGE',()=>{if(LB.view!=='daily'){LB.view='daily';sfx('page');lbLoad()}},{fs:12,col:LB.view==='daily'?'#fff3c9':'#e6dcc4'});
+ ptext(c,LB.view==='endless'?'MOST WAVES HELD - ALL TIME':'TODAY\'S DAILY SIEGE (RESETS AT MIDNIGHT UTC)',180,116,9.5,'#7a5a3a','center',{sh:false,w:'900'});
+ const d=LB.data;if(LB.loading)ptext(c,'READING THE ROYAL SCROLL...',180,300,11,'#7a5a3a','center',{sh:false});
+ else if(LB.err)wrapText(c,'The leaderboard could not be read right now. Try again in a little while.',180,280,240,15,11,'#3b2a1a','center');
+ else if(d){const top=(d.context&&d.context.topEntries)||d.entries||[];const me=d.context&&d.context.playerEntry;let y=140;
+  if(!top.length)wrapText(c,'No scores yet. Be the first name on the scroll!',180,280,240,15,11,'#3b2a1a','center');
+  top.slice(0,10).forEach((e,i)=>{const mine=me&&e.profileId===me.profileId;if(mine){c.fillStyle='rgba(244,197,66,.35)';rr(c,30,y-10,300,20,3);c.fill()}
+   ptext(c,'#'+(e.rank||i+1),40,y,10,'#c8443a','left',{sh:false,w:'900'});ptext(c,String(e.username||'Player').slice(0,16),76,y,10,'#3b2a1a','left',{sh:false});ptext(c,lbFmt(LB.view,e.score||0),322,y,10,'#3b2a1a','right',{sh:false,w:'900'});y+=24});
+  if(me&&!top.some(e=>e.profileId===me.profileId)){y+=6;c.fillStyle='rgba(244,197,66,.35)';rr(c,30,y-10,300,20,3);c.fill();ptext(c,'#'+(me.rank||'?'),40,y,10,'#c8443a','left',{sh:false,w:'900'});ptext(c,'YOU',76,y,10,'#3b2a1a','left',{sh:false,w:'900'});ptext(c,lbFmt(LB.view,me.score||0),322,y,10,'#3b2a1a','right',{sh:false,w:'900'})}
+  else if(!me)ptext(c,'Play '+(LB.view==='endless'?'Endless Siege':'today\'s Daily Siege')+' to get on the scroll.',180,520,9,'#7a5a3a','center',{sh:false})}
+ btn('back',10,596,96,34,'< BACK',()=>{sfx('back');go(LB.back==='ranks'?'title':LB.back)},{fs:13});btn('lb_refresh',254,596,96,34,'REFRESH',()=>{sfx('click');lbLoad()},{fs:12})}
+function runAfterFinish(){cloudFlush();const R=RUNB();const ri=resultInfo;if(!R||!R.hosted()||!S||!ri)return;
+ if(S.mode==='endless'||S.mode==='daily'){const score=lbScore(S.mode,ri.waves,S.hearts);ri.score=score;
+  if(CHALLENGE&&CHALLENGE.mode===S.mode)ri.beat=score>CHALLENGE.score;
+  if(score>0){const dur=Math.max(5,Math.min(21600,Math.round(S.t)));
+   R.lbSubmit({score,duration:dur,mode:S.mode,period:S.mode==='daily'?'daily':'alltime',metadata:{waves:ri.waves,kills:S.kills,v:VERSION}}).then(r=>{if(r&&r.accepted&&r.rank)ri.rank=r.rank;else if(r&&r.accepted===false)ri.rankMsg='YOUR BEST SCORE STAYS ON THE BOARD'})}}
+ if(S.mode==='daily'){scheduleReminder();mailRefresh()}}
+async function shareChallenge(){const R=RUNB();const ri=resultInfo;if(!R||!R.hosted()||!S||!ri)return;const mode=S.mode,score=ri.score||lbScore(mode,ri.waves,S.hearts);
+ const title=mode==='endless'?'I held '+ri.waves+' waves in Endless Siege. Beat that!':'Beat my Daily Siege: '+ri.waves+' waves!';
+ const r=await R.share({shareParams:{challengeType:mode,scoreToBeat:String(score),waves:String(ri.waves),dayKey:String(dayKey())},metadata:{title,description:'Paper Kingdom Siege by Retro Gaming Dad. Can you hold the castle longer?'},slug:mode==='endless'?'endless-challenge':'daily-challenge'});
+ if(r&&r.shareUrl){toast('CHALLENGE LINK READY - SEND IT!');track('share_challenge',{mode})}else toast('COULD NOT MAKE A LINK - TRY AGAIN')}
+async function intentBoot(){const R=RUNB();if(!R||!R.hosted())return;const it=await R.launchIntent();const p=it&&it.params;
+ if(it&&it.kind==='share'&&p&&(p.challengeType==='endless'||p.challengeType==='daily')){CHALLENGE={mode:p.challengeType,score:parseInt(p.scoreToBeat,10)||0,waves:parseInt(p.waves,10)||0};track('challenge_open',{mode:CHALLENGE.mode})}}
+function drawChallengeBanner(){if(!CHALLENGE)return;const c=ctx,ch=CHALLENGE,lk=ch.mode==='endless'?SAVE.unlocked<5:SAVE.unlocked<3;
+ btn('challenge_go',40,250,280,44,'FRIEND\'S CHALLENGE!',()=>{if(lk){sfx('nope');toast(ch.mode==='endless'?'BEAT LEVEL 4 TO UNLOCK ENDLESS, THEN TRY IT':'BEAT LEVEL 2 TO UNLOCK DAILY SIEGE, THEN TRY IT');return}sfx('horn');openIntro(ch.mode,0)},{fs:14,col:'#fff3c9',sub:'BEAT '+ch.waves+' WAVES IN '+(ch.mode==='endless'?'ENDLESS SIEGE':'THE DAILY SIEGE')+(lk?' (LOCKED FOR NOW)':''),sfs:8})}
+/* ---------- haptics (RUN phones; Settings > VIBRATION) ---------- */
+let hapT=0;const HAPMAP={build:'light',reward:'success',buy:'success',win:'success',lose:'error',leak:'warning',boss:'heavy'};
+function hapt(n){try{const st=HAPMAP[n];if(!st||!SAVE.set.haptics)return;const R=RUNB();if(!R||!R.hapticsAvailable||!R.hapticsAvailable())return;const now=performance.now();if(now-hapT<(st==='warning'?900:150))return;hapT=now;R.haptic(st)}catch(e){}}
+/* ---------- opt-in Daily Siege reminder (local notification; on RUN web it lands in the bell inbox) ---------- */
+async function scheduleReminder(){if(!SAVE.set.remind)return;const R=RUNB();if(!R||!R.hosted())return;const d=new Date(),t=new Date(d.getFullYear(),d.getMonth(),d.getDate()+1,18,0,0);
+ const delay=Math.max(60,Math.min(7*86400-60,Math.round((t-d)/1000)));
+ await R.notifSchedule({channels:['local'],title:'A new Daily Siege is marching in',body:'Fresh paper armies are on the road. Hold the castle and keep your Siege Streak going!',delaySeconds:delay,notificationId:'daily_siege'})}
+async function toggleReminder(){const R=RUNB();if(!R||!R.hosted())return;
+ if(SAVE.set.remind){SAVE.set.remind=false;persist();R.notifCancel('daily_siege');toast('DAILY REMINDER OFF');return}
+ const st=await R.notifPermission();if(st==='askable'||st==='quiet')await R.notifRequest();
+ SAVE.set.remind=true;persist();await scheduleReminder();
+ toast(st==='unsupported'?'REMINDERS GO TO YOUR RUN BELL INBOX':st==='blocked'?'ALLOW RUN NOTIFICATIONS IN YOUR PHONE SETTINGS':'DAILY REMINDER ON - 6 PM TOMORROW')}
+/* ---------- boot ---------- */
+function runBoot(){let done=false;const start=()=>{if(done)return;done=true;const R=RUNB();if(!R||!R.hosted())return;
+  cloudBoot().then(()=>mailRefresh()).then(()=>sweepSeals()).catch(()=>{});intentBoot();R.onPause(()=>cloudFlush())};
+ if(window.PaperRun&&window.PaperRun.state&&window.PaperRun.state.ready)start();else window.addEventListener('paperrun:ready',start)}
+runBoot();
+
+/* ---------- controls (v1.1.0): rebindable keys, controller support, keyboard/controller field cursor ---------- */
+const ACTIONS=[['ok','SELECT / TAP','Enter'],['wave','START / NEXT WAVE',' '],['ink','INK STORM','1'],['wall','PAPER WALL','2'],['speed','SPEED x1 / x2','f'],['pause','PAUSE','p'],
+ ['up','MOVE UP','ArrowUp'],['down','MOVE DOWN','ArrowDown'],['left','MOVE LEFT','ArrowLeft'],['right','MOVE RIGHT','ArrowRight'],['next','NEXT BUTTON','Tab']];
+function defKeys(){const o={};for(const a of ACTIONS)o[a[0]]=a[2];return o}
+function keyMap(){return Object.assign(defKeys(),SAVE.keys||{})}
+function normKey(k){return k&&k.length===1?k.toLowerCase():k}
+function keyName(k){if(k===' ')return'SPACE';const ar={ArrowUp:'\u2191 UP',ArrowDown:'\u2193 DOWN',ArrowLeft:'\u2190 LEFT',ArrowRight:'\u2192 RIGHT'};if(ar[k])return ar[k];if(!k)return'?';return k.length===1?k.toUpperCase():k.toUpperCase().slice(0,9)}
+function actionFor(k){const m=keyMap(),nk=normKey(k);for(const a in m)if(normKey(m[a])===nk)return a;return null}
+let rebind=null,ctlMode=false,fcur=0,aimPt=null,padPrev={},padRep=0,padRepDir='';
+function assignKey(action,k){if(['Shift','Control','Alt','Meta','CapsLock','Escape','Dead','Unidentified'].includes(k))return false;const m=keyMap(),old=m[action];
+ for(const a in m)if(a!==action&&normKey(m[a])===normKey(k))m[a]=old;/* swap so no action is ever left without a key */
+ m[action]=k;SAVE.keys=m;persist();sfx('equip');return true}
+const DIRS={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
+function menuNav(a){if(a==='up'||a==='left'){focus=BTN.length?(focus-1+BTN.length)%BTN.length:-1;return}
+ if(a==='down'||a==='right'||a==='next'){focus=BTN.length?(focus+1)%BTN.length:-1;return}
+ if(a==='ok'){if(focus>=0&&BTN[focus]&&!BTN[focus].dis)BTN[focus].fn()}}
+function focusCard(dir){const idx=[];BTN.forEach((b,i)=>{if(isCardBtn(b))idx.push(i)});if(!idx.length)return;const k=idx.indexOf(focus);focus=k<0?idx[dir>0?0:idx.length-1]:idx[(k+dir+idx.length)%idx.length]}
+function curPad(){if(!S||!S.pads.length)return null;if(fcur>=S.pads.length||fcur<0)fcur=0;return S.pads[fcur]}
+function moveCursor(dx,dy){const c=curPad();if(!c)return;let best=-1,bs=1e9;S.pads.forEach((q,i)=>{if(q===c)return;const vx=q.x-c.x,vy=q.y-c.y,al=vx*dx+vy*dy;if(al<=4)return;const pe=Math.abs(vx*dy-vy*dx),sc=al+pe*2;if(sc<bs){bs=sc;best=i}});
+ if(best>=0){fcur=best;sfx('tick')}}
+function startAim(){const c=curPad();aimPt=aimPt||(c?{x:c.x,y:c.y}:{x:180,y:320})}
+function moveAim(dx,dy){if(!aimPt)startAim();aimPt.x=Math.max(10,Math.min(350,aimPt.x+dx));aimPt.y=Math.max(60,Math.min(570,aimPt.y+dy))}
+function backFrom(s){if(s==='howto'&&howBack==='play'){howBack='title';scene='play';BTN=[];return}
+ go({intro:pendingMode==='camp'?'map':'title',controls:'settings',ranks:LB.back&&LB.back!=='ranks'?LB.back:'title'}[s]||'title')}
+function doAction(a){
+ if(scene==='play'&&S&&!S.result){
+  if(a==='pause'||a==='back'){if(notice){notice=null;return}if(aim||sel){aim=null;sel=null;aimPt=null;focus=-1;return}paused=!paused;sfx('pause');return}
+  if(paused){menuNav(a);return}
+  if(notice&&(a==='ok'||a==='wave')){notice=null;return}
+  if(a==='wave'){if(S.phase==='ready'||S.phase==='gap'){const b=startWave(S);sfx('horn');if(b)sfx('coin')}return}
+  if(a==='ink'){aim=S.ink.cd>0?null:'ink';if(aim&&ctlMode)startAim();return}
+  if(a==='wall'){if(wallUnlocked(S)){aim=S.wall.cd>0?null:'wall';if(aim&&ctlMode)startAim()}return}
+  if(a==='speed'){S.speed=S.speed===2?1:2;sfx('speed');return}
+  ctlMode=true;
+  if(aim){if(a==='ok'){startAim();handlePlayTap(aimPt.x,aimPt.y,null,false);if(!aim)aimPt=null;return}const d=DIRS[a];if(d)moveAim(d[0]*14,d[1]*14);return}
+  if(sel){if(a==='ok'){if(focus>=0&&BTN[focus]&&isCardBtn(BTN[focus])){if(!BTN[focus].dis)BTN[focus].fn()}else focusCard(1);return}
+   if(a==='up'||a==='left'){focusCard(-1);return}if(a==='down'||a==='right'||a==='next'){focusCard(1);return}return}
+  if(a==='next'){focus=BTN.length?(focus+1)%BTN.length:-1;return}
+  if(a==='ok'){if(focus>=0&&BTN[focus]){if(!BTN[focus].dis)BTN[focus].fn();return}const p=curPad();if(p){if(hint)hint=null;handlePlayTap(p.x,p.y,null,false);focus=-1}return}
+  const d=DIRS[a];if(d){focus=-1;moveCursor(d[0],d[1])}return}
+ if(a==='back'||a==='pause'){if(scene!=='title'&&scene!=='play'&&scene!=='result'){sfx('back');backFrom(scene)}return}
+ if(['wave','ink','wall','speed'].includes(a))return;
+ menuNav(a)}
+/* ---------- controller: RUN's normalized gamepad API (Steam Deck / Steam Input / Backbone) with the Web Gamepad API as fallback ---------- */
+function readPad(){const R=RUNB();let list=null;try{list=R&&R.pads?R.pads():null}catch(e){list=null}
+ if(list&&list.length){const p=list[0],b=p.buttons||{},P=n=>!!(b[n]&&b[n].pressed);return{a:P('a'),b:P('b'),x:P('x'),y:P('y'),lb:P('leftBumper'),rb:P('rightBumper'),start:P('start'),select:P('select'),up:P('dpadUp'),down:P('dpadDown'),left:P('dpadLeft'),right:P('dpadRight'),lx:(p.axes&&p.axes.leftX)||0,ly:(p.axes&&p.axes.leftY)||0}}
+ if(!navigator.getGamepads)return null;let gp=null;try{for(const g of navigator.getGamepads())if(g&&g.connected){gp=g;break}}catch(e){return null}if(!gp)return null;const B=i=>!!(gp.buttons[i]&&gp.buttons[i].pressed);
+ return{a:B(0),b:B(1),x:B(2),y:B(3),lb:B(4),rb:B(5),select:B(8),start:B(9),up:B(12),down:B(13),left:B(14),right:B(15),lx:gp.axes[0]||0,ly:gp.axes[1]||0}}
+function padAct(a){if(rebind){if(a==='back'){rebind=null;sfx('back')}return}audioInit();ctlMode=true;doAction(a)}
+function pollPads(dt){const g=readPad();if(!g){padPrev={};padRepDir='';return}if(adBusy){padPrev=g;return}
+ const map=[['a','ok'],['b','back'],['x','wave'],['y','speed'],['lb','ink'],['rb','wall'],['start','pause'],['select','next']];
+ for(const [k,a] of map)if(g[k]&&!padPrev[k])padAct(a);
+ let dir='';if(g.up||g.ly<-.55)dir='up';else if(g.down||g.ly>.55)dir='down';else if(g.left||g.lx<-.55)dir='left';else if(g.right||g.lx>.55)dir='right';
+ if(scene==='play'&&aim&&!paused&&(Math.abs(g.lx)>.2||Math.abs(g.ly)>.2)){ctlMode=true;moveAim(g.lx*230*dt,g.ly*230*dt);if(!(g.up||g.down||g.left||g.right))dir=''}
+ if(dir){if(dir!==padRepDir){padRepDir=dir;padRep=.34;padAct(dir)}else{padRep-=dt;if(padRep<=0){padRep=.14;padAct(dir)}}}else padRepDir='';
+ padPrev=g}
+/* ---------- cursor drawing ---------- */
+function drawCtl(){if(scene!=='play'||!ctlMode||!S||S.result||paused)return;const c=ctx;c.save();
+ if(aim){const p=aimPt||{x:180,y:320};c.strokeStyle='#c8443a';c.lineWidth=2;c.setLineDash([4,3]);circ(c,p.x,p.y,aim==='ink'?30:16);c.stroke();c.setLineDash([]);c.beginPath();c.moveTo(p.x-8,p.y);c.lineTo(p.x+8,p.y);c.moveTo(p.x,p.y-8);c.lineTo(p.x,p.y+8);c.stroke()}
+ else if(!sel){const p=curPad();if(p){const r=19+Math.sin(T*6)*2;c.strokeStyle='#c8443a';c.lineWidth=2.2;c.setLineDash([5,3]);circ(c,p.x,p.y,r);c.stroke()}}
+ c.restore()}
+/* ---------- controls screen ---------- */
+function drawControls(){const c=ctx;deskBG(c,'#6a6a50',63);header('CONTROLS',null);c.save();c.translate(180,326);card(c,-160,-258,320,508,'#fbf4e2',83);c.restore();const m=keyMap();
+ ptext(c,'KEYBOARD - TAP A KEY TO CHANGE IT',180,82,9.5,'#c8443a','center',{sh:false,w:'900'});
+ ACTIONS.forEach((a,i)=>{const y=94+i*30;ptext(c,a[1],34,y+13,10.5,'#3b2a1a','left',{sh:false,w:'900'});
+  btn('k_'+a[0],214,y,114,26,rebind===a[0]?'PRESS A KEY':keyName(m[a[0]]),()=>{rebind=a[0];sfx('click')},{fs:rebind===a[0]?9:11,col:rebind===a[0]?'#f6e3a0':'#fbf4e2'})});
+ let y=436;ptext(c,'CONTROLLER',180,y,10,'#c8443a','center',{sh:false,w:'900'});y+=17;
+ ['A: select / tap     B: back / cancel','X: start wave     Y: speed x1 / x2','LB: ink storm     RB: paper wall','START: pause     D-PAD / STICK: move & aim','TOUCH: tap pads, towers and buttons','ESC always backs out. ESC cancels a key change.'].forEach(t=>{ptext(c,t,180,y,9,'#3b2a1a','center',{sh:false});y+=15});
+ btn('back',10,596,96,34,'< BACK',()=>{sfx('back');rebind=null;go('settings')},{fs:13});
+ btn('k_reset',224,596,126,34,'RESET KEYS',()=>{SAVE.keys=null;rebind=null;persist();sfx('click');toast('KEYS RESET')},{fs:12})}
 
 /* ---------- UI kit ---------- */
 function btn(id,x,y,w,h,label,fn,o){o=o||{};const b={id,x,y,w,h,fn,dis:!!o.dis};BTN.push(b);const idx=BTN.length-1;const pr=press&&press.id===id&&!b.dis,fo=focus===idx;const c=ctx;
@@ -542,7 +743,9 @@ function drawTitle(){const c=ctx;c.fillStyle='#bfe0f2';c.fillRect(0,0,W,H);grain
  btn('daily',186,502,148,36,'DAILY SIEGE',()=>{if(dayL){sfx('nope');toast('BEAT LEVEL 2 TO UNLOCK THE DAILY SIEGE');return}sfx('click');openIntro('daily',0)},{fs:13,dis:dayL,sub:dayL?'LOCKED - BEAT LV 2':(SAVE.daily.k===dayKey()&&SAVE.daily.won?'DONE TODAY \u2714':'NEW TODAY'),sfs:8});
  btn('shop',26,546,148,32,'WORKSHOP',()=>{sfx('click');go('shop')},{fs:13});btn('records',186,546,148,32,'RECORDS',()=>{sfx('click');go('records')},{fs:13});
  btn('howto',26,586,98,30,'HOW TO',()=>{sfx('click');howPage=0;go('howto')},{fs:12});btn('settings',131,586,98,30,'SETTINGS',()=>{sfx('click');go('settings')},{fs:12});btn('credits',236,586,98,30,'CREDITS',()=>{sfx('click');go('credits')},{fs:12});
- ptext(c,'v'+VERSION,352,632,8,'rgba(40,30,20,.6)','right',{sh:false});
+ ptext(c,'v'+VERSION,352,632,8,'rgba(40,30,20,.6)','right',{sh:false});ptext(c,'Made by Retrogamingdad',8,632,8,'rgba(40,30,20,.6)','left',{sh:false});
+ if(mailOn()){const bd=mailBadge();btn('mail',252,204,96,30,'ROYAL MAIL',()=>{sfx('click');go('mail')},{fs:11,col:bd?'#fff3c9':'#fbf4e2'});if(bd){pfill(c,cc=>circ(cc,344,206,8),'#c8443a',{d:1.4});ptext(c,'!',344,207,11,'#fff','center',{sh:false,w:'900'})}}
+ drawChallengeBanner();
  if(!AU.ctx)ptext(c,'TAP ANYWHERE FOR SOUND',180,214,9,'#7a5a3a','center',{sh:false})}
 /* ---------- map ---------- */
 const NODE_POS=[[90,190],[250,270],[110,360],[250,450]];
@@ -581,7 +784,7 @@ function drawIntro(){const c=ctx;const mode=pendingMode,li=introLi;deskBG(c,'#7a
  else{const m=modsFor('daily',dayKey())._m;ptext(c,'TODAY: '+m.name,tx,y,11,'#c8443a','left',{sh:false});y+=16;wrapText(c,m.desc+'. Win once today for 15 seals.',tx,y,180,13,10,'#3b2a1a','left');y+=48;ptext(c,'TODAY BEST: '+(SAVE.daily.k===dayKey()?SAVE.daily.best:0)+' WAVES',tx,y,10,'#3b2a1a','left',{sh:false})}
  ptext(c,'FOES',44,326,11,'#3b2a1a','left',{sh:false});const pool=mode==='daily'?ENDLESS.pool.concat(['giant']):mode==='endless'?ENDLESS.pool.concat(['giant','dragon']):cfg.pool.concat(cfg.boss||[]);pool.forEach((t,i)=>{const x=60+(i%5)*56,yy=354+Math.floor(i/5)*42;miniEnemy(c,t,x,yy,ENEMIES[t].boss?.62:1.15);if(!SAVE.seen['e_'+t]){ptext(c,'NEW',x+14,yy-18,8,'#fff','center',{stroke:2.4,sc:'#c8443a',sh:false})}});
  btn('defend',60,452,240,50,'DEFEND!',()=>{sfx('horn');startGame(mode,li)},{fs:22,col:'#fff3c9'});
- btn('treasury',60,510,240,40,'ROYAL TREASURY',()=>{sfx('click');useTreasury()},{fs:13,col:'#f6e3a0',sub:runHost()?(treasuryReady?'WATCH AN AD: START WITH +100 GOLD':'AD LOADING...'):'+100 GOLD WITH AN AD (ON RUN.WORLD)',sfs:8,icon:(cc,x,y)=>{coinIcon(cc,x+20,y+20,1.3)}});
+ if(adsOn())btn('treasury',60,510,240,40,'ROYAL TREASURY',()=>{if(!treasuryReady){toast('NO AD RIGHT NOW - TRY AGAIN SOON');rewardedReady().then(v=>treasuryReady=v);return}sfx('click');useTreasury()},{fs:13,col:'#f6e3a0',sub:treasuryReady?'WATCH AN AD: START WITH +100 GOLD':'AD LOADING...',sfs:8,icon:(cc,x,y)=>{coinIcon(cc,x+20,y+20,1.3)}});
  btn('back',10,596,96,34,'< BACK',()=>{sfx('back');go(mode==='camp'?'map':'title')},{fs:13})}
 
 /* ---------- play scene ---------- */
@@ -630,7 +833,7 @@ function drawHUD(){const c=ctx;pfill(c,cc=>tornPath(cc,-4,-6,368,46,4,1.6),'#fbf
   c.save();if(!p.ok)c.globalAlpha=.45;pfill(c,cc=>circ(cc,x,y,r),aim===p.id?'#fff3c9':'#fbf4e2',{d:3});if(p.ok&&p.a.cd>0){c.fillStyle='rgba(60,40,20,.35)';c.beginPath();c.moveTo(x,y);c.arc(x,y,r,-Math.PI/2,-Math.PI/2+TAU*p.a.cd/p.a.max);c.closePath();c.fill()}
   p.draw(c,x,y-4);ptext(c,p.ok?(p.a.cd>0?Math.ceil(p.a.cd)+'s':p.lbl):'LV2',x,y+13,8,'#3b2a1a','center',{sh:false});if(p.ok&&p.a.cd<=0){c.strokeStyle='rgba(200,68,58,'+(.4+Math.sin(T*5)*.3)+')';c.lineWidth=2;circ(c,x,y,r+2);c.stroke()}c.restore()}
  if(S.phase==='ready'||S.phase==='gap'){const ready=S.phase==='ready';const pul=ready?Math.sin(T*5)*2:0;
-  btn('wave',240-pul,590-pul,112+pul*2,40+pul,ready?'START WAVE':'NEXT WAVE',()=>{const b=startWave(S);sfx('horn');if(b){S.fx.push({k:'pop',x:296,y:580,txt:'+'+b+' EARLY',l:1.2,L:1.2});sfx('coin')}},{fs:13,col:ready?'#fff3c9':'#efe6d0',sub:ready?'SPACE':Math.ceil(S.gap)+'s \u2022 +'+Math.ceil(S.gap)*2+' GOLD',sfs:8});
+  btn('wave',240-pul,590-pul,112+pul*2,40+pul,ready?'START WAVE':'NEXT WAVE',()=>{const b=startWave(S);sfx('horn');if(b){S.fx.push({k:'pop',x:296,y:580,txt:'+'+b+' EARLY',l:1.2,L:1.2});sfx('coin')}},{fs:13,col:ready?'#fff3c9':'#efe6d0',sub:ready?keyName(keyMap().wave):Math.ceil(S.gap)+'s \u2022 +'+Math.ceil(S.gap)*2+' GOLD',sfs:8});
   const ts=nextTypes();ts.forEach((t,i)=>{const x=346-i*24,y=572;pfill(c,cc=>circ(cc,x,y,10),'rgba(251,244,226,.9)',{d:1.4});miniEnemy(c,t,x,y+3,.62)})}}
 function drawSelCard(){const c=ctx;if(sel.p&&!sel.p.t){const p=sel.p,w=336,h=156,{x,y}=popPos(p.x,p.y,w,h);SELBOX={x:x-6,y:y-6,w:w+12,h:h+12,kind:'build'};c.save();pfill(c,cc=>tornPath(cc,x,y,w,h,11,1.4),'#fbf4e2',{d:4});grainOver(c,cc=>tornPath(cc,x,y,w,h,11,1.4),.9);tape(c,x+w/2,y+1,44,0);
   const un=unlockedTowers(S);if(pick){ptext(c,TOWERS[pick].name,x+w/2,y+14,11,'#3b2a1a','center',{sh:false,w:'900'});ptext(c,TOWERS[pick].tag,x+w/2,y+27,8.5,'#7a5a3a','center',{sh:false})}else{ptext(c,'BUILD A TOWER',x+w/2,y+14,11,'#3b2a1a','center',{sh:false,w:'900'});ptext(c,'TAP ONCE TO PREVIEW, AGAIN TO BUILD',x+w/2,y+27,8,'#7a5a3a','center',{sh:false})}
@@ -669,9 +872,11 @@ function drawResult(){drawPlay();BTN=[];const c=ctx,R=resultInfo;c.fillStyle='rg
  if(S.mode==='endless')rows[0]=['BEST EVER','WAVE '+SAVE.endBest];rows.forEach((r,i)=>{ptext(c,r[0],62,262+i*20,10,'#7a5a3a','left',{sh:false});ptext(c,r[1],298,262+i*20,11,'#3b2a1a','right',{sh:false,w:'900'})});
  c.save();sealIcon(c,124,352,1.3);ptext(c,'+'+R.seals+' ROYAL SEALS',140,353,12,'#c8443a','left',{sh:false,w:'900'});c.restore();if(R.first&&S.mode==='camp'&&win&&S.li<11&&S.li+1<SAVE.unlocked)ptext(c,'LEVEL '+(S.li+2)+' UNLOCKED!',180,374,10,'#3c9a52','center',{sh:false});
  if(S.mode==='camp'&&win&&S.li===11)ptext(c,'THE PAPER THRONE IS SAFE!',180,374,10,'#3c9a52','center',{sh:false});
- let y=390;if(!win&&S.mode==='camp'&&!S.chance){btn('chance',50,y,260,42,'SECOND CHANCE',()=>{sfx('click');useChance()},{fs:15,col:'#f6e3a0',sub:runHost()?(chanceReady?'WATCH AN AD: PATCH THE CASTLE TO 10 HEARTS':'AD LOADING...'):'PATCH THE CASTLE WITH AN AD (ON RUN.WORLD)',sfs:7.5});y+=50}
+ if((S.mode==='endless'||S.mode==='daily')&&onRun()){const t=R.rank?'RANK #'+R.rank+(S.mode==='daily'?' TODAY':' ALL TIME'):(R.rankMsg||'');if(t)ptext(c,t,180,374,10,'#3c9a52','center',{sh:false,w:'900'});if(CHALLENGE&&CHALLENGE.mode===S.mode&&R.beat!=null)ptext(c,R.beat?'YOU BEAT YOUR FRIEND\'S CHALLENGE!':'YOUR FRIEND HELD '+CHALLENGE.waves+' WAVES - TRY AGAIN!',180,384,8.5,R.beat?'#3c9a52':'#c8443a','center',{sh:false})}
+ let y=390;if(!win&&S.mode==='camp'&&!S.chance&&adsOn()){btn('chance',50,y,260,42,'SECOND CHANCE',()=>{if(!chanceReady){toast('NO AD RIGHT NOW - TRY AGAIN SOON');rewardedReady().then(v=>chanceReady=v);return}sfx('click');useChance()},{fs:15,col:'#f6e3a0',sub:chanceReady?'WATCH AN AD: PATCH THE CASTLE TO 10 HEARTS':'AD LOADING...',sfs:7.5});y+=50}
  if(S.mode==='camp'&&win&&S.li<11)btn('next',50,y,260,44,'NEXT LEVEL',()=>{sfx('click');leaveResult('next')},{fs:17,col:'#fff3c9'}),y+=52;
- btn('retry',50,y,126,38,win?'REPLAY':'RETRY',()=>{sfx('click');leaveResult('retry')},{fs:14,col:(!win&&S.chance)||S.mode!=='camp'?'#fff3c9':'#fbf4e2'});btn('tomap',184,y,126,38,S.mode==='camp'?'MAP':'MENU',()=>{sfx('back');leaveResult('map')},{fs:14})}
+ btn('retry',50,y,126,38,win?'REPLAY':'RETRY',()=>{sfx('click');leaveResult('retry')},{fs:14,col:(!win&&S.chance)||S.mode!=='camp'?'#fff3c9':'#fbf4e2'});btn('tomap',184,y,126,38,S.mode==='camp'?'MAP':'MENU',()=>{sfx('back');leaveResult('map')},{fs:14});
+ if((S.mode==='endless'||S.mode==='daily')&&onRun()){y+=46;btn('challenge',50,y,126,36,'CHALLENGE',()=>{sfx('click');shareChallenge()},{fs:12,sub:'BEAT MY SCORE LINK',sfs:6.5});btn('ranks2',184,y,126,36,'LEADERBOARD',()=>{sfx('click');openRanks(S.mode,'result')},{fs:12})}}
 function fmtT(s){s=Math.round(s);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
 
 /* ---------- workshop ---------- */
@@ -693,16 +898,20 @@ function drawRecords(){const c=ctx;deskBG(c,'#5f7a6a',51);header('ROYAL RECORDS'
    for(let s=0;s<3;s++)pfill(c,cc=>star(cc,276+s*16,y,6,2.6),s<st?'#f4c542':'#e6dcc4',{d:1});y+=17}y+=6}
  const st=SAVE.stats;const rows=[['ENDLESS BEST','WAVE '+SAVE.endBest],['DAILY (TODAY)',(SAVE.daily.k===dayKey()?SAVE.daily.best:0)+' WAVES'+(SAVE.daily.k===dayKey()&&SAVE.daily.won?' \u2714':'')],['STARS',totalStars()+' / 36'],['VICTORIES',''+st.wins],['PAPER FOLDED',''+st.folds],['TOWERS BUILT',''+st.built],['INK STORMS / WALLS',st.ink+' / '+st.walls],['BOSSES BEATEN',''+st.bosses],['SEALS EARNED',''+st.seals],['TIME DEFENDING',fmtT(st.time)]];
  rows.forEach((r,i)=>{ptext(c,r[0],34,y+i*17,10,'#7a5a3a','left',{sh:false});ptext(c,r[1],326,y+i*17,10,'#3b2a1a','right',{sh:false,w:'900'})});
- btn('back',10,596,96,34,'< BACK',()=>{sfx('back');go('title')},{fs:13})}
+ btn('back',10,596,96,34,'< BACK',()=>{sfx('back');go('title')},{fs:13});if(onRun())btn('ranks',254,596,96,34,'RANKS',()=>{sfx('click');openRanks('endless','records')},{fs:12})}
 /* ---------- settings ---------- */
-function drawSettings(){const c=ctx;deskBG(c,'#7a6a50',61);header('SETTINGS',null);c.save();c.translate(180,320);card(c,-150,-236,300,460,'#fbf4e2',81);c.restore();const s=SAVE.set;
+function drawSettings(){const c=ctx;deskBG(c,'#7a6a50',61);header('SETTINGS',null);c.save();c.translate(180,320);card(c,-150,-244,300,476,'#fbf4e2',81);c.restore();const s=SAVE.set;
  const slider=(id,label,y,key)=>{ptext(c,label,44,y+16,13,'#3b2a1a','left',{sh:false,w:'900'});btn(id+'-',176,y,32,32,'-',()=>{s[key]=Math.max(0,Math.round((s[key]-.1)*10)/10);applyVolumes();persist();sfx('click')},{fs:16});
   c.fillStyle='#e6dcc4';rr(c,214,y+12,70,9,4);c.fill();c.fillStyle='#c8443a';rr(c,214,y+12,70*s[key],9,4);c.fill();btn(id+'+',290,y,32,32,'+',()=>{s[key]=Math.min(1,Math.round((s[key]+.1)*10)/10);applyVolumes();persist();sfx('click')},{fs:16})};
- slider('mus','MUSIC',104,'music');slider('sfx','SOUND FX',148,'sfx');
- const tog=(id,label,y,key,desc)=>{ptext(c,label,44,y+12,13,'#3b2a1a','left',{sh:false,w:'900'});ptext(c,desc,44,y+28,8.5,'#7a5a3a','left',{sh:false});btn(id,250,y+2,72,32,s[key]?'ON':'OFF',()=>{s[key]=!s[key];applyVolumes();persist();sfx('click')},{fs:13,col:s[key]?'#fff3c9':'#e6dcc4'})};
- tog('mute','MUTE ALL',196,'mute','Silence music and sound');tog('shake','SCREEN SHAKE',242,'shake','Shake on big hits');tog('tips','TIPS',288,'tips','Helpful notes while you play');tog('fast','START AT x2',334,'fast','Begin levels at double speed');
- btn('reset',60,392,240,38,resetArm>0?'TAP AGAIN TO ERASE':'RESET PROGRESS',()=>{if(resetArm>0){SAVE=defSave();persist();resetArm=0;sfx('lose');toast('PROGRESS ERASED');applyVolumes()}else{resetArm=3;sfx('nope')}},{fs:13,col:resetArm>0?'#f1b8a8':'#efe6d0'});
- ptext(c,'Paper Kingdom Siege v'+VERSION,180,452,9,'#7a5a3a','center',{sh:false});ptext(c,'Keys: Space wave \u2022 1 ink \u2022 2 wall \u2022 F speed \u2022 P pause',180,468,8.5,'#7a5a3a','center',{sh:false});
+ slider('mus','MUSIC',92,'music');slider('sfx','SOUND FX',132,'sfx');
+ const tog=(id,label,y,key,desc,fn)=>{ptext(c,label,44,y+12,13,'#3b2a1a','left',{sh:false,w:'900'});ptext(c,desc,44,y+27,8.5,'#7a5a3a','left',{sh:false});btn(id,250,y+2,72,30,s[key]?'ON':'OFF',fn||(()=>{s[key]=!s[key];applyVolumes();persist();sfx('click')}),{fs:13,col:s[key]?'#fff3c9':'#e6dcc4'})};
+ let y=174;tog('mute','MUTE ALL',y,'mute','Silence music and sound');y+=38;tog('shake','SCREEN SHAKE',y,'shake','Shake on big hits');y+=38;tog('tips','TIPS',y,'tips','Helpful notes while you play');y+=38;tog('fast','START AT x2',y,'fast','Begin levels at double speed');y+=38;
+ if(onRun()){tog('haptics','VIBRATION',y,'haptics','Buzz on builds, bosses and wins (phones)');y+=38;tog('remind','DAILY REMINDER',y,'remind','A nudge when a new Daily Siege arrives',()=>{sfx('click');toggleReminder()});y+=38}
+ y+=6;btn('controls',44,y,132,36,'CONTROLS',()=>{sfx('click');go('controls')},{fs:13,sub:'KEYS & CONTROLLER',sfs:7});
+ btn('reset',184,y,132,36,resetArm>0?'TAP AGAIN':'RESET',()=>{if(resetArm>0){const sw=SAVE.sweeps,n=SAVE.n;SAVE=defSave();SAVE.sweeps=sw;SAVE.n=n;persist();resetArm=0;sfx('lose');toast('PROGRESS ERASED');applyVolumes()}else{resetArm=3;sfx('nope')}},{fs:13,col:resetArm>0?'#f1b8a8':'#efe6d0',sub:resetArm>0?'TO ERASE PROGRESS':'ERASE PROGRESS',sfs:7});
+ y+=52;const m=keyMap();ptext(c,'Paper Kingdom Siege v'+VERSION+' \u2022 Made by Retrogamingdad',180,y,9,'#7a5a3a','center',{sh:false});
+ ptext(c,'Keys: '+keyName(m.wave)+' wave \u2022 '+keyName(m.ink)+' ink \u2022 '+keyName(m.wall)+' wall \u2022 '+keyName(m.speed)+' speed \u2022 '+keyName(m.pause)+' pause',180,y+15,8,'#7a5a3a','center',{sh:false});
+ if(onRun())ptext(c,CLOUD.status==='cloud'?'Progress saved to your RUN account':'Cloud save: '+CLOUD.status,180,y+29,8,'#7a5a3a','center',{sh:false});
  btn('back',10,596,96,34,'< BACK',()=>{sfx('back');go('title')},{fs:13})}
 /* ---------- how to play ---------- */
 const HOW=[{t:'DEFEND THE CASTLE',b:'Folded armies march down the paper road toward your castle. Each one that gets in tears away hearts. Lose them all and the castle folds!'},
@@ -720,7 +929,7 @@ function drawHow(){const c=ctx;deskBG(c,'#7a5f40',71);header('HOW TO PLAY',null)
  btn('hprev',40,492,130,40,'< PREV',()=>{if(howPage>0){howPage--;sfx('page')}},{fs:14,dis:howPage===0});btn('hnext',190,492,130,40,howPage<HOW.length-1?'NEXT >':'DONE',()=>{if(howPage<HOW.length-1){howPage++;sfx('page')}else{sfx('click');if(howBack==='play'){howBack='title';scene='play';BTN=[]}else go('title')}},{fs:14,col:'#fff3c9'});
  btn('back',10,596,96,34,'< BACK',()=>{sfx('back');if(howBack==='play'){howBack='title';scene='play';BTN=[]}else go('title')},{fs:13})}
 /* ---------- credits ---------- */
-function drawCredits(){const c=ctx;deskBG(c,'#4f5f7a',81);credY+=.4;const lines=[['PAPER KINGDOM SIEGE',22],['',0],['A RETRO GAMING DAD GAME',13],['',0],['DESIGN, CODE & ART',10],['Retro Gaming Dad',14],['',0],['MUSIC & SOUND',10],['Synthesized live in your browser',12],['with WebAudio',12],['',0],['CUT-PAPER ART',10],['Every tower, soldier and castle',12],['is drawn in code',12],['',0],['STARRING',10],['Paper Footmen, Origami Runners,',11],['Kite Raiders, Cardboard Knights,',11],['Inkblot Mages, Box Rams,',11],['the Cardboard Giant',11],['and the Origami Dragon',11],['',0],['THANKS FOR PLAYING!',16],['v'+VERSION,10]];
+function drawCredits(){const c=ctx;deskBG(c,'#4f5f7a',81);credY+=.4;const lines=[['PAPER KINGDOM SIEGE',22],['',0],['A RETRO GAMING DAD GAME',13],['',0],['DESIGN, CODE & ART',10],['Retro Gaming Dad',14],['',0],['MUSIC & SOUND',10],['Synthesized live in your browser',12],['with WebAudio',12],['',0],['CUT-PAPER ART',10],['Every tower, soldier and castle',12],['is drawn in code',12],['',0],['STARRING',10],['Paper Footmen, Origami Runners,',11],['Kite Raiders, Cardboard Knights,',11],['Inkblot Mages, Box Rams,',11],['the Cardboard Giant',11],['and the Origami Dragon',11],['',0],['Made by Retrogamingdad',12],['',0],['THANKS FOR PLAYING!',16],['v'+VERSION,10]];
  c.save();c.translate(180,320);card(c,-150,-260,300,500,'#fbf4e2',101);c.restore();c.save();c.beginPath();c.rect(30,70,300,500);c.clip();let y=560-credY%(lines.length*26+520);for(const [t,s] of lines){if(s)ptext(c,t,180,y,s,s>=16?'#c8443a':'#3b2a1a','center',{sh:false,w:s>=12?'900':'bold'});y+=26}c.restore();
  header('CREDITS',null);btn('back',10,596,96,34,'< BACK',()=>{sfx('back');go('title')},{fs:13})}
 
@@ -737,7 +946,7 @@ function nearestTower(x,y,r){let best=null,bd=r;if(!S)return null;for(const t of
 function inSelCard(x,y){if(!SELBOX)return false;const p=10;return x>=SELBOX.x-p&&x<=SELBOX.x+SELBOX.w+p&&y>=SELBOX.y-p&&y<=SELBOX.y+SELBOX.h+p}
 function isCardBtn(b){return !!(b&&/^(up|sell|b_)/.test(b.id))}
 let downAt=null;
-cv.addEventListener('pointerdown',ev=>{audioInit();if(AU.ctx&&AU.curName==='')playMusic(AU.want||'title',true);ev.preventDefault();ev.stopPropagation();const p=toLogical(ev);downAt=p;const b=hitBtnAt(p.x,p.y);
+cv.addEventListener('pointerdown',ev=>{audioInit();ctlMode=false;if(AU.ctx&&AU.curName==='')playMusic(AU.want||'title',true);ev.preventDefault();ev.stopPropagation();const p=toLogical(ev);downAt=p;const b=hitBtnAt(p.x,p.y);
  if(inSelCard(p.x,p.y)){press=b&&isCardBtn(b)?(b.dis?{id:b.id,fn:b.fn,dis:1}:b):{id:'_selcard',swallow:1};return}
  press=b&&!b.dis?b:(b?{id:b.id,fn:b.fn,dis:1}:null)});
 cv.addEventListener('pointerup',ev=>{ev.preventDefault();ev.stopPropagation();const p=toLogical(ev);const pr=press;press=null;const moved=downAt&&Math.hypot(p.x-downAt.x,p.y-downAt.y)*SCL>20;downAt=null;
@@ -765,26 +974,22 @@ function handlePlayTap(x,y,pr,moved){
  if(sel){sel=null;pick=null;sfx('back')}}
 function fieldTap(x,y){handlePlayTap(x,y,null,false)}
 window.addEventListener('keydown',ev=>{audioInit();const k=ev.key;
- if(k==='ArrowDown'||k==='ArrowRight'||k==='Tab'){focus=BTN.length?(focus+1)%BTN.length:-1;ev.preventDefault();return}
- if(k==='ArrowUp'||k==='ArrowLeft'){focus=BTN.length?(focus-1+BTN.length)%BTN.length:-1;ev.preventDefault();return}
- if(k==='Enter'){if(focus>=0&&BTN[focus]&&!BTN[focus].dis)BTN[focus].fn();else if(scene==='play'&&notice)notice=null;ev.preventDefault();return}
- if(scene==='play'&&S&&!S.result){if(k==='p'||k==='P'||k==='Escape'){if(notice){notice=null;return}if(aim||sel){aim=null;sel=null;return}paused=!paused;sfx('pause');return}if(paused)return;
-  if(k===' '){if(notice){notice=null;return}if(S.phase==='ready'||S.phase==='gap'){const b=startWave(S);sfx('horn');if(b)sfx('coin')}ev.preventDefault();return}
-  if(k==='1'){aim=S.ink.cd>0?null:'ink';return}if(k==='2'&&wallUnlocked(S)){aim=S.wall.cd>0?null:'wall';return}if(k==='f'||k==='F'){S.speed=S.speed===2?1:2;sfx('speed');return}}
- if(k==='Escape'&&scene!=='title'&&scene!=='play'&&scene!=='result'){sfx('back');go(scene==='intro'&&pendingMode==='camp'?'map':'title')}});
-document.addEventListener('visibilitychange',()=>{if(document.hidden){if(scene==='play'&&S&&!S.result)paused=true;if(AU.ctx)AU.ctx.suspend&&AU.ctx.suspend()}else if(AU.ctx&&AU.ctx.resume)AU.ctx.resume()});
+ if(rebind){ev.preventDefault();if(k==='Escape'){rebind=null;sfx('back');return}if(assignKey(rebind,k))rebind=null;return}
+ if(k==='Escape'){ev.preventDefault();doAction('back');return}
+ const a=actionFor(k);if(!a)return;ev.preventDefault();if(scene==='play'&&['up','down','left','right','ok'].includes(a))ctlMode=true;doAction(a)});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){cloudFlush();if(scene==='play'&&S&&!S.result)paused=true;if(AU.ctx)AU.ctx.suspend&&AU.ctx.suspend()}else if(AU.ctx&&AU.ctx.resume)AU.ctx.resume()});
 window.addEventListener('blur',()=>{if(scene==='play'&&S&&!S.result)paused=true});
 /* ---------- events -> sound & feel ---------- */
 const EVSFX={fold:'fold',split:'split',leak:'leak',dart:'dart',catapult:'catapult',splat:'splat',snip:'snip',glue:'glue',zap:'zap',gust:'gust',heal:'heal',clear:'clear',wave:'horn',boss:'boss',bossdown:'win'};
 function handleEvents(){for(const n of EV){if(EVSFX[n])sfx(EVSFX[n]);if(n==='leak'&&S.hearts<=5)showHint('The castle is badly torn! Use your powers!',null,3);if(n==='boss')playMusic('boss');if(n==='bossdown'){playMusic(musicFor(S));SAVE.stats.bosses+=0}if(n==='clear'&&S.mode==='camp'&&S.li===0&&S.wave===1)showHint('Wave cleared! Call the next wave early for bonus gold.','t_early',6)}EV=[]}
 function checkNotice(){if(notice||!S)return;for(const e of S.en){if(!SAVE.seen['e_'+e.type]){SAVE.seen['e_'+e.type]=1;persist();if(S.mode==='camp'&&S.li===0&&e.type==='foot')continue;notice=e.type;sel=null;aim=null;sfx(ENEMIES[e.type].boss?'boss':'open');return}}}
 /* ---------- main loop ---------- */
-function step(dt){T+=dt;sessionT+=dt;if(toastT>0)toastT-=dt;if(resetArm>0)resetArm-=dt;if(hint){hint.t+=dt;if(hint.t>hint.dur)hint=null}
+function step(dt){T+=dt;sessionT+=dt;pollPads(dt);if(toastT>0)toastT-=dt;if(resetArm>0)resetArm-=dt;if(hint){hint.t+=dt;if(hint.t>hint.dur)hint=null}
  if(scene==='play'&&S&&!paused&&!notice&&!adBusy){const sp=S.speed||1;let left=dt*sp;while(left>0){const h=Math.min(left,1/60);update(S,h);left-=h;if(S.result)break}handleEvents();checkNotice();if(S.result)finish()}
  if(scene==='result')resultT+=dt}
 function frame(now){const dt=Math.min(.05,(now-(last||now))/1000);last=now;step(dt);render();requestAnimationFrame(frame)}
 function render(){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#4a3a28';ctx.fillRect(0,0,cv.width,cv.height);ctx.setTransform(K,0,0,K,OX*DPR,OY*DPR);ctx.save();ctx.beginPath();ctx.rect(0,0,W,H);ctx.clip();BTN=[];
- ({title:drawTitle,map:drawMap,intro:drawIntro,play:drawPlay,result:drawResult,shop:drawShop,records:drawRecords,settings:drawSettings,howto:drawHow,credits:drawCredits}[scene]||drawTitle)();
+ ({title:drawTitle,map:drawMap,intro:drawIntro,play:drawPlay,result:drawResult,shop:drawShop,records:drawRecords,settings:drawSettings,howto:drawHow,credits:drawCredits,mail:drawMail,ranks:drawRanks,controls:drawControls}[scene]||drawTitle)();drawCtl();
  if(scene!=='play'&&toastT>0)drawToast();if(focus>=BTN.length)focus=-1;ctx.restore()}
 resize();requestAnimationFrame(frame);
 /* ---------- test hooks (headless QA) ---------- */

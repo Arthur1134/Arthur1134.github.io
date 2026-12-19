@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var SH = window.SH = window.SH || {};
-  SH.VERSION = '0.2.1';
+  SH.VERSION = '0.2.2';
   SH.ATTRACT_IDLE = 14; // v0.2.1: title-screen idle seconds before the attract demo (was 30)
   SH.H = 1280; // logical height; logical width depends on the window aspect
   SH.view = { W: 720, H: 1280, PW: 720, ox: 0, scale: 1, cw: 720, ch: 1280, dpr: 1 };

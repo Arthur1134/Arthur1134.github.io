@@ -341,7 +341,8 @@
       U.sidePanels(ctx, 'over');
       var by = 150;
       U.txt(ctx, this.isBest ? 'NEW TOP SCORE!' : 'GAME OVER', w / 2, by, this.isBest ? 92 : 108, this.isBest ? '#ffe27a' : '#fff', { sw: 16 });
-      var show = Math.floor(this.score * clamp(t / 1.2, 0, 1));
+      // v0.2.2: show the exact final run score straight away (the old count-up animation showed a partial number)
+      var show = this.score;
       // card
       SH.roundRect(ctx, w / 2 - 290, 230, 580, 520, 36); ctx.fillStyle = 'rgba(6,30,86,.8)'; ctx.fill(); ctx.lineWidth = 5; ctx.strokeStyle = '#fff'; ctx.stroke();
       U.txt(ctx, 'SCORE', w / 2, 290, 40, '#bfe6ff', { sw: 6 });
@@ -420,11 +421,12 @@
     },
     pointer: function (x, y, type) {
       if (type !== 'down') return;
-      for (var i = 0; i < this.boxes.length; i++) {
-        var b = this.boxes[i];
-        if (x >= b.x && x <= b.x + b.w) {
-          if (y >= b.y - 60 && y < b.y + 20 && i === this.slot) { this.step(1); return; }
-          if (y > b.y + b.h - 20 && y <= b.y + b.h + 60 && i === this.slot) { this.step(-1); return; }
+      // v0.2.2: arrow hit zones are generous pads centred on the active letter's up/down arrows (checked before the lock tap)
+      if (this.slot < 3 && this.boxes[this.slot]) {
+        var ab = this.boxes[this.slot], acx = ab.x + ab.w / 2;
+        if (Math.abs(x - acx) <= ab.w / 2 + 30) {
+          if (y >= ab.y - 120 && y <= ab.y - 2) { this.step(1); return; }
+          if (y >= ab.y + ab.h + 2 && y <= ab.y + ab.h + 120) { this.step(-1); return; }
         }
       }
       this.lock();
@@ -442,8 +444,14 @@
         SH.roundRect(ctx, bx, by, bw, bh, 28); ctx.fillStyle = active ? 'rgba(255,255,255,.95)' : 'rgba(6,30,86,.8)'; ctx.fill(); ctx.lineWidth = 6; ctx.strokeStyle = i < this.slot ? '#8cec52' : (active ? '#ffc21a' : '#fff'); ctx.stroke();
         U.txt(ctx, String.fromCharCode(65 + this.letters[i]), bx + bw / 2, by + bh / 2 + 6, 140, active ? '#0b4fb0' : '#ffe27a', { sw: active ? 0 : 12 });
         if (active) {
-          ctx.fillStyle = '#ffc21a'; ctx.beginPath(); ctx.moveTo(bx + bw / 2, by - 46); ctx.lineTo(bx + bw / 2 + 34, by - 10); ctx.lineTo(bx + bw / 2 - 34, by - 10); ctx.closePath(); ctx.fill();
-          ctx.beginPath(); ctx.moveTo(bx + bw / 2, by + bh + 46); ctx.lineTo(bx + bw / 2 + 34, by + bh + 10); ctx.lineTo(bx + bw / 2 - 34, by + bh + 10); ctx.closePath(); ctx.fill();
+          // v0.2.2: both arrows sit fully outside the letter box with a clear gap, on round touch pads so they are easy to see and tap
+          var acx = bx + bw / 2, upC = by - 62, dnC = by + bh + 62;
+          ctx.fillStyle = 'rgba(6,30,86,.72)'; ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.arc(acx, upC, 42, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.beginPath(); ctx.arc(acx, dnC, 42, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#ffc21a';
+          ctx.beginPath(); ctx.moveTo(acx, upC - 22); ctx.lineTo(acx + 30, upC + 18); ctx.lineTo(acx - 30, upC + 18); ctx.closePath(); ctx.fill();
+          ctx.beginPath(); ctx.moveTo(acx, dnC + 22); ctx.lineTo(acx + 30, dnC - 18); ctx.lineTo(acx - 30, dnC - 18); ctx.closePath(); ctx.fill();
         }
       }
       var pulse = 0.6 + 0.4 * SH.pulse(t, 7);

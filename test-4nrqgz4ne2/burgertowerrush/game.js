@@ -162,7 +162,7 @@ function backBtn(cb,label){btn('back',W/2-40,H-30,80,22,label||'BACK',()=>{Audio
 const offY=()=>Math.max(0,(H-384)/2);
 
 /* Burger Tower Rush - constants, shop catalog, daily specials, save */
-const VERSION='1.0.3';
+const VERSION='1.0.4';
 const W=216;            // internal pixel width (216x384 x5 = 1080x1920)
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const lerp=(a,b,t)=>a+(b-a)*t;
@@ -221,13 +221,16 @@ function todayKey(){const d=new Date();return d.getFullYear()+'-'+String(d.getMo
 function missionFor(key){return MISSIONS[hashStr('btr'+key)%MISSIONS.length]}
 
 /* ---------- save ---------- */
-const SAVE_KEY='burgerTowerRush.v1';
+const SAVE_KEY='burgerTowerRush_v1'; // dot-free: RUN.world appStorage rejects keys containing a period
+const LEGACY_SAVE_KEY='burgerTowerRush.v1'; // v1.0.0-1.0.3 key, read from localStorage only (never sent to appStorage)
 const store=(()=>{let mem={};try{const t='__btr';localStorage.setItem(t,'1');localStorage.removeItem(t);return{get:k=>localStorage.getItem(k),set:(k,v)=>localStorage.setItem(k,v),del:k=>localStorage.removeItem(k)}}catch(e){return{get:k=>mem[k]||null,set:(k,v)=>{mem[k]=v},del:k=>{delete mem[k]}}}})();
 function defSave(){return{v:1,tips:0,totalTips:0,best:0,runs:0,served:0,
  settings:{music:true,sfx:true,vib:true},own:{hat:{toque:1},plate:{white:1},theme:{chrome:1}},eq:{hat:'toque',plate:'white',theme:'chrome'},
  up:{slow:0,wide:0,tip:0},stars:[],tutorial:false,daily:{d:'',prog:0,claimed:false},runsSinceAd:0}}
 let SAVE=defSave();
-function loadSave(){try{const r=store.get(SAVE_KEY);if(r){const o=JSON.parse(r);const d=defSave();
+function migrateLegacySave(){ // copy an old dotted-key save into the new key once, if the new key is still empty
+ try{if(store.get(SAVE_KEY)==null){const o=store.get(LEGACY_SAVE_KEY);if(o!=null){JSON.parse(o);store.set(SAVE_KEY,o)}}}catch(e){}}
+function loadSave(){migrateLegacySave();try{const r=store.get(SAVE_KEY);if(r){const o=JSON.parse(r);const d=defSave();
   SAVE=Object.assign(d,o);for(const k of['settings','own','eq','up','daily'])SAVE[k]=Object.assign(d[k],o[k]||{});
   for(const k of['hat','plate','theme'])SAVE.own[k]=Object.assign({},defSave().own[k],SAVE.own[k]||{});if(!Array.isArray(SAVE.stars))SAVE.stars=[]}}catch(e){SAVE=defSave()}
  const k=todayKey();if(SAVE.daily.d!==k)SAVE.daily={d:k,prog:0,claimed:false}}
@@ -896,7 +899,7 @@ function scrSettings(){bgMenu();dim(.6);const oy=offY();ttl('SETTINGS',14);const
  const row=(id,label,key,y)=>{const on=s[key];panel(16,y,W-32,28,'#2a2040');T(label,26,y+10,1,'#fff','l');btn(id,W-78,y+4,56,20,on?'ON':'OFF',()=>{s[key]=!s[key];writeSave();Audio_.apply();if(key==='music'&&s.music)Audio_.music(G.curMusic,true);Audio_.play('click');if(key==='vib'&&s.vib)vibrate(30)},{col:on?'green':'red',sc:1})};
  row('t1','MUSIC','music',70+oy);row('t2','SOUND FX','sfx',104+oy);row('t3','VIBRATION','vib',138+oy);
  btn('tut',28,176+oy,W-56,22,'REPLAY TUTORIAL',()=>openLesson('settings'),{col:'blue',sc:1});
- btn('reset',28,206+oy,W-56,22,'ERASE SAVE',()=>{G.confirm={text:'ERASE ALL PROGRESS?',yes:()=>{store.del(SAVE_KEY);SAVE=defSave();loadSave();writeSave();G.screen='title';toast('SAVE ERASED')}};G.screen='confirm'},{col:'red',sc:1});
+ btn('reset',28,206+oy,W-56,22,'ERASE SAVE',()=>{G.confirm={text:'ERASE ALL PROGRESS?',yes:()=>{store.del(SAVE_KEY);store.del(LEGACY_SAVE_KEY);SAVE=defSave();loadSave();writeSave();G.screen='title';toast('SAVE ERASED')}};G.screen='confirm'},{col:'red',sc:1});
  T('MADE BY RETROGAMINGDAD',W/2,H-62,1,'#ffd23c','c');T('V'+VERSION,W/2,H-50,1,'#e6eef5','c');
  backBtn(()=>{G.screen='title'})}
 function scrConfirm(){bgMenu();dim(.7);const y=120+offY();panel(18,y,W-36,100,'#2a2040');T(G.confirm.text,W/2,y+16,1,'#fff','c');T('THIS CANNOT BE UNDONE',W/2,y+30,1,'#ffb0a0','c');

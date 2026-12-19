@@ -162,7 +162,7 @@ function backBtn(cb,label){const bw=label&&label.length>5?104:80;btn('back',W/2-
 const offY=()=>Math.max(0,(H-384)/2);
 
 /* Pocket Kart Grand Prix - constants, karts, items, cosmetics, upgrades, cups, daily challenge, save */
-const VERSION='1.0.2';
+const VERSION='1.0.3';
 const W=216;            // menu column width (216x384 x5 = 1080x1920)
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const lerp=(a,b,t)=>a+(b-a)*t;
@@ -348,6 +348,8 @@ function lateral(co,i,x,y){const p=co.pts[i],n=co.nor[i];return(x-p[0])*n[0]+(y-
 
 /* Pocket Kart Grand Prix - race simulation (pure, deterministic for a seed + inputs, fixed 60 Hz steps) */
 const DT=1/60,KR=4.5;
+const KB=7.2; // 1.0.3 kart body radius for kart-vs-kart bumps (sprites are 18 px long, 14 px wide)
+const HAZ_R=12; // 1.0.3 oil slick hit radius: slick is ~14x10 px, kart body reaches ~7-9 px from its centre
 function newRace(o){const co=getCourse(o.course);const rnd=mulberry32(o.seed||1);const L=co.L;
  const w={co,rnd,mode:o.mode||'cup',laps:o.laps||LAPS,t:-3,karts:[],proj:[],haz:[],boxT:co.boxes.map(()=>0),ev:[],over:false,pfin:-1,endT:0,aiPace:o.aiPace||1,player:-1,ghost:null};
  const n=o.racers.length;
@@ -440,7 +442,7 @@ function stepRace(w,pin,botOpts){const co=w.co,L=co.L,karts=w.karts;w.ev.length=
    let sl=angDiff(k.mv,k.a);k.mv+=sl*Math.min(1,grip*DT);sl=angDiff(k.mv,k.a);if(Math.abs(sl)>.8)k.mv=k.a-Math.sign(sl)*.8}
   k.x+=Math.cos(k.mv)*k.v*DT;k.y+=Math.sin(k.mv)*k.v*DT}
  // kart vs kart bumps
- for(let a=0;a<karts.length;a++)for(let b=a+1;b<karts.length;b++){const A=karts[a],B=karts[b];const dx=B.x-A.x,dy=B.y-A.y,d2=dx*dx+dy*dy,md=KR*2;
+ for(let a=0;a<karts.length;a++)for(let b=a+1;b<karts.length;b++){const A=karts[a],B=karts[b];const dx=B.x-A.x,dy=B.y-A.y,d2=dx*dx+dy*dy,md=KB*2; // 1.0.3: body-sized collision (was KR*2 = 9 px, far smaller than the 18x14 px kart sprites)
   if(d2<md*md&&d2>1e-6){const d=Math.sqrt(d2),nx=dx/d,ny=dy/d,ov=md-d,wa=A.st.wt,wb=B.st.wt,ta=wb/(wa+wb),tb=wa/(wa+wb);
    A.x-=nx*ov*ta;A.y-=ny*ov*ta;B.x+=nx*ov*tb;B.y+=ny*ov*tb;
    const rv=(Math.cos(B.mv)*B.v-Math.cos(A.mv)*A.v)*nx+(Math.sin(B.mv)*B.v-Math.sin(A.mv)*A.v)*ny;
@@ -482,7 +484,7 @@ function stepRace(w,pin,botOpts){const co=w.co,L=co.L,karts=w.karts;w.ev.length=
   for(const k of karts){if(k.finished||(k.i===p.owner&&p.safe>0))continue;if((k.x-p.x)**2+(k.y-p.y)**2<(KR+5)**2){hitKart(w,k,karts[p.owner],p.t);p.life=0;evt(w,'pophit',k.i,{x:p.x,y:p.y});break}}
   if(p.life<=0)w.proj.splice(pi,1)}
  for(let hi=w.haz.length-1;hi>=0;hi--){const h=w.haz[hi];h.life-=DT;h.safe-=DT;
-  for(const k of karts){if(k.finished||(k.i===h.owner&&h.safe>0))continue;if((k.x-h.x)**2+(k.y-h.y)**2<(KR+4)**2){hitKart(w,k,karts[h.owner],'oil');h.life=0;break}}
+  for(const k of karts){if(k.finished||(k.i===h.owner&&h.safe>0))continue;if((k.x-h.x)**2+(k.y-h.y)**2<HAZ_R*HAZ_R){hitKart(w,k,karts[h.owner],'oil');h.life=0;evt(w,'oilpop',k.i,{x:h.x,y:h.y});break} /* 1.0.3: hits any kart (AI included) whose body touches the slick */}
   if(h.life<=0)w.haz.splice(hi,1)}
  // places
  const prevP=P?P.place:0;const ord=karts.slice().sort((a,b)=>a.finished&&b.finished?a.ft-b.ft:a.finished?-1:b.finished?1:b.prog-a.prog);ord.forEach((k,r)=>k.place=r);
@@ -812,6 +814,7 @@ function iconTrophy(x,y,lv,s){s=s||1;const c=TROPHY_COL[lv||0],d=mix(c,'#000000'
  P(-5,-6,11,2,OUT);P(-5,-5,11,6,OUT);P(-4,-5,9,5,c);P(-7,-4,3,3,OUT);P(5,-4,3,3,OUT);P(-6,-3,1,1,c);P(6,-3,1,1,c);P(-2,1,5,2,OUT);P(-1,1,3,2,d);P(-3,3,7,3,OUT);P(-2,3,5,2,d);P(-3,-4,2,2,mix(c,'#ffffff',.5))}
 function hit(id,x,y,w,h,cb){UI.hits.push({id,x:x+UI.ox,y,w,h,cb})}
 function wrapText(s,n){const words=String(s).toUpperCase().split(' ');const lines=[];let cur='';for(const w_ of words){if((cur+' '+w_).trim().length>n){lines.push(cur.trim());cur=w_}else cur+=' '+w_}lines.push(cur.trim());return lines}
+const trackLenLabel=co=>Math.round(co.len/5/10)*10+' M'; // 1.0.3: ~5 px per metre, rounded to 10 m
 const ordinal=n=>n+(n===1?'ST':n===2?'ND':n===3?'RD':'TH');
 function redDot(x,y){R(x-1,y-3,9,9,OUT);R(x,y-2,7,7,'#ff3b3b');T('!',x+4,y-1,1,'#fff','c',null)}
 function dailyReady(){const m=missionFor(SAVE.daily.d);return SAVE.daily.prog>=m.goal&&!SAVE.daily.claimed}
@@ -844,7 +847,7 @@ function openCup(c){Audio_.play('click');const rivals=KARTS.map(k=>k.id).filter(
 function lineup(){const cu=G.cup;const r=[];let ai=0;for(let slot=0;slot<8;slot++){if(slot===4)r.push({kart:SAVE.eq.kart,isPlayer:true,up:SAVE.up,paint:SAVE.eq.paint,hat:SAVE.eq.hat});else{r.push({kart:cu.rivals[ai],skill:1-ai*.012});ai++}}return r}
 function scrPrerace(){bgMenu();dim(.55);const oy=offY()*.7;const cu=G.cup,c=cu.c,n=cu.race,co=getCourse(c*4+n);
  T(CUPS[c].name,W/2,8,2,CUPS[c].col,'c',{c:'#10163a'});T('RACE '+(n+1)+' OF 4',W/2,28,1,'#fff','c');
- const y=42+oy;panel(10,y,W-20,96,'#1a2552');T(co.name,W/2,y+6,2,'#ffd23c','c');drawMiniMap(co,W/2-36,y+22,72,52,null);T(LAPS+' LAPS  '+Math.round(co.len)+' PX',W/2,y+80,1,'#a8d0ff','c',null);
+ const y=42+oy;panel(10,y,W-20,96,'#1a2552');T(co.name,W/2,y+6,2,'#ffd23c','c');drawMiniMap(co,W/2-36,y+22,72,52,null);T(LAPS+' LAPS   '+trackLenLabel(co),W/2,y+80,1,'#a8d0ff','c',null); // 1.0.3: player-facing length in metres, never raw PX
  // standings so far
  const sy=y+102;if(n>0){const ord=standings();standingsPanel(ord,sy-3);
 }
@@ -929,7 +932,7 @@ function scrTTSel(){bgMenu();dim(.55);const oy=offY()*.5;ttl('TIME TRIAL',8);T('
  const cw=50,ch=H>=420?74:68,gx=(W-4*cw-3*2)/2;
  for(let c=0;c<4;c++){const y=44+oy+c*(ch+4);const unl=cupUnlocked(c);T(CUPS[c].short,6,y,1,CUPS[c].col,'l',null);
   for(let n=0;n<4;n++){const id=c*4+n,x=gx+n*(cw+2),yy=y+9;R(x-1,yy-1,cw+2,ch-9,OUT);R(x,yy,cw,ch-11,unl?mix(THEMES[c].bg,'#000000',.1):'#3a3f5a');
-   if(unl){const co=getCourse(id);drawMiniMap(co,x+3,yy+3,cw-6,ch-36,null);const rec=SAVE.tt[id];T(rec?fmtTime(rec.lap).replace(/^0:/,''):'--',x+cw/2,yy+ch-30,1,rec?'#ffd23c':'#c0c6da','c',null);T(co.name.split(' ')[0].slice(0,8),x+cw/2,yy+ch-21,1,'#fff','c',null)}
+   if(unl){const co=getCourse(id);drawMiniMap(co,x+3,yy+2,cw-6,ch-42,null);const rec=SAVE.tt[id];T(rec?fmtTime(rec.lap).replace(/^0:/,''):'--',x+cw/2,yy+ch-38,1,rec?'#ffd23c':'#c0c6da','c',null);const nl=fitLayout(co.name,cw-2,{maxLines:2,pad:2});fitText(co.name,x+cw/2,yy+ch-12-(nl.lines.length-1)*8-7,cw-2,{maxLines:2,pitch:8,col:'#fff',pad:2})/* 1.0.3: full track name on up to 2 lines (was first word cut to 8 chars) */}
    else iconLock(x+cw/2,yy+(ch-11)/2);
    hit('tt'+id,x,yy,cw,ch-11,unl?()=>startTT(id):()=>{Audio_.play('nope');toast('UNLOCK THE '+CUPS[c].short+' CUP FIRST')})}}
  T('TIMES SHOWN ARE YOUR BEST LAPS',W/2,H-44,1,'#a8d0ff','c',null);backBtn(()=>{G.screen='title'})}
@@ -983,7 +986,7 @@ function scrPause(){drawRaceFrame();cx.save();cx.translate(UI.ox,0);dim(.6);cons
  btn('pm',34,y+100,half,20,'MUSIC '+(s.music?'ON':'OFF'),()=>{s.music=!s.music;writeSave();Audio_.apply();if(s.music)Audio_.music(G.curMusic,true)},{col:s.music?'green':'red',sc:1});
  btn('ps',46+half,y+100,half,20,'SFX '+(s.sfx?'ON':'OFF'),()=>{s.sfx=!s.sfx;writeSave();Audio_.apply()},{col:s.sfx?'green':'red',sc:1});
  btn('pq',34,y+128,W-68,22,G.world&&G.world.mode==='tt'?'QUIT TIME TRIAL':'QUIT CUP',()=>{Audio_.play('back');quitToMenu()},{col:'red',sc:1});cx.restore()}
-function scrAd(){if(!G.ad)return;cx.save();cx.setTransform(1,0,0,1,UI.ox,0);dim(.92);const a=G.ad;T('AD PREVIEW',W/2,H/2-30,2,'#7ee8ff','c');T(a.name.toUpperCase(),W/2,H/2-8,1,'#fff','c');T('PLACEHOLDER - REAL ADS RUN IN THE RUN APP',W/2,H/2+8,1,'#ffd08a','c',null);bar(W/2-50,H/2+26,100,6,a.t/a.dur,'#7ee8ff');cx.restore()}
+function scrAd(){if(!G.ad)return;cx.save();cx.setTransform(1,0,0,1,UI.ox,0);dim(.92);const a=G.ad;T('AD PREVIEW',W/2,H/2-30,2,'#7ee8ff','c');T(a.name.toUpperCase(),W/2,H/2-8,1,'#fff','c');fitText('PLACEHOLDER - REAL ADS RUN IN THE RUN APP',W/2,H/2+6,W-8,{maxLines:2,pitch:10,col:'#ffd08a',pad:4}); /* 1.0.3: wraps to 2 lines so it fits the 216 px screen */ bar(W/2-50,H/2+30,100,6,a.t/a.dur,'#7ee8ff');cx.restore()}
 
 /* Pocket Kart Grand Prix - game flow, ads, input, camera, race drawing, HUD, tutorial and main loop */
 const G={screen:'title',world:null,t:0,keys:{},ptr:{down:false},touches:new Map(),lastTapUp:-1e9,itemReq:false,steer:0,acc:0,slowT:0,camX:0,camY:0,
@@ -1219,7 +1222,7 @@ function drawHUD(){const w=G.world,P=w.karts[w.player],t=G.t;
  // mini map
  const mw=VW>W+40?70:50,mh=VW>W+40?70:62;drawMiniMap(w.co,VW-mw-4,30,mw,mh,w);
  // position
- if(w.mode!=='tt'){const pl=P.place+1;const big=String(pl);T(big,8,H-34,4,pl===1?'#ffd23c':pl<=3?'#ffffff':'#ffb0a0','l',{c:'#10163a'});T(ordinal(pl).slice(-2)+'/8',8+tw(big,4)+2,H-20,1,'#fff','l')}
+ if(w.mode!=='tt'){const pl=P.place+1;const big=String(pl);T(big,8,H-34,4,pl===1?'#ffd23c':pl<=3?'#ffffff':'#ffb0a0','l',{c:'#10163a'});T(ordinal(pl).slice(-2)+'/8',8+tw(big,4)+6,H-20,1,'#fff','l')/* 1.0.3: clear gap after the big position digit (its 2 px shadow used to touch the suffix) */}
  else if(G.ghost){T('GHOST '+fmtTime(SAVE.tt[G.ttId]?SAVE.tt[G.ttId].lap:0),8,H-14,1,'#a8e0ff','l')}
  // drift charge meter
  if(P.drift){const f=clamp(P.dch/DRIFT_LV[2],0,1);const c=P.dlv>=0?DRIFT_COL[P.dlv]:'#7a86a8';bar(VW/2-30,H-12,60,4,f,c)}

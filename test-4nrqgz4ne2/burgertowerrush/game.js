@@ -162,7 +162,7 @@ function backBtn(cb,label){btn('back',W/2-40,H-30,80,22,label||'BACK',()=>{Audio
 const offY=()=>Math.max(0,(H-384)/2);
 
 /* Burger Tower Rush - constants, shop catalog, daily specials, save */
-const VERSION='1.0.2';
+const VERSION='1.0.3';
 const W=216;            // internal pixel width (216x384 x5 = 1080x1920)
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const lerp=(a,b,t)=>a+(b-a)*t;
@@ -544,7 +544,7 @@ function drawWindow(x,y,w,h,th,sky,t){
   const cx_=x+((Math.floor(t*10))%(w+20))-10;R(cx_,y+h-6,10,4,'#e2402f');R(cx_+2,y+h-9,6,3,'#bfe8ff')}
  R(x+w/2-1,y,2,h,fr);R(x,y+h/2-1,w,2,fr)}
 /* menu screens keep the wall clear so the neon sign never sits behind headings and logos */
-const MENU_SCREENS=['title','prerun','levels','shop','daily','settings','confirm','how','result','lesson'];
+const MENU_SCREENS=['title','prerun','levels','shop','daily','settings','confirm','how','result','lesson','continue','pause'];
 function drawNeon(x,y,th,t,i){x=Math.round(x);y=Math.round(y);const on=Math.floor(t*1.5+i)%5!==0;
  const word=th==='space'?'EAT':th==='beach'?'SURF':i%2?'EAT':'OPEN';const col=th==='space'?'#7ee8ff':th==='beach'?'#ffd23c':i%2?'#ff5aa5':'#7ee8ff';
  const w=tw(word,2)+10;R(x-1,y-1,w+2,22,OUT);R(x,y,w,20,'#2a2040');if(on){cx.globalAlpha=.25;R(x-3,y-3,w+6,26,col);cx.globalAlpha=1}
@@ -1116,7 +1116,9 @@ function drawTicket(w){
  for(let i=0;i<3;i++)iconStar(W-36+i*10,y+27,i<o.stars,1)}
 function drawHUD(){
  const w=G.world,t=G.t;
- iconTip(10,12);T(fmt(w.tips),18,9,1,'#fff7c2','l');
+ // top-left coin counter = bank balance + tips earned so far this run (banked at the result screen)
+ const coinS=fmt(SAVE.tips+(w.tips||0));let coinSc=1;while(coinSc>0.5&&18+tw(coinS,coinSc)>W/2-34)coinSc-=.5;
+ iconTip(10,12);T(coinS,18,coinSc<1?10:9,coinSc,'#fff7c2','l');
  T(heightCm(w)+' CM',W/2,5,2,'#ffffff','c',{c:'#7a3a1a'});
  if(w.P){T('ORDER '+Math.min(w.P.orders,w.served+1)+'/'+w.P.orders,W/2,22,1,'#ffd08a','c',{c:'#3a1a10'})}
  R(PAUSE_R.x-1,PAUSE_R.y-1,PAUSE_R.w+2,PAUSE_R.h+2,OUT);R(PAUSE_R.x,PAUSE_R.y,PAUSE_R.w,PAUSE_R.h,'#c8343a');R(PAUSE_R.x,PAUSE_R.y,PAUSE_R.w,2,'#ff8a8a');R(PAUSE_R.x+6,PAUSE_R.y+5,3,11,'#fff');R(PAUSE_R.x+12,PAUSE_R.y+5,3,11,'#fff');
@@ -1143,7 +1145,7 @@ function playUpdate(dt){
    if(w.served>=2){TU.step=3;TU.hint=null;SAVE.tutorial=true;writeSave();G.tutOn=false;toast('TUTORIAL DONE!')}}}
  step(w,G.input,dt);G.input.drop=false;
  onEvents(w);stepParticles(dt);
- if(w.state==='over'&&G.screen==='play'){if(w.revives<2&&w.served+w.stats.drops>=3){G.screen='continue'}else finishRun()}
+ if(w.state==='over'&&G.screen==='play'){if(w.revives<2){G.screen='continue'}else finishRun()}
  if(w.state==='complete'&&w.doneT>1.4&&G.screen==='play')finishRun()}
 function update(dt){
  if(G.toastT>0)G.toastT-=dt;

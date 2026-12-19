@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <link rel="icon" type="image/png" href="./icons/steel-and-shadow.png" />
+  <title>Steel &amp; Shadow — Retro Gaming Dad</title>
+  <style>
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      background: #070a17; color: #f8fafc; overflow: hidden;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      display: flex; align-items: center; justify-content: center;
+    }
+    #stage {
+      position: relative;
+      width: min(100vw, calc(100vh * 16 / 9));
+      height: min(100vh, calc(100vw * 9 / 16));
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.75);
+      border-radius: 6px;
+      overflow: hidden;
+      background: #090d1f;
+    }
+    #game-canvas {
+      display: block; width: 100%; height: 100%;
+    }
+    #ui-overlay {
+      position: absolute; inset: 0;
+      display: flex; align-items: center; justify-content: center;
+      pointer-events: none;
+    }
+    .card {
+      background: rgba(11, 16, 36, 0.9);
+      border: 2px solid rgba(251, 191, 36, 0.55);
+      border-radius: 16px;
+      padding: 28px 34px;
+      max-width: 680px; width: 90%;
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+      backdrop-filter: blur(8px);
+    }
+    .settings-card { max-width: 720px; padding: 22px 28px; }
+    .badge {
+      display: inline-block; padding: 4px 12px; border-radius: 999px;
+      background: rgba(56, 189, 248, 0.16); color: #7dd3fc;
+      font-size: 11px; font-weight: 800; letter-spacing: 0.1em; margin-bottom: 10px;
+    }
+    .badge.danger { background: rgba(239, 68, 68, 0.2); color: #fca5a5; }
+    .badge.gold { background: rgba(251, 191, 36, 0.2); color: #fde047; }
+    .game-title {
+      margin: 0 0 8px; font-size: 52px; font-weight: 900; letter-spacing: 0.04em;
+      text-shadow: 0 4px 18px rgba(0, 0, 0, 0.65);
+    }
+    .game-title .steel { color: #fbbf24; }
+    .game-title .amp { color: #e2e8f0; font-size: 38px; }
+    .game-title .shadow { color: #38bdf8; }
+    h2 { margin: 0 0 10px; font-size: 28px; color: #f8fafc; }
+    .subtitle { margin: 0 0 18px; color: #cbd5e1; font-size: 14.5px; }
+    .hero-pills {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 22px; text-align: left;
+    }
+    .hero-pill {
+      padding: 12px 14px; border-radius: 10px; background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    .hero-pill.knight { border-color: rgba(251, 191, 36, 0.45); }
+    .hero-pill.ninja { border-color: rgba(56, 189, 248, 0.45); }
+    .hero-pill strong { display: block; font-size: 14px; margin-bottom: 4px; }
+    .hero-pill.knight strong { color: #fbbf24; }
+    .hero-pill.ninja strong { color: #38bdf8; }
+    .hero-pill span { font-size: 12px; color: #cbd5e1; line-height: 1.35; display: block; }
+    .btn-row { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+    .btn {
+      padding: 12px 24px; border-radius: 10px; border: none; cursor: pointer;
+      font-weight: 800; font-size: 14px; letter-spacing: 0.04em; transition: transform 0.1s;
+    }
+    .btn:hover { transform: translateY(-1px); }
+    .btn.primary { background: linear-gradient(135deg, #f59e0b, #dc2626); color: #fff; }
+    .btn.secondary { background: rgba(148, 163, 184, 0.2); color: #e2e8f0; border: 1px solid rgba(148, 163, 184, 0.35); }
+    .credit { margin-top: 16px; font-size: 12px; color: #94a3b8; font-weight: 600; }
+    .settings-row {
+      display: flex; justify-content: center; gap: 18px; align-items: center;
+      margin-bottom: 14px; font-size: 13px; color: #cbd5e1; flex-wrap: wrap;
+    }
+    .mini-btn {
+      background: rgba(56, 189, 248, 0.2); color: #e0f2fe; border: 1px solid #38bdf8;
+      border-radius: 6px; padding: 4px 10px; font-weight: 700; cursor: pointer;
+    }
+    .bind-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 8px 16px; margin-bottom: 14px;
+    }
+    .bind-row {
+      display: flex; justify-content: space-between; align-items: center;
+      background: rgba(255, 255, 255, 0.05); padding: 7px 12px; border-radius: 8px; font-size: 13px;
+    }
+    .bind-btn {
+      min-width: 82px; padding: 5px 10px; border-radius: 6px; border: 1px solid rgba(251, 191, 36, 0.5);
+      background: rgba(15, 23, 42, 0.9); color: #fde047; font-weight: 800; cursor: pointer; font-size: 12px;
+    }
+    .bind-btn.waiting { background: #dc2626; color: #fff; border-color: #fff; }
+    .hint-line { font-size: 12px; color: #94a3b8; margin: 0 0 14px; }
+    .stats-grid {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 20px;
+    }
+    .stats-grid div {
+      background: rgba(255, 255, 255, 0.06); padding: 10px; border-radius: 10px;
+    }
+    .stats-grid span { display: block; font-size: 11px; color: #94a3b8; }
+    .stats-grid strong { font-size: 20px; color: #fde047; }
+    /* Touch Controls */
+    #touch-controls {
+      position: absolute; inset: 0; pointer-events: none;
+      display: none; justify-content: space-between; align-items: flex-end;
+      padding: 18px 22px;
+    }
+    .touch-cluster { display: flex; gap: 10px; pointer-events: auto; align-items: flex-end; }
+    .touch-right { display: grid; grid-template-columns: repeat(3, 58px); gap: 8px; pointer-events: auto; }
+    .t-btn {
+      width: 58px; height: 58px; border-radius: 50%;
+      background: rgba(15, 23, 42, 0.62); border: 2px solid rgba(248, 250, 252, 0.42);
+      color: #f8fafc; font-weight: 800; font-size: 12px;
+      display: flex; align-items: center; justify-content: center;
+      touch-action: none;
+    }
+    .t-btn.active { background: rgba(251, 191, 36, 0.65); border-color: #fde047; }
+    #t-pause {
+      position: absolute; top: 92px; right: 20px; width: 42px; height: 42px;
+      pointer-events: auto; font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <canvas id="game-canvas" width="1280" height="720"></canvas>
+    <div id="ui-overlay"></div>
+    <div id="touch-controls">
+      <div class="touch-cluster">
+        <button id="t-left" class="t-btn">◀</button>
+        <button id="t-right" class="t-btn">▶</button>
+      </div>
+      <button id="t-pause" class="t-btn">❚❚</button>
+      <div class="touch-right">
+        <button id="t-swap" class="t-btn">SWAP</button>
+        <button id="t-special" class="t-btn">SPEC</button>
+        <button id="t-dash" class="t-btn">DASH</button>
+        <button id="t-attack" class="t-btn">ATK</button>
+        <button id="t-jump" class="t-btn" style="grid-column: span 2; width: 124px; border-radius: 28px;">JUMP</button>
+      </div>
+    </div>
+  </div>
+  <script src="./game.js"></script>
+</body>
+</html>

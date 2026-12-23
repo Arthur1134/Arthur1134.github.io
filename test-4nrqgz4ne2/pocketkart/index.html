@@ -25,7 +25,9 @@ body.wide .side{display:flex}
    Safe on desktop / Pages / local file: the game falls back to a short placeholder. */
 window.PKAds = window.PKAds || {available:false,isRunHost(){return false},async isRewardedReady(){return false},async showRewarded(){return false},async showInterstitial(){return false}};
 window.PKAnalytics = window.PKAnalytics || {available:false,recordCustomEvent(){},trackFunnelStep(){}};
+/* 1.0.4: the game waits for the RUN bridge (ads + cloud save) before loading the save. */
+window.PKReady = new Promise(function (r) { window.__pkReady = r; });
 </script>
-<script type="module">try{if(location.protocol!=='file:')await import('./rundot-ads.js')}catch(_){/* SDK bundle missing (local file / Pages) - keep no-op PKAds */}</script>
+<script type="module">try{if(location.protocol!=='file:')await import('./rundot-ads.js')}catch(_){/* SDK bundle missing (local file / Pages) - keep no-op PKAds, localStorage save */}finally{window.__pkReady&&window.__pkReady()}</script>
 <script src="game.js"></script>
 </body></html>

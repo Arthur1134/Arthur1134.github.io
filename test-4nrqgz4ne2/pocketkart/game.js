@@ -162,7 +162,7 @@ function backBtn(cb,label){const bw=label&&label.length>5?104:80;btn('back',W/2-
 const offY=()=>Math.max(0,(H-384)/2);
 
 /* Pocket Kart Grand Prix - constants, karts, items, cosmetics, upgrades, cups, daily challenge, save */
-const VERSION='1.0.3';
+const VERSION='1.0.4';
 const W=216;            // menu column width (216x384 x5 = 1080x1920)
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const lerp=(a,b,t)=>a+(b-a)*t;
@@ -261,10 +261,61 @@ function todayKey(){const d=new Date();return d.getFullYear()+'-'+String(d.getMo
 function missionFor(key){return MISSIONS[hashStr('pkgp'+key)%MISSIONS.length]}
 
 /* ---------- save ---------- */
-const SAVE_KEY='pocketKartGP.v1';
-const store=(()=>{let mem={};try{const t='__pkgp';localStorage.setItem(t,'1');localStorage.removeItem(t);return{get:k=>localStorage.getItem(k),set:(k,v)=>localStorage.setItem(k,v),del:k=>localStorage.removeItem(k)}}catch(e){return{get:k=>mem[k]||null,set:(k,v)=>{mem[k]=v},del:k=>{delete mem[k]}}}})();
+/* ---------- save ---------- */
+/* 1.0.4: RUN.world cloud save. The save key used to be 'pocketKartGP.v1'; RUN appStorage rejects any key with a "." in it,
+   so the save key is now 'pocketKartGP_v1' (no dots). Old local saves under 'pocketKartGP.v1' are still read and
+   copied over. Inside RUN the save lives in RUN appStorage (window.PKStorage); everywhere else it stays in localStorage.
+   If the cloud cannot be read, the game plays on the local copy and never writes defaults over the cloud save. */
+const SAVE_KEY='pocketKartGP_v1';
+const LEGACY_SAVE_KEY='pocketKartGP.v1';
+const LOCAL=(()=>{try{const ls=window.localStorage,t='__pkgp';ls.setItem(t,'1');ls.removeItem(t);return ls}catch(e){return null}})();
+const MEM={};
+let CLOUD=null,STORE_MODE='local',CLOUD_BLOCKED=false;
+const localGet=k=>{if(LOCAL){try{return LOCAL.getItem(k)}catch(e){return null}}return k in MEM?MEM[k]:null};
+const localSet=(k,v)=>{v=String(v);if(LOCAL){try{LOCAL.setItem(k,v);return}catch(e){}}MEM[k]=v};
+const localDel=k=>{if(LOCAL){try{LOCAL.removeItem(k)}catch(e){}}delete MEM[k]};
+/* local copy: new key first, then the old dotted key (migrated on the next write) */
+function localRead(){const n=localGet(SAVE_KEY);if(n!=null)return n;return localGet(LEGACY_SAVE_KEY)}
+const store={
+ get:k=>{if(CLOUD)return Object.prototype.hasOwnProperty.call(CLOUD,k)?CLOUD[k]:null;return k===SAVE_KEY?localRead():localGet(k)},
+ set:(k,v)=>{v=String(v);localSet(k,v);if(CLOUD){CLOUD[k]=v;const S=window.PKStorage;if(S&&!CLOUD_BLOCKED)S.set(k,v)}},
+ del:k=>{localDel(k);if(k===SAVE_KEY)localDel(LEGACY_SAVE_KEY);if(CLOUD){delete CLOUD[k];const S=window.PKStorage;if(S){if(CLOUD_BLOCKED){CLOUD_BLOCKED=false;if(S.enableWrites)S.enableWrites()}S.remove(k)}}}};
+const sleepMs=ms=>new Promise(z=>setTimeout(z,ms));
+function parseSave(r){try{if(!r)return null;const o=JSON.parse(r);return o&&typeof o==='object'?o:null}catch(e){return null}}
+function saveScore(o){return (o.totalCoins||0)+(o.races||0)*10}
+/* Merge cloud + local progress: base is the save with more play, then keep the best of everything that only grows. */
+function mergeSaves(a,b){const base=saveScore(a)>=saveScore(b)?a:b,o=base===a?b:a,m=JSON.parse(JSON.stringify(base));
+ for(const k of['coins','totalCoins','races','wins'])m[k]=Math.max(a[k]||0,b[k]||0);
+ for(const k of['cups','stars']){const x=Array.isArray(a[k])?a[k]:[],y=Array.isArray(b[k])?b[k]:[];m[k]=[0,1,2,3].map(i=>Math.max(x[i]||0,y[i]||0))}
+ for(const k of['kart','paint','hat']){m.own=m.own||{};m.own[k]=Object.assign({},(o.own||{})[k]||{},(base.own||{})[k]||{})}
+ m.up=Object.assign({},m.up||{});for(const k of['engine','hand','turbo','luck'])m.up[k]=Math.max((a.up||{})[k]||0,(b.up||{})[k]||0);
+ m.tt=Object.assign({},a.tt||{});for(const id in (b.tt||{})){const x=m.tt[id],y=b.tt[id];if(!x||(y&&y.lap<x.lap))m.tt[id]=y}
+ m.tutorial=!!(a.tutorial||b.tutorial);
+ if(a.dailyBest&&b.dailyBest&&a.dailyBest.d===b.dailyBest.d)m.dailyBest={d:a.dailyBest.d,lap:Math.min(a.dailyBest.lap||1e9,b.dailyBest.lap||1e9)};
+ else if(b.dailyBest&&(!a.dailyBest||b.dailyBest.d>(a.dailyBest.d||'')))m.dailyBest=Object.assign({},b.dailyBest);
+ if(a.daily&&b.daily&&a.daily.d===b.daily.d)m.daily={d:a.daily.d,prog:Math.max(a.daily.prog||0,b.daily.prog||0),claimed:!!(a.daily.claimed||b.daily.claimed)};
+ return m}
+function pickSave(cv,lv){const a=parseSave(cv),b=parseSave(lv);
+ if(cv!=null&&!a)return cv; /* unreadable cloud copy: leave it alone */
+ if(a&&b)return cv===lv?cv:JSON.stringify(mergeSaves(a,b));
+ if(a)return cv;if(b)return lv;return cv!=null?cv:lv}
+async function readCloud(S){let r={ok:false};for(let i=0;i<3;i++){try{r=await S.hydrate([SAVE_KEY])}catch(e){r={ok:false}}if(r&&r.ok)return r;await sleepMs(500*(i+1))}return r||{ok:false}}
+async function backgroundCloudSync(){const S=window.PKStorage;for(let i=0;i<60;i++){await sleepMs(2000);if(!CLOUD||!CLOUD_BLOCKED)return;
+  let r=null;try{r=await S.hydrate([SAVE_KEY])}catch(e){}if(!r||!r.ok)continue;
+  const cv=r.values[SAVE_KEY]!=null?r.values[SAVE_KEY]:null,L=Object.prototype.hasOwnProperty.call(CLOUD,SAVE_KEY)?CLOUD[SAVE_KEY]:null;
+  const out=pickSave(cv,L);CLOUD_BLOCKED=false;if(S.enableWrites)S.enableWrites();
+  if(out!=null){CLOUD[SAVE_KEY]=out;if(out!==cv)S.set(SAVE_KEY,out)}STORE_MODE='cloud';
+  if(out!=null&&out!==L){loadSave()}return}}
+/* Called once at boot, after the RUN bridge has loaded (or timed out). */
+async function initCloudSave(){const S=window.PKStorage;if(!S||!S.active){STORE_MODE='local';return}
+ const r=await readCloud(S),L=localRead();
+ if(!r.ok){CLOUD={};if(L!=null)CLOUD[SAVE_KEY]=L;CLOUD_BLOCKED=true;STORE_MODE='cloud-offline';backgroundCloudSync();return}
+ const cv=r.values[SAVE_KEY]!=null?r.values[SAVE_KEY]:null;const out=pickSave(cv,L);
+ CLOUD={};if(out!=null)CLOUD[SAVE_KEY]=out;CLOUD_BLOCKED=false;if(S.enableWrites)S.enableWrites();
+ if(out!=null&&out!==cv&&!(cv!=null&&!parseSave(cv)))S.set(SAVE_KEY,out);
+ STORE_MODE=cv==null&&L!=null?'cloud-migrated':'cloud'}
 function defSave(){return{v:1,coins:0,totalCoins:0,races:0,wins:0,
- settings:{music:true,sfx:true,vib:true},own:{kart:{dad:1},paint:{classic:1},hat:{none:1}},eq:{kart:'dad',paint:'classic',hat:'none'},
+ settings:{music:true,sfx:true,vib:true,remind:false},dailyBest:{d:'',lap:1e9},own:{kart:{dad:1},paint:{classic:1},hat:{none:1}},eq:{kart:'dad',paint:'classic',hat:'none'},
  up:{engine:0,hand:0,turbo:0,luck:0},cups:[0,0,0,0],stars:[0,0,0,0],tries:[0,0,0,0],tt:{},tutorial:false,daily:{d:'',prog:0,claimed:false},runsSinceAd:0,
  keys:defKeys()}}
 /* 1.0.2 keyboard bindings (changeable in SETTINGS > CONTROLS). Each action has two slots. */
@@ -683,7 +734,7 @@ const Audio_={ctx:null,master:null,mus:null,sfx:null,bufs:{},tracks:{},cur:null,
    try{const src=this.ctx.createBufferSource();src.buffer=this.tracks[name];src.loop=true;const g=this.ctx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(1,t+.9);src.connect(g);g.connect(this.mus);src.start(t);this.curSrc=src;this.curGain=g}catch(e){}},
  play(name,vol,rate){if(!this.ctx||!this.ready||!SAVE.settings.sfx)return;const b=this.bufs[name];if(!b)return;try{const s=this.ctx.createBufferSource();s.buffer=b;if(rate)s.playbackRate.value=rate;const g=this.ctx.createGain();g.gain.value=vol==null?1:vol;s.connect(g);g.connect(this.sfx);s.start()}catch(e){}},
  suspend(){if(this.ctx&&this.ctx.state==='running'){try{this.ctx.suspend()}catch(e){}}}};
-const vibrate=ms=>{try{if(SAVE.settings.vib&&navigator.vibrate)navigator.vibrate(ms)}catch(e){}};
+const vibrate=ms=>{try{if(!SAVE.settings.vib)return;if(typeof runHaptic==='function'&&runHaptic(ms))return;if(navigator.vibrate)navigator.vibrate(ms)}catch(e){}};
 
 
 /* Pocket Kart Grand Prix - rendering: course prerender (crisp pixel masks), kart sprites (32 headings), portraits, items, HUD bits */
@@ -808,6 +859,73 @@ function bgMenu(){const t=G.t;cx.save();cx.translate(-UI.ox,0);const th=G.menuTh
  const rx=Math.round(VW/2-34);R(rx-8,0,84,H,th.off);R(rx-3,0,74,H,th.edge);for(let y=-12;y<H;y+=12)R(rx-3,y+(t*120%12),74,6,th.edge2);R(rx,0,68,H,th.road);
  for(let y=-24;y<H;y+=24)R(rx+33,y+(t*120%24),2,12,th.line);cx.restore()}
 
+/* ---------- 1.0.4 RUN.world features: capabilities.ads gate, leaderboards, share challenges, haptics,
+   daily reminder, RUN gamepad, lifecycle pause. All no-ops outside a real RUN host (itch / local / Pages). ---------- */
+const RUNF=()=>window.PKRun||null;
+function onRun(){try{const R=RUNF();return !!(R&&R.hosted&&R.hosted())}catch(e){return false}}
+/* Rewarded-ad buttons: never in the itch build (PK_NO_ADS). Inside RUN only when capabilities.ads is true
+   (Steam / RUN web report false, so the buttons hide there). Outside RUN the local ad preview stays as before. */
+function adsOn(){if(window.PK_NO_ADS)return false;try{if(onRun()){const A=window.PKAds;return !!(A&&A.adsAvailable&&A.adsAvailable())}}catch(e){return false}return true}
+/* haptics: RUN haptics inside RUN (phones), navigator.vibrate elsewhere */
+function runHaptic(ms){try{const R=RUNF();if(!R||!onRun()||!R.haptic)return false;const m=Array.isArray(ms)?Math.max(...ms):ms;return !!R.haptic(m>=55?'heavy':m>=30?'medium':'light')}catch(e){return false}}
+/* leaderboards: one 'highest' board. Grand Prix = cup points (0-40). Time Trial / Daily = best lap as 600000 - ms (lower time = higher score). */
+const LB_TIME_BASE=600000;
+const lbTimeScore=sec=>Math.max(1,Math.min(LB_TIME_BASE-1,LB_TIME_BASE-Math.round(sec*1000)));
+const lbScoreTime=s=>(LB_TIME_BASE-s)/1000;
+const LB_MODES=[['grandprix','CUP PTS'],['timetrial','LAP TIME'],['daily','DAILY']];
+const LB={view:'grandprix',data:null,loading:false,back:'title',err:false};
+let CHALLENGE=null;
+function lbFmt(mode,s){return mode==='grandprix'?s+' PTS':fmtTime(lbScoreTime(s))}
+async function lbSubmit(mode,score,dur,meta){const R=RUNF();if(!R||!onRun()||!(score>0))return null;
+ try{const r=await R.lbSubmit({score:Math.round(score),duration:Math.max(1,Math.min(7200,Math.round(dur||60))),mode,metadata:Object.assign({v:VERSION},meta||{})});
+  if(r&&r.accepted&&r.rank)return r.rank;return null}catch(e){return null}}
+async function lbLoad(){const R=RUNF();LB.loading=true;LB.err=false;LB.data=null;const v=LB.view;
+ if(!R||!onRun()){LB.loading=false;LB.err=true;return}
+ let d=null;try{d=await R.lbPodium({mode:v,period:v==='daily'?'daily':'alltime',topCount:10,contextAhead:1,contextBehind:1})}catch(e){d=null}
+ if(LB.view!==v)return;LB.loading=false;LB.data=d;LB.err=!d}
+function openRanks(view,back){LB.view=view||'grandprix';LB.back=back||'title';G.screen='ranks';lbLoad()}
+/* called at the end of every race / cup */
+function dailyBestToday(){const k=todayKey();if(!SAVE.dailyBest||SAVE.dailyBest.d!==k){SAVE.dailyBest={d:k,lap:1e9}}return SAVE.dailyBest}
+/* any finished race (cup or time trial) can set today's best lap for the Daily board */
+function runDailyLap(best,dur,track){if(!(best>0&&best<600))return;const d=dailyBestToday();if(best<d.lap-1e-6){SAVE.dailyBest={d:d.d,lap:best};writeSave();if(onRun())lbSubmit('daily',lbTimeScore(best),dur,{track})}}
+function runRaceEndTT(r){runDailyLap(r.best,r.total,r.id);if(!onRun())return;const best=r.best;if(!(best>0&&best<600))return;
+ lbSubmit('timetrial',lbTimeScore(best),r.total,{track:r.id}).then(rank=>{if(rank&&G.res===r){r.rank=rank}})}
+function runCupEnd(p){if(!onRun())return;const pts=p.pts||0;lbSubmit('grandprix',pts,240,{cup:p.c,trophy:p.trophy}).then(rank=>{if(rank&&G.pod===p){p.rankNo=rank}})}
+/* share links: "beat my score" / "beat my time" */
+function shareOn(){try{const R=RUNF();return !!(R&&onRun()&&R.shareAvailable())}catch(e){return false}}
+async function shareChallenge(kind,o){const R=RUNF();if(!shareOn())return;let params,title,slug;
+ if(kind==='tt'){params={challengeType:'tt',track:String(o.id),timeToBeat:String(Math.round(o.best*1000))};title='Beat my lap of '+fmtTime(o.best)+' on '+o.name+' in Pocket Kart Grand Prix!';slug='beat-my-time'}
+ else if(kind==='daily'){params={challengeType:'daily',timeToBeat:String(Math.round(o.lap*1000)),day:todayKey()};title='Beat my best lap of '+fmtTime(o.lap)+' today in Pocket Kart Grand Prix!';slug='daily-challenge'}
+ else{params={challengeType:'cup',cup:String(o.c),scoreToBeat:String(o.pts||0)};title='I scored '+(o.pts||0)+' points in the '+CUPS[o.c].name+' in Pocket Kart Grand Prix. Beat that!';slug='beat-my-score'}
+ let r=null;try{r=await R.share({shareParams:params,metadata:{title,description:'Pocket Kart Grand Prix by Retro Gaming Dad. Drift, boost and race!'},slug})}catch(e){r=null}
+ if(r&&r.shareUrl){toast('CHALLENGE LINK READY!');anl('share_challenge',{kind})}else toast('COULD NOT MAKE A LINK')}
+async function runIntentBoot(){const R=RUNF();if(!R||!onRun())return;let it=null;try{it=await R.launchIntent()}catch(e){}
+ const p=it&&it.params;if(!it||!p)return;
+ if(it.kind==='share'||it.kind==='notification'||p.challengeType||p.pk_open){
+  if(p.challengeType==='tt'||p.challengeType==='daily'||p.challengeType==='cup'){CHALLENGE={kind:p.challengeType,track:parseInt(p.track,10),cup:parseInt(p.cup,10),time:parseInt(p.timeToBeat,10)||0,score:parseInt(p.scoreToBeat,10)||0};anl('challenge_open',{kind:p.challengeType})}
+  else if(p.pk_open==='daily'){G.screen='daily'}
+  if(it.kind==='notification')G.screen='daily'}}
+function challengeText(){const c=CHALLENGE;if(!c)return'';
+ if(c.kind==='tt'){const co=getCourse(Math.max(0,Math.min(15,c.track||0)));return 'BEAT '+fmtTime(c.time/1000)+' ON '+co.name}
+ if(c.kind==='daily')return 'BEAT A '+fmtTime(c.time/1000)+' LAP TODAY';
+ return 'BEAT '+c.score+' PTS IN THE '+(CUPS[c.cup]||CUPS[0]).short+' CUP'}
+function startChallenge(){const c=CHALLENGE;if(!c)return;Audio_.play('click');
+ if(c.kind==='cup'){const cu=Math.max(0,Math.min(3,c.cup||0));if(cupUnlocked(cu))openCup(cu);else{toast('UNLOCK THIS CUP FIRST');G.screen='cups'}return}
+ if(c.kind==='tt'){const id=Math.max(0,Math.min(15,c.track||0));if(cupUnlocked(id>>2))startTT(id);else{toast('UNLOCK THIS TRACK FIRST');G.screen='ttsel'}return}
+ G.screen='ttsel'}
+/* daily reminder (opt-in, RUN notifications; on RUN web it lands in the bell inbox) */
+const REMIND_ID='pocketkart-daily';
+function remindOn(){try{const R=RUNF();return !!(R&&onRun()&&R.notifyAvailable())}catch(e){return false}}
+async function scheduleReminder(){const R=RUNF();if(!SAVE.settings.remind||!remindOn())return;
+ const d=new Date(),t=new Date(d.getFullYear(),d.getMonth(),d.getDate()+1,17,0,0);const delay=Math.max(60,Math.min(7*86400-60,Math.round((t-d)/1000)));
+ try{await R.notifSchedule({channels:['local'],title:"Today's Pocket Kart challenge is ready!",body:'A new Daily Challenge and fresh lap times are waiting. Come race!',delaySeconds:delay,notificationId:REMIND_ID,payload:{pk_open:'daily'}})}catch(e){}}
+async function toggleReminder(){const R=RUNF();if(!remindOn())return;Audio_.play('click');
+ if(SAVE.settings.remind){SAVE.settings.remind=false;writeSave();try{await R.notifCancel(REMIND_ID)}catch(e){}toast('DAILY REMINDER OFF');return}
+ let st='unknown';try{st=await R.notifPermission();if(st==='askable'||st==='quiet')await R.notifRequest()}catch(e){}
+ SAVE.settings.remind=true;writeSave();await scheduleReminder();
+ toast(st==='blocked'?'ALLOW NOTIFICATIONS IN RUN SETTINGS':'DAILY REMINDER ON - 5 PM TOMORROW')}
+function runPauseHook(){const R=RUNF();if(!R||!onRun()||!R.onPause)return;try{R.onPause(()=>{if(G.screen==='play')pauseGame();try{writeSave()}catch(e){}})}catch(e){}}
+
 /* Pocket Kart Grand Prix - menu screens (immediate-mode pixel UI, drawn in a centred 216 px column) */
 function iconCoin(x,y){R(x-4,y-4,9,9,OUT);R(x-3,y-3,7,7,'#ffd23c');R(x-3,y-3,7,1,'#fff7c2');R(x-1,y-2,3,5,'#c9921f');R(x,y-1,1,3,'#ffe27a')}
 function iconTrophy(x,y,lv,s){s=s||1;const c=TROPHY_COL[lv||0],d=mix(c,'#000000',.35),P=(a,b,w,h,col)=>R(x+a*s,y+b*s,w*s,h*s,col);
@@ -828,7 +946,10 @@ function scrTitle(){bgMenu();const oy=offY(),t=G.t;
  btn('gar',28+half,y0+36,half,24,'GARAGE',()=>{Audio_.play('click');openGarage('title')},{col:'orange',sc:1});
  btn('daily',20,y0+66,half,22,'DAILY',()=>{Audio_.play('click');G.screen='daily'},{col:'pink',sc:1});if(dailyReady())redDot(20+half-6,y0+66);
  btn('how',28+half,y0+66,half,22,'HOW TO PLAY',()=>{Audio_.play('click');G.screen='how'},{col:'green',sc:1});
- btn('set',20,y0+94,W-40,20,'SETTINGS',()=>{Audio_.play('click');G.screen='settings'},{col:'grey',sc:1});
+ if(onRun()){btn('set',20,y0+94,half,20,'SETTINGS',()=>{Audio_.play('click');G.screen='settings'},{col:'grey',sc:1});
+  btn('ranks',28+half,y0+94,half,20,'RANKS',()=>{Audio_.play('click');openRanks('grandprix','title')},{col:'blue',sc:1})}
+ else btn('set',20,y0+94,W-40,20,'SETTINGS',()=>{Audio_.play('click');G.screen='settings'},{col:'grey',sc:1});
+ if(CHALLENGE&&onRun()){const cy=Math.min(y0+120,H-68);btn('chal',20,cy,W-40,24,"FRIEND'S CHALLENGE!",()=>startChallenge(),{col:'pink',sc:1,sub:challengeText()})}
  R(-UI.ox,H-40,VW,40,'#0a0f2a');iconCoin(12,H-31);T(fmt(SAVE.coins),20,H-34,1,'#fff7c2','l');
  let tr=0;for(const v of SAVE.cups)tr+=v;iconStar(W-58,H-31,true,1);T(tr+'/12',W-50,H-34,1,'#fff','l');
  T('MADE BY RETROGAMINGDAD',W/2,H-19,1,'#ffd23c','c',{c:'#7a3a1a'});T('V'+VERSION,W/2,H-9,1,'#e6eef5','c',{c:'#2b5cb0'})}
@@ -854,7 +975,7 @@ function scrPrerace(){bgMenu();dim(.55);const oy=offY()*.7;const cu=G.cup,c=cu.c
  else{portrait(SAVE.eq.kart,18,sy,1.5,SAVE.eq.paint,SAVE.eq.hat);T(KARTS[KI[SAVE.eq.kart]].name,60,sy+6,1,'#fff','l');statBars(60,sy+18,SAVE.eq.kart,SAVE.up,true);
   btn('chg',W-66,sy+2,54,16,'CHANGE',()=>{Audio_.play('click');openGarage('prerace')},{col:'orange',sc:1})}
  const by=Math.max(sy+(n>0?92:60),H-112);
- if(!(G.pre.freeItem>=0))btn('free',18,by,W-36,30,'FREE ITEM',()=>{watchRewarded('free_item','Free Item At Start').then(ok=>{if(ok){G.pre.freeItem=[IT.turbo,IT.duck,IT.shield,IT.bolt][Math.floor(Math.random()*4)];Audio_.play('gotitem');toast('YOU START WITH A '+ITEMS[G.pre.freeItem].name.toUpperCase())}else toast('NO AD READY, TRY AGAIN')})},{col:'pink',sc:1,sub:'WATCH AN AD: ITEM AT START',icon:iconPlay});
+ if(!adsOn()){}else if(!(G.pre.freeItem>=0))btn('free',18,by,W-36,30,'FREE ITEM',()=>{watchRewarded('free_item','Free Item At Start').then(ok=>{if(ok){G.pre.freeItem=[IT.turbo,IT.duck,IT.shield,IT.bolt][Math.floor(Math.random()*4)];Audio_.play('gotitem');toast('YOU START WITH A '+ITEMS[G.pre.freeItem].name.toUpperCase())}else toast('NO AD READY, TRY AGAIN')})},{col:'pink',sc:1,sub:'WATCH AN AD: ITEM AT START',icon:iconPlay});
  else{panel(18,by,W-36,30,'#2a1a40');drawItemIcon(ITEMS[G.pre.freeItem].id,36,by+15,1);T(ITEMS[G.pre.freeItem].name+' READY!',W/2+8,by+11,1,'#7dff9a','c',null)}
  btn('go',18,by+36,W-36,30,'START RACE!',()=>startCupRace({}),{col:'green',sc:2});
  backBtn(()=>{if(n>0){G.confirm={text:'QUIT THIS CUP?',sub:'CUP PROGRESS IS LOST',back:'prerace',yes:()=>{G.cup=null;G.screen='cups'}};G.screen='confirm'}else{G.cup=null;G.screen='cups'}},n>0?'QUIT CUP':'BACK')}
@@ -881,9 +1002,10 @@ function scrRaceResult(){drawRaceFrame();cx.save();cx.translate(UI.ox,0);dim(.66
   racerSwatch(30,yy,k.kart,isP,isP?k.paint:null);T(racerName(k.kart,isP),42,yy,1,isP?'#ffd23c':'#fff','l',null);T(k.finished?fmtTime(k.ft):fmtTime(k.est||0),W-62,yy,1,k.finished?'#a8d0ff':'#7a86a8','r',null);T('+'+POINTS[i],W-18,yy,1,'#7dff9a','r',null)});
  const by=y+8*13+14;iconCoin(20,by+4);T('+'+fmt(r.prize*(r.doubled?2:1)),28,by,1,'#fff7c2','l');{const pz='+'+fmt(r.prize*(r.doubled?2:1));if(r.best)fitText('BEST LAP '+fmtTime(r.best),W-14,by,W-14-(28+tw(pz,1)+8),{al:'r',pad:0,sc:1,col:'#a8d0ff'})}
  let yb=by+14;const last=G.cup.race>=3;
- if(!r.doubled)btn('dbl',14,yb,W-28,28,'DOUBLE PRIZE',()=>{watchRewarded('double_prize','Double Prize').then(ok=>{if(ok&&!r.doubled){r.doubled=true;SAVE.coins+=r.prize;SAVE.totalCoins+=r.prize;writeSave();Audio_.play('coin');toast('+'+r.prize+' COINS')}else if(!ok)toast('NO AD READY, TRY AGAIN')})},{col:'yellow',sc:1,sub:'WATCH AN AD: +'+r.prize+' COINS',icon:iconPlay});
- else{panel(14,yb,W-28,28,'#2a1a40');T('PRIZE DOUBLED!',W/2,yb+10,1,'#7dff9a','c',null)}
- yb+=34;if(r.place>0&&!r.retried)btn('rtry',14,yb,W-28,28,'RETRY RACE',()=>{watchRewarded('turbo_start_retry','Retry With Turbo Start').then(ok=>{if(ok)retryRace();else toast('NO AD READY, TRY AGAIN')})},{col:'blue',sc:1,sub:'WATCH AN AD: TURBO START',icon:iconPlay});
+ if(adsOn()){if(!r.doubled)btn('dbl',14,yb,W-28,28,'DOUBLE PRIZE',()=>{watchRewarded('double_prize','Double Prize').then(ok=>{if(ok&&!r.doubled){r.doubled=true;SAVE.coins+=r.prize;SAVE.totalCoins+=r.prize;writeSave();Audio_.play('coin');toast('+'+r.prize+' COINS')}else if(!ok)toast('NO AD READY, TRY AGAIN')})},{col:'yellow',sc:1,sub:'WATCH AN AD: +'+r.prize+' COINS',icon:iconPlay});
+ else{panel(14,yb,W-28,28,'#2a1a40');T('PRIZE DOUBLED!',W/2,yb+10,1,'#7dff9a','c',null)}}
+ if(adsOn()){yb+=34;if(r.place>0&&!r.retried)btn('rtry',14,yb,W-28,28,'RETRY RACE',()=>{watchRewarded('turbo_start_retry','Retry With Turbo Start').then(ok=>{if(ok)retryRace();else toast('NO AD READY, TRY AGAIN')})},{col:'blue',sc:1,sub:'WATCH AN AD: TURBO START',icon:iconPlay});
+ }
  btn('next',14,H-38,W-28,28,last?'CUP RESULTS':'NEXT RACE',()=>afterRun(()=>{if(last)finishCup();else{G.cup.race++;G.pre={freeItem:-1};G.world=null;G.screen='prerace';setMusic('menu')}}),{col:'green',sc:2});cx.restore()}
 function podLabel(o,cxm,y,w){if(o.i===4){R(cxm-14,y,28,9,'#2b5cb0');T('YOU',cxm,y+1,1,'#ffd23c','c',null)}else fitText(racerName(o.kart,false),cxm,y,w,{pad:2,sc:1,maxLines:2,pitch:8,col:'#2b1b2f',sh:null})}
 function scrPodium(){bgMenu();dim(.45);const p=G.pod,oy=offY()*.6,t=G.t;T(CUPS[p.c].name,W/2,10,2,CUPS[p.c].col,'c',{c:'#10163a'});
@@ -895,7 +1017,10 @@ function scrPodium(){bgMenu();dim(.45);const p=G.pod,oy=offY()*.6,t=G.t;T(CUPS[p
  else{T('NO TROPHY THIS TIME',W/2,y+16,1,'#ffb0a0','c');T('FINISH IN THE TOP 3 OVERALL',W/2,y+30,1,'#fff','c',null);T('TIP: UPGRADE IN THE GARAGE',W/2,y+44,1,'#7ee8ff','c',null)}
  T('YOU: '+ordinal(p.rank+1)+' WITH '+p.pts+' PTS',W/2,y+76,1,'#fff','c',null);if(p.bonus){iconCoin(W/2-34,y+92);T('CUP BONUS +'+p.bonus,W/2-26,y+88,1,'#fff7c2','l',null)}
  if(p.unlocked)T(CUPS[p.c+1].short+' CUP UNLOCKED!',W/2,y+102,1,'#7dff9a','c',null);
- btn('ok',W/2-60,H-38,120,28,'CONTINUE',()=>{Audio_.play('click');G.cup=null;G.world=null;G.screen='cups';setMusic('menu')},{col:'green',sc:2})}
+ if(shareOn()){btn('ok',14,H-38,92,28,'CONTINUE',()=>{Audio_.play('click');G.cup=null;G.world=null;G.screen='cups';setMusic('menu')},{col:'green',sc:2});
+  btn('share',110,H-38,92,28,'BEAT MY SCORE',()=>shareChallenge('cup',p),{col:'pink',sc:1})}
+ else btn('ok',W/2-60,H-38,120,28,'CONTINUE',()=>{Audio_.play('click');G.cup=null;G.world=null;G.screen='cups';setMusic('menu')},{col:'green',sc:2});
+ if(p.rankNo)T('RUN RANK #'+p.rankNo,W/2,H-50,1,'#7ee8ff','c',null)}
 
 /* ---- garage ---- */
 const GTABS=['KARTS','PAINT','HATS','UPGRADE'];
@@ -936,12 +1061,14 @@ function scrTTSel(){bgMenu();dim(.55);const oy=offY()*.5;ttl('TIME TRIAL',8);T('
    else iconLock(x+cw/2,yy+(ch-11)/2);
    hit('tt'+id,x,yy,cw,ch-11,unl?()=>startTT(id):()=>{Audio_.play('nope');toast('UNLOCK THE '+CUPS[c].short+' CUP FIRST')})}}
  T('TIMES SHOWN ARE YOUR BEST LAPS',W/2,H-44,1,'#a8d0ff','c',null);backBtn(()=>{G.screen='title'})}
-function scrTTResult(){drawRaceFrame();cx.save();cx.translate(UI.ox,0);dim(.66);const r=G.res,oy=offY();const y=80+oy;panel(14,y,W-28,170,'#1a2552');
+function scrTTResult(){drawRaceFrame();cx.save();cx.translate(UI.ox,0);dim(.66);const r=G.res,oy=offY();const y=(shareOn()?70:80)+oy;panel(14,y,W-28,shareOn()?196:170,'#1a2552');
  T('TIME TRIAL',W/2,y+8,2,'#ffd23c','c');T(r.name,W/2,y+28,1,'#fff','c');T('TOTAL '+fmtTime(r.total),W/2,y+46,2,r.newTotal?'#7dff9a':'#fff','c');
  r.laps.forEach((l,i)=>T('LAP '+(i+1)+'  '+fmtTime(l),W/2,y+70+i*11,1,l===r.best?'#ffd23c':'#a8d0ff','c',null));
  if(r.newLap&&Math.floor(G.t*3)%2)T('NEW BEST LAP! GHOST SAVED',W/2,y+108,1,'#7dff9a','c',null);else if(!r.newLap)T('RECORD '+fmtTime(r.rec),W/2,y+108,1,'#ffd08a','c',null);
  iconCoin(W/2-20,y+126);T('+'+r.prize,W/2-12,y+122,1,'#fff7c2','l');
- btn('again',22,y+138,(W-56)/2,24,'RETRY',()=>afterRun(()=>startTT(r.id)),{col:'green',sc:1});btn('ttb',34+(W-56)/2,y+138,(W-56)/2,24,'TRACKS',()=>afterRun(()=>{G.world=null;G.screen='ttsel';setMusic('menu')}),{col:'grey',sc:1});cx.restore()}
+ btn('again',22,y+138,(W-56)/2,24,'RETRY',()=>afterRun(()=>startTT(r.id)),{col:'green',sc:1});btn('ttb',34+(W-56)/2,y+138,(W-56)/2,24,'TRACKS',()=>afterRun(()=>{G.world=null;G.screen='ttsel';setMusic('menu')}),{col:'grey',sc:1});
+ if(shareOn())btn('share',22,y+166,W-44,24,'BEAT MY TIME',()=>shareChallenge('tt',r),{col:'pink',sc:1});
+cx.restore()}
 
 /* ---- daily / settings / how / confirm / pause / ad ---- */
 function scrDaily(){bgMenu();dim(.6);const oy=offY();const m=missionFor(SAVE.daily.d);const d=SAVE.daily;
@@ -958,6 +1085,7 @@ function scrSettings(){bgMenu();dim(.6);const oy=offY();ttl('SETTINGS',14);const
  row('t1','MUSIC','music',70+oy);row('t2','SOUND FX','sfx',104+oy);row('t3','VIBRATION','vib',138+oy);
  btn('tut',28,176+oy,W-56,22,'REPLAY TUTORIAL',()=>{SAVE.tutorial=false;writeSave();Audio_.play('click');toast('TUTORIAL ON FOR NEXT RACE')},{col:'blue',sc:1});
  btn('ctrl',28,206+oy,W-56,22,'CONTROLS',()=>{Audio_.play('click');G.keyWait=null;G.screen='controls'},{col:'blue',sc:1});
+ if(remindOn())btn('remind',28,266+oy,W-56,22,'DAILY REMINDER '+(s.remind?'ON':'OFF'),()=>toggleReminder(),{col:s.remind?'green':'grey',sc:1});
  btn('reset',28,236+oy,W-56,22,'ERASE SAVE',()=>{G.confirm={text:'ERASE ALL PROGRESS?',sub:'THIS CANNOT BE UNDONE',back:'settings',yes:()=>{store.del(SAVE_KEY);SAVE=defSave();loadSave();writeSave();G.screen='title';toast('SAVE ERASED')}};G.screen='confirm'},{col:'red',sc:1});
  T('MADE BY RETROGAMINGDAD',W/2,H-62,1,'#ffd23c','c');T('V'+VERSION,W/2,H-50,1,'#e6eef5','c');backBtn(()=>{G.screen='title'})}
 function scrControls(){bgMenu();dim(.66);const oy=offY();ttl('CONTROLS',10);
@@ -988,6 +1116,22 @@ function scrPause(){drawRaceFrame();cx.save();cx.translate(UI.ox,0);dim(.6);cons
  btn('pq',34,y+128,W-68,22,G.world&&G.world.mode==='tt'?'QUIT TIME TRIAL':'QUIT CUP',()=>{Audio_.play('back');quitToMenu()},{col:'red',sc:1});cx.restore()}
 function scrAd(){if(!G.ad)return;cx.save();cx.setTransform(1,0,0,1,UI.ox,0);dim(.92);const a=G.ad;T('AD PREVIEW',W/2,H/2-30,2,'#7ee8ff','c');T(a.name.toUpperCase(),W/2,H/2-8,1,'#fff','c');fitText('PLACEHOLDER - REAL ADS RUN IN THE RUN APP',W/2,H/2+6,W-8,{maxLines:2,pitch:10,col:'#ffd08a',pad:4}); /* 1.0.3: wraps to 2 lines so it fits the 216 px screen */ bar(W/2-50,H/2+30,100,6,a.t/a.dur,'#7ee8ff');cx.restore()}
 
+/* ---- 1.0.4 RUN leaderboards ---- */
+function scrRanks(){bgMenu();dim(.6);ttl('LEADERBOARDS',8);
+ const tw3=(W-32-8)/3;LB_MODES.forEach((m,i)=>btn('lbm'+i,16+i*(tw3+4),30,tw3,18,m[1],()=>{if(LB.view!==m[0]){LB.view=m[0];Audio_.play('click');lbLoad()}},{col:LB.view===m[0]?'yellow':'grey',sc:1}));
+ T(LB.view==='grandprix'?'CUP POINTS - ALL TIME':LB.view==='daily'?"TODAY'S BEST LAP (RESETS MIDNIGHT UTC)":'BEST LAP - ALL TIME',W/2,54,1,'#ffd08a','c',null);
+ const top0=66,bot=H-58;panel(12,top0,W-24,bot-top0,'#1a2552');
+ const d=LB.data;
+ if(LB.loading)T('LOADING...',W/2,top0+40,1,'#cfe0ff','c',null);
+ else if(LB.err||!d)fitText('The leaderboard could not be read right now. Try again in a little while.',W/2,top0+36,W-40,{maxLines:3,col:'#fff'});
+ else{const top=(d.context&&d.context.topEntries)||d.entries||[];const me=d.context&&d.context.playerEntry;let y=top0+8;
+  if(!top.length)fitText('No times yet. Be the first on the board!',W/2,top0+36,W-40,{maxLines:2,col:'#fff'});
+  top.slice(0,10).forEach((e,i)=>{const mine=!!(me&&e.profileId===me.profileId);if(mine)R(15,y-3,W-30,12,'#3a4a90');
+   T('#'+(e.rank||i+1),20,y,1,'#ffd23c','l',null);T(String(e.username||'PLAYER').toUpperCase().slice(0,12),44,y,1,mine?'#ffd23c':'#fff','l',null);T(lbFmt(LB.view,e.score||0),W-20,y,1,'#a8f5a0','r',null);y+=15});
+  if(me&&!top.slice(0,10).some(e=>e.profileId===me.profileId)){y+=4;R(15,y-3,W-30,12,'#3a4a90');T('#'+(me.rank||'?'),20,y,1,'#ffd23c','l',null);T('YOU',44,y,1,'#ffd23c','l',null);T(lbFmt(LB.view,me.score||0),W-20,y,1,'#a8f5a0','r',null)}}
+ btn('lbr',W-84,H-30,72,22,'REFRESH',()=>{Audio_.play('click');lbLoad()},{col:'blue',sc:1});
+ btn('back',12,H-30,72,22,'BACK',()=>{Audio_.play('back');G.screen=LB.back==='ranks'?'title':LB.back},{col:'grey',sc:2})}
+
 /* Pocket Kart Grand Prix - game flow, ads, input, camera, race drawing, HUD, tutorial and main loop */
 const G={screen:'title',world:null,t:0,keys:{},ptr:{down:false},touches:new Map(),lastTapUp:-1e9,itemReq:false,steer:0,acc:0,slowT:0,camX:0,camY:0,
  cup:null,pre:{freeItem:-1},res:null,pod:null,ad:null,lastAdAt:-1e9,curMusic:null,banner:null,bannerT:0,tut:null,toastT:0,toastS:'',accT:0,endT:0,ghost:null,botOpts:null,menuTheme:0,focus:null,navFocus:false,keyWait:null,touchSeen:false,retried:false,cdLast:9};
@@ -997,14 +1141,15 @@ function toast(s){G.toastS=s;G.toastT=1.8}
 function banner(s,col,t){G.banner={s,col:col||'#ffd23c'};G.bannerT=t||1.4}
 
 /* ---------- ads ---------- */
+const ADS_ON=!window.PK_NO_ADS; /* 1.0.4: the itch.io build sets window.PK_NO_ADS so it has no ads at all */
 function adPlaceholder(name,dur){return new Promise(res=>{G.ad={name,t:0,dur:dur||1.8,resolve:res}})}
 async function watchRewarded(id,name){
- if(G.ad)return false;anl('rewarded_'+id+'_request');let ok=false;
+ if(!ADS_ON)return false;if(G.ad)return false;anl('rewarded_'+id+'_request');let ok=false;
  try{const A=adsApi();if(A.isRunHost()){ok=!!(await A.showRewarded({adDisplayId:id,adDisplayName:name}))}else ok=await adPlaceholder(name,1.8)}catch(e){ok=false}
  if(ok){G.lastAdAt=performance.now();anl('rewarded_'+id)}return ok}
 function adDue(){return SAVE.runsSinceAd>=3&&performance.now()-G.lastAdAt>75000}
 async function maybeInterstitial(){
- if(!adDue())return;SAVE.runsSinceAd=0;writeSave();G.lastAdAt=performance.now();anl('interstitial_between_races');
+ if(!ADS_ON)return;if(onRun()&&!adsOn())return; /* 1.0.4: no interstitials where RUN reports capabilities.ads false */if(!adDue())return;SAVE.runsSinceAd=0;writeSave();G.lastAdAt=performance.now();anl('interstitial_between_races');
  try{const A=adsApi();if(A.isRunHost()){await A.showInterstitial({adDisplayId:'between_races',adDisplayName:'Between Races'})}else await adPlaceholder('Between Races',1.4)}catch(e){}}
 function afterRun(next){maybeInterstitial().then(()=>{Audio_.play('click');next()})}
 
@@ -1031,14 +1176,14 @@ function raceOver(){const w=G.world,P=w.karts[w.player];
   let bi=P.lapTimes.indexOf(best),st=0;for(let i=0;i<bi;i++)st+=P.lapTimes[i];const lapG=encodeGhost(P.rec.slice(Math.round(st/.1),Math.round((st+best)/.1)));
   const nr={lap:newLap?best:rec.lap,total:newTotal?P.ft:rec.total,g:newLap?lapG:(rec?rec.g:'')};SAVE.tt[id]=nr;
   const prize=25+(newLap&&rec?25:0);SAVE.coins+=prize;SAVE.totalCoins+=prize;SAVE.races++;SAVE.runsSinceAd++;updateDaily({tts:1,turbos:P.mts,pinks:P.pinks});writeSave();
-  G.res={id,name:w.co.name,total:P.ft,laps:P.lapTimes.slice(),best,newLap,newTotal,rec:nr.lap,prize};G.screen='ttres';Audio_.play(newLap?'fanfare':'finish');return}
+  G.res={id,name:w.co.name,total:P.ft,laps:P.lapTimes.slice(),best,newLap,newTotal,rec:nr.lap,prize};G.screen='ttres';runRaceEndTT(G.res);Audio_.play(newLap?'fanfare':'finish');return}
  const cu=G.cup,pl=P.place;const prize=PRIZE[pl];SAVE.coins+=prize;SAVE.totalCoins+=prize;SAVE.races++;if(pl===0)SAVE.wins++;SAVE.runsSinceAd++;
  cu.lastPlace=new Array(8);w.order.forEach((ki,i)=>{cu.pts[ki]+=POINTS[i];cu.lastPlace[ki]=i});
  updateDaily({races:1,wins:pl===0?1:0,podiums:pl<3?1:0,pinks:P.pinks,turbos:P.mts,hits:P.hits,boxes:P.boxes,passes:P.passes});writeSave();
- G.res={place:pl,prize,doubled:false,retried:G.retried,best:P.bestLap<1e8?P.bestLap:0};G.screen='result';anl('race_end',{cup:cu.c,race:cu.race,place:pl+1})}
+ G.res={place:pl,prize,doubled:false,retried:G.retried,best:P.bestLap<1e8?P.bestLap:0};G.screen='result';runDailyLap(P.bestLap,P.ft,G.cup?G.cup.c*4+G.cup.race:0);anl('race_end',{cup:cu.c,race:cu.race,place:pl+1})}
 function finishCup(){const cu=G.cup,c=cu.c;const ord=standings();const rank=ord.findIndex(o=>o.i===4);const trophy=rank<3?3-rank:0;const prev=SAVE.cups[c];
  const bonus=CUP_PRIZE[trophy];SAVE.coins+=bonus;SAVE.totalCoins+=bonus;SAVE.cups[c]=Math.max(prev,trophy);SAVE.tries[c]=trophy?0:Math.min(4,(SAVE.tries[c]||0)+1);SAVE.stars[c]=Math.max(SAVE.stars[c]||0,trophy);writeSave();
- G.pod={c,ord,rank,trophy,bonus,pts:cu.pts[4],unlocked:prev===0&&trophy>0&&c<3};G.screen='podium';G.world=null;setMusic('menu');Audio_.play(trophy?'fanfare':'lose');if(trophy)vibrate(60);anl('cup_end',{cup:c,trophy})}
+ G.pod={c,ord,rank,trophy,bonus,pts:cu.pts[4],unlocked:prev===0&&trophy>0&&c<3};G.screen='podium';G.world=null;setMusic('menu');Audio_.play(trophy?'fanfare':'lose');if(trophy)vibrate(60);anl('cup_end',{cup:c,trophy});runCupEnd(G.pod)}
 function setMusic(n){G.curMusic=n;Audio_.music(n)}
 /* ghost: 6 base-36 chars per 0.1 s sample (x, y, heading) */
 function encodeGhost(a){return a.map(s=>s.map(v=>clamp(v,0,1295).toString(36).padStart(2,'0')).join('')).join('')}
@@ -1139,7 +1284,7 @@ addEventListener('keyup',e=>{const code=codeOf(e);for(const a of keyActs(code))i
 /* ---------- gamepad (1.0.2): left stick (analog) or d-pad steers, A / right trigger drift, X / B / left trigger item,
    Y or down brake, Start pause. In menus: d-pad / stick moves the highlight, A selects, B goes back ---------- */
 const PAD={steer:0,dig:false,drift:false,brake:false,item:false,connected:false,prev:{},rep:0};
-function readPad(){let pads=[];try{pads=navigator.getGamepads?navigator.getGamepads():[]}catch(e){}const p=pads&&Array.from(pads).find(x=>x&&x.connected);return p||null}
+function readPad(){let pads=[];try{pads=navigator.getGamepads?navigator.getGamepads():[]}catch(e){}const p=pads&&Array.from(pads).find(x=>x&&x.connected);if(p)return p;try{const R=window.PKRun;if(R&&R.pad)return R.pad()}catch(e){}return null} /* 1.0.4: RUN gamepad API fallback (Steam Deck / phone controllers inside RUN) */
 function pollPad(dt){const p=readPad();PAD.connected=!!p;if(!p){PAD.steer=0;PAD.drift=false;PAD.brake=false;PAD.item=false;return}
  const b=i=>!!(p.buttons[i]&&p.buttons[i].pressed);const ax=(p.axes&&p.axes[0])||0;
  const dl=b(14),dr=b(15);let st=0,dig=false;
@@ -1282,7 +1427,7 @@ function draw(){UI.hits=[];cx.setTransform(1,0,0,1,0,0);
  else if(G.screen==='pause')scrPause();else if(G.screen==='result')scrRaceResult();else if(G.screen==='ttres')scrTTResult();
  else{cx.setTransform(1,0,0,1,UI.ox,0);switch(G.screen){
   case'title':scrTitle();break;case'cups':scrCups();break;case'prerace':scrPrerace();break;case'podium':scrPodium();break;case'garage':scrGarage();break;case'ttsel':scrTTSel();break;
-  case'daily':scrDaily();break;case'settings':scrSettings();break;case'controls':scrControls();break;case'confirm':scrConfirm();break;case'how':scrHow();break}
+  case'daily':scrDaily();break;case'settings':scrSettings();break;case'controls':scrControls();break;case'confirm':scrConfirm();break;case'how':scrHow();break;case'ranks':scrRanks();break}
   drawParticles(0)}
  cx.setTransform(1,0,0,1,UI.ox,0);
  if(G.toastT>0){const a=clamp(G.toastT*3,0,1);cx.globalAlpha=a;const s=G.toastS;const ww=tw(s,1)+14;panel(W/2-ww/2,H-52,ww,14,'#10163a');T(s,W/2,H-49,1,'#fff','c',null);cx.globalAlpha=1}
@@ -1291,8 +1436,11 @@ function draw(){UI.hits=[];cx.setTransform(1,0,0,1,0,0);
  if(G.ad){UI.hits=[];scrAd()}cx.setTransform(1,0,0,1,0,0)}
 let last=0;
 function frame(ts){requestAnimationFrame(frame);const dt=Math.min(.05,Math.max(0,(ts-last)/1000));last=ts;G.t+=dt;update(dt);draw()}
-function boot(){loadSave();writeSave();resize();G.curMusic='menu';try{window.PKAnalytics&&window.PKAnalytics.trackFunnelStep(1,'boot','pk_funnel',1)}catch(e){}
- setTimeout(resize,50);requestAnimationFrame(t=>{last=t;frame(t)})}
+async function boot(){try{if(window.PKReady)await Promise.race([window.PKReady,sleepMs(6000)])}catch(e){}
+ try{await initCloudSave()}catch(e){}
+ try{runPauseHook()}catch(e){}
+ loadSave();writeSave();resize();G.curMusic='menu';try{window.PKAnalytics&&window.PKAnalytics.trackFunnelStep(1,'boot','pk_funnel',1)}catch(e){}
+ setTimeout(resize,50);requestAnimationFrame(t=>{last=t;frame(t)});try{runIntentBoot()}catch(e){}}
 boot();
 
 })();

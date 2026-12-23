@@ -1,0 +1,22 @@
+{
+  "requiresToken": false,
+  "scoreOrder": "highest",
+  "minScore": 1,
+  "maxScore": 100000,
+  "minDurationSec": 1,
+  "maxDurationSec": 7200,
+  "modes": {
+    "endless": { "displayName": "Endless Tower (CM)" },
+    "shifts": { "displayName": "Diner Shifts (Stars)" }
+  },
+  "periods": {
+    "alltime": { "displayName": "All Time", "type": "alltime" },
+    "daily": { "displayName": "Today", "type": "daily" }
+  },
+  "antiCheat": {
+    "enableRateLimit": true,
+    "minTimeBetweenSubmissionsSec": 5,
+    "enableZScoreDetection": false
+  },
+  "displaySettings": { "maxEntriesPerPage": 50 }
+}

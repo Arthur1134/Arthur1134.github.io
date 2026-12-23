@@ -162,7 +162,7 @@ function backBtn(cb,label){btn('back',W/2-40,H-30,80,22,label||'BACK',()=>{Audio
 const offY=()=>Math.max(0,(H-384)/2);
 
 /* Burger Tower Rush - constants, shop catalog, daily specials, save */
-const VERSION='1.0.4';
+const VERSION='1.0.5';
 const W=216;            // internal pixel width (216x384 x5 = 1080x1920)
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
 const lerp=(a,b,t)=>a+(b-a)*t;
@@ -225,7 +225,7 @@ const SAVE_KEY='burgerTowerRush_v1'; // dot-free: RUN.world appStorage rejects k
 const LEGACY_SAVE_KEY='burgerTowerRush.v1'; // v1.0.0-1.0.3 key, read from localStorage only (never sent to appStorage)
 const store=(()=>{let mem={};try{const t='__btr';localStorage.setItem(t,'1');localStorage.removeItem(t);return{get:k=>localStorage.getItem(k),set:(k,v)=>localStorage.setItem(k,v),del:k=>localStorage.removeItem(k)}}catch(e){return{get:k=>mem[k]||null,set:(k,v)=>{mem[k]=v},del:k=>{delete mem[k]}}}})();
 function defSave(){return{v:1,tips:0,totalTips:0,best:0,runs:0,served:0,
- settings:{music:true,sfx:true,vib:true},own:{hat:{toque:1},plate:{white:1},theme:{chrome:1}},eq:{hat:'toque',plate:'white',theme:'chrome'},
+ settings:{music:true,sfx:true,vib:true,remind:false},own:{hat:{toque:1},plate:{white:1},theme:{chrome:1}},eq:{hat:'toque',plate:'white',theme:'chrome'},
  up:{slow:0,wide:0,tip:0},stars:[],tutorial:false,daily:{d:'',prog:0,claimed:false},runsSinceAd:0}}
 let SAVE=defSave();
 function migrateLegacySave(){ // copy an old dotted-key save into the new key once, if the new key is still empty
@@ -234,7 +234,50 @@ function loadSave(){migrateLegacySave();try{const r=store.get(SAVE_KEY);if(r){co
   SAVE=Object.assign(d,o);for(const k of['settings','own','eq','up','daily'])SAVE[k]=Object.assign(d[k],o[k]||{});
   for(const k of['hat','plate','theme'])SAVE.own[k]=Object.assign({},defSave().own[k],SAVE.own[k]||{});if(!Array.isArray(SAVE.stars))SAVE.stars=[]}}catch(e){SAVE=defSave()}
  const k=todayKey();if(SAVE.daily.d!==k)SAVE.daily={d:k,prog:0,claimed:false}}
-function writeSave(){try{store.set(SAVE_KEY,JSON.stringify(SAVE))}catch(e){}}
+function writeSave(){SAVE.ts=Date.now();try{store.set(SAVE_KEY,JSON.stringify(SAVE))}catch(e){}cloudPut()}
+/* ---------- v1.0.5: RUN.world cloud save (RUN appStorage; keys must NOT contain periods) ----------
+   Cloud key = SAVE_KEY 'burgerTowerRush_v1' (dot-free). The old 'burgerTowerRush.v1' key is only ever read
+   from localStorage by migrateLegacySave() and is never sent to appStorage.
+   Outside RUN (desktop, itch, local file) window.BTStorage is missing/inactive and everything stays local. */
+const CLOUD={st:'off',from:''};
+function cloudPut(){try{const st=window.BTStorage;if(!st||!st.active||CLOUD.st==='off')return;const j=JSON.stringify(SAVE);st.set(SAVE_KEY,j);if(CLOUD.st!=='ready')st.cacheSet(SAVE_KEY,j)}catch(e){}}
+function normSave(o){const d=defSave();const n=Object.assign(d,o||{});
+ for(const k of['settings','own','eq','up','daily'])n[k]=Object.assign({},d[k],(o&&o[k])||{});
+ for(const k of['hat','plate','theme'])n.own[k]=Object.assign({},defSave().own[k],n.own[k]||{});
+ if(!Array.isArray(n.stars))n.stars=[];return n}
+function saveScore(o){try{o=normSave(o);let owned=0;for(const s of['hat','plate','theme'])owned+=Object.values(o.own[s]).filter(Boolean).length;
+ let up=0;for(const k in o.up)up+=+o.up[k]||0;return o.stars.reduce((a,b)=>a+(+b||0),0)*1e6+(o.best||0)*100+(o.totalTips||0)+owned*50+up*50+(o.runs||0)}catch(e){return 0}}
+/* Merge two copies so nothing earned is lost: best-of for progress, unlocks and upgrades (union / max),
+   tips balance + settings + equipped items from the most recently written copy. An ERASE SAVE stamps rt;
+   the newest erase wins outright so an erase sticks across devices. */
+function mergeSaves(a,b){a=normSave(a);b=normSave(b);if((a.rt||0)!==(b.rt||0))return (a.rt||0)>(b.rt||0)?a:b;
+ const newer=(a.ts||0)!==(b.ts||0)?((a.ts||0)>(b.ts||0)?a:b):(saveScore(a)>=saveScore(b)?a:b); /* no timestamps (older saves): take the more progressed copy */const n=normSave(newer);
+ n.best=Math.max(a.best||0,b.best||0);n.runs=Math.max(a.runs||0,b.runs||0);n.served=Math.max(a.served||0,b.served||0);n.totalTips=Math.max(a.totalTips||0,b.totalTips||0);
+ n.tutorial=!!(a.tutorial||b.tutorial);n.runsSinceAd=Math.max(a.runsSinceAd||0,b.runsSinceAd||0);
+ const L=Math.max(a.stars.length,b.stars.length);n.stars=[];for(let i=0;i<L;i++)n.stars[i]=Math.max(a.stars[i]||0,b.stars[i]||0);
+ for(const s of['hat','plate','theme']){n.own[s]={};for(const src of[a.own[s],b.own[s]])for(const k in src)if(src[k])n.own[s][k]=1}
+ n.up={};for(const src of[a.up,b.up])for(const k in src)n.up[k]=Math.max(+n.up[k]||0,+src[k]||0);
+ if(a.daily.d===b.daily.d)n.daily={d:a.daily.d,prog:Math.max(a.daily.prog||0,b.daily.prog||0),claimed:!!(a.daily.claimed||b.daily.claimed)};
+ n.ts=Math.max(a.ts||0,b.ts||0);n.rt=Math.max(a.rt||0,b.rt||0);return n}
+function busyForMerge(){return ['play','continue','pause','lesson'].includes(G.screen)||!!G.ad}
+async function cloudBoot(){let st=null;for(let i=0;i<48;i++){st=window.BTStorage;if(st)break;await new Promise(r=>setTimeout(r,250))}
+ if(!st||!st.active)return;CLOUD.st='sync';let pend=null;try{const pc=await st.cacheGet(SAVE_KEY);if(pc)pend=JSON.parse(pc)}catch(e){}
+ const waits=[0,2000,5000,15000,30000,60000];
+ for(let a=0;a<waits.length;a++){if(waits[a])await new Promise(r=>setTimeout(r,waits[a]));
+  let h=null;try{h=await st.hydrate([SAVE_KEY])}catch(e){h=null}if(!h||!h.ok)continue;
+  let cloud=null;try{if(h.values[SAVE_KEY])cloud=JSON.parse(h.values[SAVE_KEY])}catch(e){cloud=null}
+  while(busyForMerge())await new Promise(r=>setTimeout(r,500));
+  let m=SAVE,from='local';
+  if(pend&&pend.v===1){m=mergeSaves(m,pend);from='device'}
+  if(cloud&&cloud.v===1){if(saveScore(cloud)>saveScore(m)||(cloud.rt||0)>(m.rt||0))from='cloud';m=mergeSaves(m,cloud)}
+  const changed=JSON.stringify(normSave(m))!==JSON.stringify(normSave(SAVE));
+  if(changed){SAVE=normSave(m);const k=todayKey();if(SAVE.daily.d!==k)SAVE.daily={d:k,prog:0,claimed:false};
+   try{store.set(SAVE_KEY,JSON.stringify(SAVE))}catch(e){}try{Audio_.apply()}catch(e){}
+   if(from==='cloud'&&G.screen!=='play')toast('CLOUD SAVE LOADED')}
+  CLOUD.from=from;try{st.set(SAVE_KEY,JSON.stringify(SAVE))}catch(e){}CLOUD.st='ready';try{st.enableWrites()}catch(e){}try{st.cacheRemove(SAVE_KEY)}catch(e){}
+  anl('cloud_sync',{from});return}
+ CLOUD.st='offline'; /* cloud unreadable: keep playing on the local save and never write to the cloud this session */
+}
 
 /* Burger Tower Rush - Diner Shift levels (30) and Endless difficulty */
 const SHIFTS=[{name:'Breakfast',from:1},{name:'Lunch Crowd',from:9},{name:'Dinner Date',from:17},{name:'Midnight Shift',from:24}];
@@ -502,7 +545,7 @@ const Audio_={ctx:null,master:null,mus:null,sfx:null,bufs:{},tracks:{},cur:null,
    try{const src=this.ctx.createBufferSource();src.buffer=this.tracks[name];src.loop=true;const g=this.ctx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(1,t+.9);src.connect(g);g.connect(this.mus);src.start(t);this.curSrc=src;this.curGain=g}catch(e){}},
  play(name,vol,rate){if(!this.ctx||!this.ready||!SAVE.settings.sfx)return;const b=this.bufs[name];if(!b)return;try{const s=this.ctx.createBufferSource();s.buffer=b;if(rate)s.playbackRate.value=rate;const g=this.ctx.createGain();g.gain.value=vol==null?1:vol;s.connect(g);g.connect(this.sfx);s.start()}catch(e){}},
  suspend(){if(this.ctx&&this.ctx.state==='running'){try{this.ctx.suspend()}catch(e){}}}};
-const vibrate=ms=>{try{if(SAVE.settings.vib&&navigator.vibrate)navigator.vibrate(ms)}catch(e){}};
+const vibrate=ms=>{try{if(typeof runHaptic==='function'&&runHosted()){runHaptic(ms);return}if(SAVE.settings.vib&&navigator.vibrate)navigator.vibrate(ms)}catch(e){}};
 
 
 /* Burger Tower Rush - pixel art: diner backgrounds (3 themes), counter, ingredients, plates, chef, customers */
@@ -837,8 +880,8 @@ function scrPrerun(){bgMenu();dim(.5);const oy=offY();const pr=G.pre;const L=pr.
  else{T('ENDLESS',W/2,y+8,3,'#ffd23c','c');T('STACK THE TALLEST TOWER',W/2,y+36,1,'#fff','c');T('BEST '+fmt(SAVE.best)+' CM',W/2,y+50,1,'#bfe8ff','c');
   const ks=['patty','cheese','lettuce','tomato','bacon','egg'];ks.forEach((k,i)=>drawIngIcon(k,32+i*30,y+66,20))}
  const ry=y+(L?132:98);
- btn('rs',22,ry,W-44,28,'SLOW-MO START',()=>{watchRewarded('slowmo_start','Free Slow-Mo Start').then(ok=>{if(ok)startRun(pr.mode,pr.level,{slowStart:true});else toast('NO AD READY, TRY AGAIN')})},{col:'orange',sc:1,sub:'WATCH AD: 10 SLOW DROPS',icon:iconClock});
- btn('go',22,ry+34,W-44,26,'OPEN THE GRILL!',()=>startRun(pr.mode,pr.level,{}),{col:'green',sc:1});
+ if(rewardedShown())btn('rs',22,ry,W-44,28,'SLOW-MO START',()=>{watchRewarded('slowmo_start','Free Slow-Mo Start').then(ok=>{if(ok)startRun(pr.mode,pr.level,{slowStart:true});else toast('NO AD READY, TRY AGAIN')})},{col:'orange',sc:1,sub:'WATCH AD: 10 SLOW DROPS',icon:iconClock});
+ btn('go',22,ry+(rewardedShown()?34:0),W-44,26,'OPEN THE GRILL!',()=>startRun(pr.mode,pr.level,{}),{col:'green',sc:1});
  backBtn(()=>{G.screen=pr.level?'levels':'title'})}
 function scrLevels(){bgMenu();dim(.55);const oy=offY()*.6;
  const tot=SAVE.stars.reduce((a,b)=>a+(b||0),0);
@@ -893,13 +936,17 @@ function scrDaily(){bgMenu();dim(.6);const oy=offY();const m=missionFor(SAVE.dai
  iconTip(W/2-26,y+101);T('+'+m.reward,W/2-18,y+95,2,'#fff7c2','l');
  if(d.claimed)T('CLAIMED! COME BACK TOMORROW',W/2,y+126,1,'#7dff9a','c');
  else btn('claim',W/2-50,y+116,100,26,d.prog>=m.goal?'CLAIM':'KEEP COOKING',()=>claimDaily(),{col:d.prog>=m.goal?'green':'grey',sc:d.prog>=m.goal?2:1,dis:d.prog<m.goal});
+ if(runHosted())btn('dlb',W/2-60,y+156,120,20,'LEADERBOARD',()=>openRanks('endless','daily'),{col:'blue',sc:1});
  backBtn(()=>{G.screen='title'})}
 function claimDaily(){const m=missionFor(SAVE.daily.d);if(SAVE.daily.prog<m.goal||SAVE.daily.claimed)return;SAVE.daily.claimed=true;SAVE.tips+=m.reward;SAVE.totalTips+=m.reward;writeSave();Audio_.play('tip');Audio_.play('jingle');vibrate(30);toast('+'+m.reward+' TIPS!')}
 function scrSettings(){bgMenu();dim(.6);const oy=offY();ttl('SETTINGS',14);const s=SAVE.settings;
  const row=(id,label,key,y)=>{const on=s[key];panel(16,y,W-32,28,'#2a2040');T(label,26,y+10,1,'#fff','l');btn(id,W-78,y+4,56,20,on?'ON':'OFF',()=>{s[key]=!s[key];writeSave();Audio_.apply();if(key==='music'&&s.music)Audio_.music(G.curMusic,true);Audio_.play('click');if(key==='vib'&&s.vib)vibrate(30)},{col:on?'green':'red',sc:1})};
  row('t1','MUSIC','music',70+oy);row('t2','SOUND FX','sfx',104+oy);row('t3','VIBRATION','vib',138+oy);
- btn('tut',28,176+oy,W-56,22,'REPLAY TUTORIAL',()=>openLesson('settings'),{col:'blue',sc:1});
- btn('reset',28,206+oy,W-56,22,'ERASE SAVE',()=>{G.confirm={text:'ERASE ALL PROGRESS?',yes:()=>{store.del(SAVE_KEY);store.del(LEGACY_SAVE_KEY);SAVE=defSave();loadSave();writeSave();G.screen='title';toast('SAVE ERASED')}};G.screen='confirm'},{col:'red',sc:1});
+ let sy3=172+oy;
+ if(runHosted()){const on=!!s.remind;panel(16,sy3,W-32,28,'#2a2040');T('DAILY REMINDER',26,sy3+10,1,'#fff','l');btn('trem',W-78,sy3+4,56,20,on?'ON':'OFF',()=>{Audio_.play('click');toggleReminder()},{col:on?'green':'red',sc:1});sy3+=34}
+ btn('keys',28,sy3,W-56,22,'KEYBOARD + CONTROLLER',()=>{Audio_.play('click');G.rebinding=null;G.screen='keys'},{col:'blue',sc:1});sy3+=28;
+ btn('tut',28,sy3,W-56,22,'REPLAY TUTORIAL',()=>openLesson('settings'),{col:'blue',sc:1});sy3+=30;
+ btn('reset',28,sy3,W-56,22,'ERASE SAVE',()=>{G.confirm={text:'ERASE ALL PROGRESS?',yes:()=>{store.del(SAVE_KEY);store.del(LEGACY_SAVE_KEY);SAVE=defSave();loadSave();SAVE.rt=Date.now();writeSave();G.screen='title';toast('SAVE ERASED')}};G.screen='confirm'},{col:'red',sc:1});
  T('MADE BY RETROGAMINGDAD',W/2,H-62,1,'#ffd23c','c');T('V'+VERSION,W/2,H-50,1,'#e6eef5','c');
  backBtn(()=>{G.screen='title'})}
 function scrConfirm(){bgMenu();dim(.7);const y=120+offY();panel(18,y,W-36,100,'#2a2040');T(G.confirm.text,W/2,y+16,1,'#fff','c');T('THIS CANNOT BE UNDONE',W/2,y+30,1,'#ffb0a0','c');
@@ -925,7 +972,7 @@ function scrPause(){drawWorldFrame();dim(.6);const y=100+offY();panel(20,y,W-40,
 function scrContinue(){drawWorldFrame();dim(.65);const y=96+offY();const w=G.world;panel(14,y,W-28,184,'#2a2040');
  T('OOPS!',W/2,y+10,4,'#ff6a5a','c',{c:'#4a1a1a'});T(heightCm(w)+' CM',W/2,y+46,2,'#fff','c');
  fitText('TOWER TIPPED! KEEP COOKING?',W/2,y+66,W-28,{pad:4,sc:1,col:'#ffd08a'});
- btn('cont',22,y+82,W-44,34,'CONTINUE',()=>{watchRewarded('continue_run','Continue Run').then(ok=>{if(ok)doContinue();else toast('NO AD READY, TRY AGAIN')})},{col:'green',sc:2,sub:'WATCH AN AD',icon:iconPlay});
+ if(rewardedShown())btn('cont',22,y+82,W-44,34,'CONTINUE',()=>{watchRewarded('continue_run','Continue Run').then(ok=>{if(ok)doContinue();else toast('NO AD READY, TRY AGAIN')})},{col:'green',sc:2,sub:'WATCH AN AD',icon:iconPlay});
  btn('nothx',22,y+126,W-44,26,'NO THANKS',()=>{Audio_.play('back');finishRun()},{col:'grey',sc:1});
  T(w.revives+'/2 CONTINUES USED',W/2,y+162,1,'#ffd08a','c',null)}
 function scrResult(){const r=G.res;drawBG(0,G.t,SAVE.eq.theme,r.shift);dim(.6);const y=22+offY();
@@ -939,13 +986,20 @@ function scrResult(){const r=G.res;drawBG(0,G.t,SAVE.eq.theme,r.shift);dim(.6);c
  {const ts='+'+fmt(r.doubled?r.tips*2:r.tips)+' TIPS',tsc=tw(ts,2)+8>W-36?1:2,gw=8+tw(ts,tsc),gx=Math.round(W/2-gw/2),ty=y+(r.level?157:102)+(tsc===1?4:0);iconTip(gx,ty+3);T(ts,gx+8,ty,tsc,'#fff7c2','l')}
  if(r.dailyMsg)T(r.dailyMsg,W/2,y+(r.level?180:124),1,'#7dff9a','c');
  let by2=y+(r.level?192:140);const bw=W-36;
- if(!r.doubled&&r.tips>0)btn('dbl',18,by2,bw,24,'DOUBLE TIPS',()=>{watchRewarded('double_tips','Double Tips').then(ok=>{if(ok){SAVE.tips+=r.tips;SAVE.totalTips+=r.tips;r.doubled=true;writeSave();Audio_.play('buy');vibrate(25);spawn(20,W/2,H/2,{cols:['#ffd23c','#fff7c2'],s0:30,s1:50,l0:.5,sq:true,sz:3})}else toast('NO AD READY, TRY AGAIN')})},{col:'yellow',sc:1,sub:'WATCH AN AD',icon:iconTip});
+ if(!r.doubled&&r.tips>0&&rewardedShown())btn('dbl',18,by2,bw,24,'DOUBLE TIPS',()=>{watchRewarded('double_tips','Double Tips').then(ok=>{if(ok){SAVE.tips+=r.tips;SAVE.totalTips+=r.tips;r.doubled=true;writeSave();Audio_.play('buy');vibrate(25);spawn(20,W/2,H/2,{cols:['#ffd23c','#fff7c2'],s0:30,s1:50,l0:.5,sq:true,sz:3})}else toast('NO AD READY, TRY AGAIN')})},{col:'yellow',sc:1,sub:'WATCH AN AD',icon:iconTip});
  else by2-=28;
+ if(!rewardedShown()&&by2===y+(r.level?192:140))by2-=28;
  const nxt=r.level&&r.win&&r.level<30;
  btn('again',18,by2+28,nxt?(bw-4)/2:bw,24,nxt?'NEXT SHIFT':'PLAY AGAIN',()=>{afterRun(()=>{if(nxt)startRun('level',r.level+1,{});else startRun(r.level?'level':'endless',r.level||0,{})})},{col:'green',sc:1});
  if(nxt)btn('retry',22+(bw-4)/2,by2+28,(bw-4)/2,24,'RETRY',()=>{afterRun(()=>startRun('level',r.level,{}))},{col:'blue',sc:1});
- btn('rs3',18,by2+56,(bw-4)/2,22,'SLOW-MO START',()=>{watchRewarded('slowmo_start','Free Slow-Mo Start').then(ok=>{if(ok)startRun(r.level?'level':'endless',nxt?r.level+1:r.level||0,{slowStart:true});else toast('NO AD READY, TRY AGAIN')})},{col:'orange',sc:1});
- btn('men',22+(bw-4)/2,by2+56,(bw-4)/2,22,'MENU',()=>{afterRun(()=>{G.screen=r.level?'levels':'title'})},{col:'grey',sc:1});
+ if(rewardedShown()){btn('rs3',18,by2+56,(bw-4)/2,22,'SLOW-MO START',()=>{watchRewarded('slowmo_start','Free Slow-Mo Start').then(ok=>{if(ok)startRun(r.level?'level':'endless',nxt?r.level+1:r.level||0,{slowStart:true});else toast('NO AD READY, TRY AGAIN')})},{col:'orange',sc:1});
+  btn('men',22+(bw-4)/2,by2+56,(bw-4)/2,22,'MENU',()=>{afterRun(()=>{G.screen=r.level?'levels':'title'})},{col:'grey',sc:1})}
+ else btn('men',18,by2+56,bw,22,'MENU',()=>{afterRun(()=>{G.screen=r.level?'levels':'title'})},{col:'grey',sc:1});
+ if(runHosted()){const ry3=by2+82; /* v1.0.5 RUN: beat-my-score challenge link + leaderboard */
+  btn('chal',18,ry3,(bw-4)/2,22,'CHALLENGE',()=>shareChallenge(),{col:'orange',sc:1,sub:'BEAT MY SCORE'});
+  btn('ranks',22+(bw-4)/2,ry3,(bw-4)/2,22,'LEADERBOARD',()=>openRanks(r.level?'shifts':'endless','result'),{col:'blue',sc:1})}
+ if(r.rank)T('LEADERBOARD RANK #'+r.rank,W/2,by2+(runHosted()?108:82),1,'#7dff9a','c',null);
+ if(G.challenge){const cs=G.challenge.mode==='shifts'?lbScoreShifts():r.cm;if(G.challenge.mode==='shifts'||!r.level)T(cs>G.challenge.score?'CHALLENGE BEATEN!':'CHALLENGE: BEAT '+G.challenge.score+(G.challenge.mode==='shifts'?' STARS':' CM'),W/2,by2+(runHosted()?118:92),1,cs>G.challenge.score?'#7dff9a':'#ffd08a','c',null)}
  T('MADE BY RETROGAMINGDAD',W/2,H-10,1,'#ffd23c','c',null)}
 function scrAd(){if(!G.ad)return;dim(.92);const a=G.ad;T('AD PREVIEW',W/2,H/2-30,2,'#7ee8ff','c');T(a.name.toUpperCase(),W/2,H/2-8,1,'#fff','c');T('PLACEHOLDER - REAL ADS RUN IN THE RUN APP',W/2,H/2+8,1,'#ffd08a','c',null);bar(W/2-50,H/2+26,100,6,a.t/a.dur,'#7ee8ff')}
 
@@ -959,12 +1013,12 @@ function toast(s){G.toastS=s;G.toastT=1.8}
 /* ---------- ads ---------- */
 function adPlaceholder(name,dur){return new Promise(res=>{G.ad={name,t:0,dur:dur||1.8,resolve:res}})}
 async function watchRewarded(id,name){
- if(G.ad)return false;anl('rewarded_'+id+'_request');let ok=false;
+ if(G.ad)return false;if(!rewardedShown())return false;anl('rewarded_'+id+'_request');let ok=false;
  try{const A=adsApi();if(A.isRunHost()){ok=!!(await A.showRewarded({adDisplayId:id,adDisplayName:name}))}else ok=await adPlaceholder(name,1.8)}catch(e){ok=false}
  if(ok){G.lastAdAt=performance.now();anl('rewarded_'+id)}return ok}
 function adDue(){return SAVE.runsSinceAd>=3&&performance.now()-G.lastAdAt>75000}
 async function maybeInterstitial(){
- if(!adDue())return;SAVE.runsSinceAd=0;writeSave();G.lastAdAt=performance.now();anl('interstitial_between_runs');
+ if(!adDue())return;if(!interstitialAllowed())return;SAVE.runsSinceAd=0;writeSave();G.lastAdAt=performance.now();anl('interstitial_between_runs');
  try{const A=adsApi();if(A.isRunHost()){await A.showInterstitial({adDisplayId:'between_runs',adDisplayName:'Between Runs'})}else await adPlaceholder('Between Runs',1.4)}catch(e){}}
 function afterRun(next){maybeInterstitial().then(()=>{Audio_.play('click');next()})}
 
@@ -998,7 +1052,7 @@ function finishRun(){
  updateDaily({served:s.served,perfects:s.perfects,combo:s.combo,cm:w.P?0:cm,tips:w.tips,cats:s.cats,kids:s.kids,shifts:win&&w.P?1:0,clean:s.clean,runs:1});
  const md=missionFor(SAVE.daily.d);if(!SAVE.daily.claimed&&SAVE.daily.prog>=md.goal&&before<md.goal)r.dailyMsg='DAILY SPECIAL DONE! CLAIM IT';
  writeSave();anl(w.P?'level_end':'run_end',{cm,tips:w.tips,served:w.served,win,level:r.level});
- G.res=r;G.screen='result';setMusic('menu');Audio_.play(win?'win':'lose')}
+ r.durMs=(w.t||0)*1000;G.res=r;G.screen='result';lbSubmitRun(r);setMusic('menu');Audio_.play(win?'win':'lose')}
 
 /* ---------- audio helpers ---------- */
 function setMusic(n){G.curMusic=n;Audio_.music(n)}
@@ -1063,16 +1117,7 @@ cv.addEventListener('contextmenu',e=>e.preventDefault());
 cv.addEventListener('wheel',e=>{if(G.screen==='shop'){UI.scroll.shop=(UI.scroll.shop||0)+e.deltaY*.5;e.preventDefault()}},{passive:false});
 addEventListener('keydown',e=>{
  if(e.repeat)return;Audio_.init();Audio_.resume();
- if(e.code==='Space'||e.code==='ArrowDown'||e.code==='Enter'||e.code==='KeyS'){
-  if(G.screen==='play')tapDrop();else if(G.screen==='title')openPrerun('endless',0);else if(G.screen==='prerun')startRun(G.pre.mode,G.pre.level,{});else if(G.screen==='lesson')lessonNext();
-  e.preventDefault()}
- else if(G.screen==='lesson'&&(e.code==='ArrowRight'||e.code==='KeyD'))lessonNext();
- else if(G.screen==='lesson'&&(e.code==='ArrowLeft'||e.code==='KeyA'))lessonBack();
- else if(e.code==='Escape'||e.code==='KeyP'){
-  if(G.ad)return;
-  if(G.screen==='lesson')lessonEnd(false);
-  else if(G.screen==='play')pauseGame();else if(G.screen==='pause')resumeGame();
-  else if(G.screen==='prerun')G.screen=G.pre.level?'levels':'title';else if(['levels','shop','daily','settings','how','confirm'].includes(G.screen))G.screen=G.screen==='confirm'?'settings':'title'}});
+ if(keyAction(e.code))e.preventDefault()});
 addEventListener('blur',()=>{pauseGame()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){pauseGame();Audio_.suspend()}else Audio_.resume()});
 addEventListener('resize',resize);
@@ -1148,9 +1193,10 @@ function playUpdate(dt){
    if(w.served>=2){TU.step=3;TU.hint=null;SAVE.tutorial=true;writeSave();G.tutOn=false;toast('TUTORIAL DONE!')}}}
  step(w,G.input,dt);G.input.drop=false;
  onEvents(w);stepParticles(dt);
- if(w.state==='over'&&G.screen==='play'){if(w.revives<2){G.screen='continue'}else finishRun()}
+ if(w.state==='over'&&G.screen==='play'){if(w.revives<2&&continueOffered()){G.screen='continue'}else finishRun()}
  if(w.state==='complete'&&w.doneT>1.4&&G.screen==='play')finishRun()}
 function update(dt){
+ pollPad(dt);
  if(G.toastT>0)G.toastT-=dt;
  if(G.ad){G.ad.t+=dt;if(G.ad.t>=G.ad.dur){const r=G.ad.resolve;G.ad=null;r(true)}return}
  if(G.screen==='play')playUpdate(dt);
@@ -1163,11 +1209,167 @@ function draw(){
   case'title':scrTitle();break;case'prerun':scrPrerun();break;case'levels':scrLevels();break;case'shop':scrShop();break;case'daily':scrDaily();break;
   case'settings':scrSettings();break;case'confirm':scrConfirm();break;case'how':scrHow();break;case'lesson':scrLesson();break;case'pause':scrPause();break;case'continue':scrContinue();break;case'result':scrResult();break}
  if(G.toastT>0&&G.screen!=='play'){const a=clamp(G.toastT*3,0,1);cx.globalAlpha=a;const s=G.toastS;const ww=tw(s,1)+14;panel(W/2-ww/2,H-52,ww,14,'#2a1020');T(s,W/2,H-49,1,'#fff','c',null);cx.globalAlpha=1}
+ if(G.screen==='keys')scrKeys();else if(G.screen==='ranks')scrRanks();
+ drawPadFocus();
  if(G.ad){UI.hits=[];scrAd()}}
 let last=0;
 function frame(ts){requestAnimationFrame(frame);const dt=Math.min(.034,Math.max(0,(ts-last)/1000));last=ts;G.t+=dt;update(dt);draw()}
-function boot(){loadSave();resize();G.curMusic='menu';try{window.BTAnalytics&&window.BTAnalytics.trackFunnelStep(1,'boot','btr_funnel',1)}catch(e){}
- setTimeout(resize,50);requestAnimationFrame(t=>{last=t;frame(t)})}
+function boot(){loadSave();cloudBoot();resize();G.curMusic='menu';try{window.BTAnalytics&&window.BTAnalytics.trackFunnelStep(1,'boot','btr_funnel',1)}catch(e){}
+ setTimeout(resize,50);requestAnimationFrame(t=>{last=t;frame(t)});intentBoot()}
 boot();
+
+
+/* ---------- v1.0.5 RUN.world features: ads gating (capabilities.ads), leaderboards, beat-my-score share,
+   RUN haptics, daily reminder, controller + keyboard menu navigation, rebindable keys ----------
+   Everything RUN-only is hidden unless window.BTRun says we are inside a real RUN host. */
+function btrRun(){try{return window.BTRun||null}catch(e){return null}};
+function runHosted(){try{const R=btrRun();return !!(R&&R.hosted())}catch(e){return false}}
+/* rewarded-ad buttons: shown outside RUN (local preview in the RUN build) and inside RUN only when capabilities.ads is true (Steam hides them) */
+function rewardedShown(){if(!runHosted())return true;try{return !!btrRun().adsAvailable()}catch(e){return false}}
+function continueOffered(){return rewardedShown()}
+function interstitialAllowed(){if(!runHosted())return true;try{const R=btrRun();return R.adsAvailable?R.adsAvailable():true}catch(e){return true}}
+
+/* ---------- haptics: RUN haptics API inside RUN, navigator.vibrate elsewhere ---------- */
+const HAPMAP={12:'light',25:'medium',30:'medium',40:'medium',50:'warning',60:'success',120:'heavy'};
+let hapT=0;
+function runHaptic(ms){try{if(!SAVE.settings.vib)return;const R=btrRun();if(!R||!R.hapticsAvailable())return;const st=HAPMAP[ms]||(ms>=100?'heavy':ms>=40?'medium':'light');const now=performance.now();if(now-hapT<90)return;hapT=now;R.haptic(st)}catch(e){}}
+
+/* ---------- leaderboards ---------- */
+const LB={mode:'endless',period:'alltime',loading:false,err:false,data:null,ret:'title',seq:0};
+function lbScoreEndless(cm){return Math.max(0,Math.min(100000,Math.round(cm||0)))}
+function lbScoreShifts(){return SAVE.stars.reduce((a,b)=>a+(b||0),0)}
+async function lbSubmitRun(r){
+ const R=btrRun();if(!R||!R.hosted())return;
+ try{await R.ready}catch(e){}
+ const dur=Math.max(1,Math.round((r.durMs||0)/1000));
+ try{
+  if(!r.level){const sc=lbScoreEndless(r.cm);if(sc>=1){const a=await R.lbSubmit({score:sc,duration:dur,mode:'endless',period:'alltime',metadata:{v:VERSION}});
+    const b=await R.lbSubmit({score:sc,duration:dur,mode:'endless',period:'daily',metadata:{v:VERSION}});const got=(a&&a.rank)||(b&&b.rank);if(got&&G.res===r){r.rank=got}anl('lb_submit',{mode:'endless',score:sc})}}
+  const st=lbScoreShifts();if(st>=1){await R.lbSubmit({score:st,duration:dur,mode:'shifts',period:'alltime',metadata:{v:VERSION}});anl('lb_submit',{mode:'shifts',score:st})}
+ }catch(e){}}
+async function openRanks(mode,ret){LB.mode=mode||LB.mode;LB.ret=ret||'title';G.screen='ranks';LB.loading=true;LB.err=false;LB.data=null;const seq=++LB.seq;
+ const R=btrRun();let res=null;try{if(R&&R.hosted()){await R.ready;res=await R.lbPage({mode:LB.mode,period:LB.period,limit:10})}}catch(e){res=null}
+ if(seq!==LB.seq)return;LB.loading=false;if(!res)LB.err=true;else LB.data=res}
+function scrRanks(){bgMenu();dim(.62);ttl('LEADERBOARD',8);
+ const ty=40;const half=(W-44)/2;
+ btn('lbm1',20,ty,half,18,'ENDLESS',()=>{Audio_.play('click');LB.period=LB.period;openRanks('endless',LB.ret)},{col:LB.mode==='endless'?'yellow':'grey',sc:1});
+ btn('lbm2',24+half,ty,half,18,'SHIFTS',()=>{Audio_.play('click');openRanks('shifts',LB.ret)},{col:LB.mode==='shifts'?'yellow':'grey',sc:1});
+ if(LB.mode==='endless'){
+  btn('lbp1',20,ty+22,half,16,'ALL TIME',()=>{Audio_.play('click');LB.period='alltime';openRanks('endless',LB.ret)},{col:LB.period==='alltime'?'blue':'dark',sc:1});
+  btn('lbp2',24+half,ty+22,half,16,'TODAY',()=>{Audio_.play('click');LB.period='daily';openRanks('endless',LB.ret)},{col:LB.period==='daily'?'blue':'dark',sc:1})}
+ const y0=ty+(LB.mode==='endless'?44:26);const y1=H-36;panel(12,y0,W-24,y1-y0,'#2a2040');
+ const unit=LB.mode==='endless'?' CM':' STARS';
+ if(LB.loading)T('LOADING...',W/2,y0+20,1,'#ffd08a','c');
+ else if(LB.err||!LB.data)fitText('LEADERBOARD NOT AVAILABLE RIGHT NOW',W/2,y0+20,W-36,{sc:1,col:'#ffd08a'});
+ else{const es=(LB.data.entries||[]).slice(0,10);
+  if(!es.length)T('NO SCORES YET - BE FIRST!',W/2,y0+20,1,'#ffd08a','c');
+  es.forEach((e,i)=>{const yy=y0+8+i*17;const me=LB.data.playerRank!=null&&e.rank===LB.data.playerRank;T('#'+(e.rank||i+1),20,yy,1,i<3?'#ffd23c':'#fff','l');
+   let nm=String(e.username||'PLAYER').toUpperCase();while(nm.length>2&&tw(nm,1)>W-110)nm=nm.slice(0,-1);T(nm,46,yy,1,me?'#7dff9a':'#fff','l',null);
+   T(fmt(e.score||0)+unit,W-20,yy,1,'#fff7c2','r',null)});
+  const mine=LB.mode==='endless'?lbScoreEndless(SAVE.best):lbScoreShifts();
+  T('YOUR BEST '+fmt(mine)+unit+(LB.data.playerRank?'   RANK #'+LB.data.playerRank:''),W/2,y1-14,1,'#bfe8ff','c',null)}
+ backBtn(()=>{G.screen=LB.ret==='result'&&G.res?'result':LB.ret==='daily'?'daily':'title'})}
+
+/* ---------- beat-my-score share links ---------- */
+async function shareChallenge(){const R=btrRun();const r=G.res;if(!R||!R.hosted()||!r)return;
+ const mode=r.level?'shifts':'endless';const score=r.level?lbScoreShifts():lbScoreEndless(r.cm);
+ const title=r.level?'I have '+score+' stars in Burger Tower Rush Diner Shifts. Beat that!':'I stacked a '+score+' CM burger tower in Burger Tower Rush. Beat that!';
+ let res=null;try{res=await R.share({shareParams:{challengeType:mode,scoreToBeat:String(score)},metadata:{title,description:'Burger Tower Rush by Retro Gaming Dad. One tap, line it up, stack it sky high!'},slug:mode+'-challenge'})}catch(e){res=null}
+ if(res&&res.shareUrl){toast('CHALLENGE LINK READY!');anl('share_challenge',{mode})}else toast('COULD NOT MAKE A LINK')}
+async function intentBoot(){for(let i=0;i<48&&!window.BTRun;i++)await new Promise(r=>setTimeout(r,250));
+ const R=btrRun();if(!R)return;try{await R.ready}catch(e){}if(!R.hosted())return;let it=null;try{it=await R.launchIntent()}catch(e){}
+ const p=it&&it.params;if(it&&(it.kind==='share'||p)&&p&&(p.challengeType==='endless'||p.challengeType==='shifts')){G.challenge={mode:p.challengeType,score:parseInt(p.scoreToBeat,10)||0};anl('challenge_open',{mode:p.challengeType});
+  toast(p.challengeType==='shifts'?'CHALLENGE: BEAT '+G.challenge.score+' STARS!':'CHALLENGE: BEAT '+G.challenge.score+' CM!')}}
+
+/* ---------- opt-in daily reminder (RUN notifications) ---------- */
+async function scheduleReminder(){if(!SAVE.settings.remind)return;const R=btrRun();if(!R||!R.hosted())return;
+ const d=new Date(),t=new Date(d.getFullYear(),d.getMonth(),d.getDate()+1,17,0,0);const delay=Math.max(60,Math.round((t-d)/1000));
+ try{await R.notifSchedule({channels:['local'],title:'Today\'s Daily Special is ready!',body:'The diner has a new Daily Special in Burger Tower Rush. Come back and earn bonus tips!',delaySeconds:delay,notificationId:'btr_daily'})}catch(e){}}
+async function toggleReminder(){const R=btrRun();if(!R||!R.hosted())return;
+ if(SAVE.settings.remind){SAVE.settings.remind=false;writeSave();try{await R.notifCancel('btr_daily')}catch(e){}toast('DAILY REMINDER OFF');return}
+ let st='unknown';try{st=await R.notifPermission()}catch(e){}
+ if(st==='askable'||st==='quiet'){try{await R.notifRequest()}catch(e){}}
+ SAVE.settings.remind=true;writeSave();await scheduleReminder();
+ toast(st==='unsupported'?'REMINDERS GO TO YOUR RUN INBOX':st==='blocked'?'ALLOW NOTIFICATIONS IN SETTINGS':'DAILY REMINDER ON')}
+
+/* ---------- keyboard bindings (rebindable, saved) ---------- */
+const KEY_ACTIONS=[['drop','DROP'],['pause','PAUSE'],['up','MENU UP'],['down','MENU DOWN'],['left','MENU LEFT'],['right','MENU RIGHT'],['ok','SELECT'],['back','BACK']];
+const DEF_KEYS={drop:['Space','ArrowDown','Enter','KeyS'],pause:['Escape','KeyP'],up:['ArrowUp','KeyW'],down:['ArrowDown','KeyS'],left:['ArrowLeft','KeyA'],right:['ArrowRight','KeyD'],ok:['Enter','Space'],back:['Escape','Backspace']};
+function keyBinds(){if(!SAVE.keys||typeof SAVE.keys!=='object')SAVE.keys={};return SAVE.keys}
+function keysFor(a){const k=keyBinds()[a];return Array.isArray(k)&&k.length?k:[DEF_KEYS[a][0]]}
+function keyHas(a,code){return keysFor(a).includes(code)}
+function keyName(code){if(!code)return '-';const m={Space:'SPACE',ArrowUp:'UP',ArrowDown:'DOWN',ArrowLeft:'LEFT',ArrowRight:'RIGHT',Enter:'ENTER',Escape:'ESC',Backspace:'BKSP',ShiftLeft:'L SHIFT',ShiftRight:'R SHIFT',ControlLeft:'L CTRL'};
+ if(m[code])return m[code];if(code.startsWith('Key'))return code.slice(3);if(code.startsWith('Digit'))return code.slice(5);return code.toUpperCase().slice(0,7)}
+function rebindKey(action,code){const kb=keyBinds();const old=keysFor(action)[0];
+ for(const [a] of KEY_ACTIONS){if(a===action)continue;const ks=keysFor(a);if(ks.includes(code)){const rest=ks.filter(c=>c!==code);kb[a]=rest.length?rest:[old]}}
+ kb[action]=[code].concat(DEF_KEYS[action].filter(c=>c!==code&&!Object.values(kb).flat().includes(c)).slice(0,0));writeSave()}
+
+/* ---------- controller (browser Gamepad API + RUN gamepad API) + keyboard menu navigation ---------- */
+const PAD={prev:{},on:false,sel:0,screen:null,rep:0,dir:null,seen:false};
+function readPads(){let list=[];try{const R=btrRun();const rp=R&&R.pads?R.pads():null;if(rp&&rp.length)list=list.concat(Array.from(rp).filter(Boolean))}catch(e){}
+ try{if(navigator.getGamepads)for(const g of navigator.getGamepads())if(g&&g.connected)list.push(g)}catch(e){}return list}
+function padState(){const s={drop:false,ok:false,back:false,pause:false,up:false,down:false,left:false,right:false,any:false};
+ for(const g of readPads()){const B=i=>!!(g.buttons&&g.buttons[i]&&(g.buttons[i].pressed||g.buttons[i].value>.5));const ax=g.axes||[];
+  if(B(0))s.drop=s.ok=true;if(B(1)||B(2))s.back=true;if(B(9)||B(8))s.pause=true;if(B(3))s.ok=true;
+  if(B(12)||ax[1]<-.5)s.up=true;if(B(13)||ax[1]>.5)s.down=true;if(B(14)||ax[0]<-.5)s.left=true;if(B(15)||ax[0]>.5)s.right=true;
+  for(const k in s)if(s[k])s.any=true}
+ return s}
+function navHits(){return UI.hits.filter(h=>h.cb&&!h.dis)}
+function navMove(dx,dy){const hs=navHits();if(!hs.length)return;PAD.on=true;let cur=hs[PAD.sel];if(!cur||PAD.screen!==G.screen){PAD.sel=0;PAD.screen=G.screen;Audio_.play('click');return}
+ const cx0=cur.x+cur.w/2,cy0=cur.y+cur.h/2;let best=-1,bd=1e9;
+ hs.forEach((h,i)=>{if(h===cur)return;const hx=h.x+h.w/2,hy=h.y+h.h/2;const vx=hx-cx0,vy=hy-cy0;
+  if(dx&&Math.sign(vx)!==dx)return;if(dy&&Math.sign(vy)!==dy)return;if(dx&&Math.abs(vx)<2)return;if(dy&&Math.abs(vy)<2)return;
+  const d=dx?Math.abs(vx)+Math.abs(vy)*2.5:Math.abs(vy)+Math.abs(vx)*2.5;if(d<bd){bd=d;best=i}});
+ if(best>=0){PAD.sel=best;Audio_.play('click')}}
+function navOk(){const hs=navHits();if(!hs.length)return;if(!PAD.on||PAD.screen!==G.screen){PAD.on=true;PAD.screen=G.screen;PAD.sel=Math.max(0,hs.findIndex(h=>h.id==='go'||h.id==='again'||h.id==='endless'));}
+ const h=hs[Math.min(PAD.sel,hs.length-1)];if(h&&h.cb){UI.press=null;h.cb()}}
+function navBack(){const hs=navHits();const b=hs.find(h=>h.id==='back');
+ if(G.screen==='pause'){resumeGame();return}
+ if(b){b.cb();return}
+ if(G.screen==='confirm')G.screen='settings';else if(['levels','shop','daily','settings','how','ranks','keys'].includes(G.screen))G.screen=G.screen==='keys'?'settings':'title';else if(G.screen==='prerun')G.screen=G.pre&&G.pre.level?'levels':'title';else if(G.screen=='lesson')lessonEnd(true)}
+function pollPad(dt){const s=padState();const pv=PAD.prev;const edge=k=>s[k]&&!pv[k];
+ if(s.any)PAD.seen=true;
+ if(G.ad||G.rebinding){PAD.prev=s;return}
+ if(G.screen==='play'){if(edge('drop'))tapDrop();if(edge('pause')||edge('back'))pauseGame()}
+ else if(G.screen==='lesson'){if(edge('ok')||edge('drop')||edge('right'))lessonNext();else if(edge('left'))lessonBack();else if(edge('back')||edge('pause'))lessonEnd(true)}
+ else{
+  if(edge('up'))navMove(0,-1);if(edge('down'))navMove(0,1);if(edge('left'))navMove(-1,0);if(edge('right'))navMove(1,0);
+  const dir=s.up?'up':s.down?'down':s.left?'left':s.right?'right':null;
+  if(dir&&dir===PAD.dir){PAD.rep+=dt;if(PAD.rep>.45){PAD.rep=.3;navMove(dir==='left'?-1:dir==='right'?1:0,dir==='up'?-1:dir==='down'?1:0)}}else{PAD.dir=dir;PAD.rep=0}
+  if(edge('ok')||edge('drop'))navOk();
+  if(edge('back'))navBack();
+  if(edge('pause')&&G.screen==='pause')resumeGame()}
+ PAD.prev=s}
+function drawPadFocus(){if(!PAD.on||PAD.screen!==G.screen||G.screen==='play')return;const hs=navHits();if(!hs.length)return;const h=hs[Math.min(PAD.sel,hs.length-1)];if(!h)return;
+ const a=Math.floor(G.t*4)%2?'#ffffff':'#ffe45a';cx.save();cx.strokeStyle=a;cx.lineWidth=2;cx.strokeRect(h.x-3.5,h.y-3.5,h.w+7,h.h+7);cx.restore()}
+
+/* ---------- keyboard: rebindable actions ---------- */
+function keyAction(code){
+ if(G.rebinding){if(code!=='Escape')rebindKey(G.rebinding,code);G.rebinding=null;Audio_.play('click');return true}
+ const play=G.screen==='play';
+ if(play&&keyHas('drop',code)){tapDrop();return true}
+ if(!play&&G.screen!=='lesson'&&(keyHas('ok',code)||keyHas('drop',code))){
+  if(G.screen==='title'&&!PAD.on){openPrerun('endless',0);return true}
+  if(G.screen==='prerun'&&!PAD.on){startRun(G.pre.mode,G.pre.level,{});return true}
+  navOk();return true}
+ if(G.screen==='lesson'){if(keyHas('drop',code)||keyHas('ok',code)||keyHas('right',code)){lessonNext();return true}if(keyHas('left',code)){lessonBack();return true}}
+ if(!play&&G.screen!=='lesson'){if(keyHas('up',code)){navMove(0,-1);return true}if(keyHas('down',code)){navMove(0,1);return true}if(keyHas('left',code)){navMove(-1,0);return true}if(keyHas('right',code)){navMove(1,0);return true}}
+ if(keyHas('pause',code)||keyHas('back',code)){
+  if(G.ad)return true;
+  if(G.screen==='lesson')lessonEnd(false);
+  else if(G.screen==='play')pauseGame();else if(G.screen==='pause')resumeGame();
+  else if(G.screen==='prerun')G.screen=G.pre.level?'levels':'title';else if(G.screen==='keys')G.screen='settings';else if(G.screen==='ranks')G.screen=LB.ret==='result'&&G.res?'result':LB.ret==='daily'?'daily':'title';
+  else if(['levels','shop','daily','settings','how','confirm'].includes(G.screen))G.screen=G.screen==='confirm'?'settings':'title';
+  return true}
+ return false}
+
+/* ---------- screens: controls / rebind ---------- */
+function scrKeys(){bgMenu();dim(.66);ttl('KEYBOARD',8);const oy=offY();
+ KEY_ACTIONS.forEach(([a,label],i)=>{const y=40+oy*.6+i*26;panel(14,y,W-28,22,'#2a2040');T(label,22,y+7,1,'#fff','l');
+  const waiting=G.rebinding===a;btn('kb'+a,W-92,y+2,72,18,waiting?'PRESS KEY':keyName(keysFor(a)[0]),()=>{G.rebinding=waiting?null:a;Audio_.play('click')},{col:waiting?'orange':'blue',sc:1})});
+ const ry=40+oy*.6+KEY_ACTIONS.length*26+4;
+ btn('kbdef',28,ry,W-56,20,'RESET DEFAULTS',()=>{SAVE.keys={};G.rebinding=null;writeSave();Audio_.play('back');toast('DEFAULT KEYS RESTORED')},{col:'grey',sc:1});
+ T('CONTROLLER  A DROP OR SELECT',W/2,ry+26,1,'#ffd08a','c',null);T('B BACK    START PAUSE',W/2,ry+37,1,'#ffd08a','c',null);
+ backBtn(()=>{G.rebinding=null;G.screen='settings'})}
 
 })();

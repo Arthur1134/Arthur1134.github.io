@@ -21613,6 +21613,9 @@ var PKAnalytics = {
 var PKAds = {
   available: true,
   isRunHost,
+  adsAvailable() {
+    return PKRun.adsAvailable();
+  },
   async isRewardedReady() {
     try {
       const ads = adsApi();
@@ -21624,6 +21627,7 @@ var PKAds = {
   },
   async showRewarded(options) {
     try {
+      if (!PKRun.adsAvailable()) return false;
       const ads = adsApi();
       if (!ads || typeof ads.showRewardedAdAsync !== "function") return false;
       const ready = await PKAds.isRewardedReady();
@@ -21655,7 +21659,379 @@ var PKAds = {
     }
   }
 };
+function pkStore() {
+  try {
+    return isRunHost() && instance && instance.appStorage ? instance.appStorage : null;
+  } catch (_2) {
+    return null;
+  }
+}
+var pkPending = /* @__PURE__ */ new Map();
+var pkInflight = /* @__PURE__ */ new Set();
+var pkFlushTimer = null;
+var pkCanWrite = false;
+var PK_DEBOUNCE_MS = 1500;
+function ckey(k2) {
+  return String(k2).replace(/\./g, "_").replace(/^__+/, "k_");
+}
+var pkLastError = null;
+function pkNoteErr(e, via) {
+  const code = e && (e.code || e.name) ? String(e.code || e.name) : "ERROR";
+  const msg = e && e.message ? String(e.message).slice(0, 120) : String(e).slice(0, 120);
+  pkLastError = { code, message: msg, via };
+  return code;
+}
+function pkSchedule(ms) {
+  if (pkFlushTimer) return;
+  pkFlushTimer = setTimeout(function() {
+    pkFlushTimer = null;
+    pkFlushAll();
+  }, ms);
+}
+function pkFlushKey(key) {
+  if (!pkCanWrite || pkInflight.has(key) || !pkPending.has(key)) return;
+  const s2 = pkStore();
+  if (!s2) return;
+  const value = pkPending.get(key);
+  pkPending.delete(key);
+  pkInflight.add(key);
+  let p;
+  try {
+    p = value === null ? s2.removeItem(key) : s2.setItem(key, value);
+  } catch (e) {
+    p = Promise.reject(e);
+  }
+  Promise.resolve(p).then(function() {
+    pkInflight.delete(key);
+    if (pkPending.has(key)) pkSchedule(PK_DEBOUNCE_MS);
+  }, function(err) {
+    pkInflight.delete(key);
+    if (!pkPending.has(key)) pkPending.set(key, value);
+    const code = pkNoteErr(err, "write");
+    const bad = code === "INVALID_ARGUMENT" || code === "QUOTA_EXCEEDED" || code === "PAYLOAD_TOO_LARGE";
+    const wait2 = err && err.code === "RATE_LIMITED" && err.retryAfterMs ? Math.max(1e3, err.retryAfterMs) : bad ? 6e4 : 5e3;
+    pkSchedule(wait2);
+  });
+}
+function pkFlushAll() {
+  if (pkFlushTimer) {
+    clearTimeout(pkFlushTimer);
+    pkFlushTimer = null;
+  }
+  Array.from(pkPending.keys()).forEach(pkFlushKey);
+}
+function pkLikelyHosted() {
+  try {
+    if (typeof window === "undefined") return false;
+    if (typeof window.ReactNativeWebView !== "undefined") return true;
+    if (/[?&]_pid=/.test(window.location.search || "")) return true;
+    return window.parent !== window;
+  } catch (_2) {
+    return false;
+  }
+}
+var pkReadyP = null;
+function pkSdkReady() {
+  if (!pkLikelyHosted()) return Promise.resolve();
+  if (!pkReadyP) {
+    pkReadyP = Promise.race([
+      (async function() {
+        try {
+          if (instance && typeof instance.initializeAsync === "function") await instance.initializeAsync();
+        } catch (e) {
+          pkNoteErr(e, "init");
+        }
+      })(),
+      new Promise(function(r2) {
+        setTimeout(r2, 4e3);
+      })
+    ]);
+  }
+  return pkReadyP;
+}
+var PKStorage = {
+  get active() {
+    return !!pkStore();
+  },
+  get canWrite() {
+    return pkCanWrite;
+  },
+  get lastError() {
+    return pkLastError;
+  },
+  ckey,
+  ready: pkSdkReady,
+  set(key, value) {
+    pkPending.set(ckey(key), String(value));
+    pkSchedule(PK_DEBOUNCE_MS);
+  },
+  remove(key) {
+    pkPending.set(ckey(key), null);
+    pkSchedule(PK_DEBOUNCE_MS);
+  },
+  flush() {
+    try {
+      pkFlushAll();
+    } catch (_2) {
+    }
+  },
+  // Writes stay blocked until the game has read the cloud and merged any local copy.
+  enableWrites() {
+    pkCanWrite = true;
+    pkSchedule(200);
+  },
+  // Resolves { ok, values }. ok=false means the read failed. Never throws.
+  async hydrate(keys) {
+    const s2 = pkStore();
+    const out = {};
+    if (!s2) return { ok: false, values: out, err: "NO_STORE" };
+    await pkSdkReady();
+    const ck = keys.map(ckey);
+    let err = null;
+    if (typeof s2.getMultipleItems === "function") {
+      try {
+        const map = await s2.getMultipleItems(ck);
+        keys.forEach(function(k2, i) {
+          if (map && typeof map[ck[i]] === "string") out[k2] = map[ck[i]];
+        });
+        return { ok: true, values: out };
+      } catch (e) {
+        err = pkNoteErr(e, "getMultipleItems");
+      }
+    }
+    try {
+      for (let i = 0; i < keys.length; i++) {
+        const v = await s2.getItem(ck[i]);
+        if (typeof v === "string") out[keys[i]] = v;
+      }
+      return { ok: true, values: out, viaFallback: true };
+    } catch (e) {
+      err = pkNoteErr(e, "getItem");
+      return { ok: false, values: {}, err };
+    }
+  }
+};
 try {
+  document.addEventListener("visibilitychange", function() {
+    if (document.hidden) pkFlushAll();
+  });
+  window.addEventListener("pagehide", function() {
+    pkFlushAll();
+  });
+} catch (_2) {
+}
+var pkEnv = { ads: false, steam: false, haptics: false, read: false };
+function pkReadEnv() {
+  if (!isRunHost()) return;
+  try {
+    const env = instance.system.getEnvironment();
+    pkEnv.ads = !!(env && env.capabilities && env.capabilities.ads === true);
+    pkEnv.steam = !!(env && (env.isSteamDesktop || env.isSteamDeck));
+  } catch (_2) {
+    pkEnv.ads = false;
+  }
+  try {
+    const dev = instance.system.getDevice();
+    pkEnv.haptics = !!(dev && dev.haptics && dev.haptics.supported && dev.haptics.enabled !== false);
+  } catch (_2) {
+    pkEnv.haptics = false;
+  }
+  pkEnv.read = true;
+}
+function pkApi(name) {
+  try {
+    return isRunHost() && instance ? instance[name] || null : null;
+  } catch (_2) {
+    return null;
+  }
+}
+function pkSettle(p, ms, fallback) {
+  return Promise.race([Promise.resolve().then(function() {
+    return p;
+  }).catch(function() {
+    return fallback;
+  }), new Promise(function(r2) {
+    setTimeout(function() {
+      r2(fallback);
+    }, ms);
+  })]);
+}
+var PK_PAD_ORDER = [
+  "a",
+  "b",
+  "x",
+  "y",
+  "leftBumper",
+  "rightBumper",
+  "leftTrigger",
+  "rightTrigger",
+  "select",
+  "start",
+  "leftStick",
+  "rightStick",
+  "dpadUp",
+  "dpadDown",
+  "dpadLeft",
+  "dpadRight",
+  "guide"
+];
+var PKRun = {
+  isRunHost,
+  hosted() {
+    return isRunHost();
+  },
+  /** Steam rule: the ONLY gate for showing rewarded-ad buttons inside RUN. */
+  adsAvailable() {
+    try {
+      if (!isRunHost()) return false;
+      if (!pkEnv.read) pkReadEnv();
+      return pkEnv.ads === true;
+    } catch (_2) {
+      return false;
+    }
+  },
+  onSteam() {
+    try {
+      if (!pkEnv.read) pkReadEnv();
+      return pkEnv.steam;
+    } catch (_2) {
+      return false;
+    }
+  },
+  // leaderboards (simple mode). Resolves the SDK result or null.
+  async lbSubmit(params) {
+    const l = pkApi("leaderboard");
+    if (!l) return null;
+    return await pkSettle(l.submitScore(params), 1e4, null);
+  },
+  async lbPodium(opts) {
+    const l = pkApi("leaderboard");
+    if (!l) return null;
+    return await pkSettle(l.getPodiumScores(opts), 1e4, null);
+  },
+  // share links
+  shareAvailable() {
+    try {
+      const s2 = pkApi("social");
+      return !!(s2 && typeof s2.shareLinkAsync === "function");
+    } catch (_2) {
+      return false;
+    }
+  },
+  async share(opts) {
+    const s2 = pkApi("social");
+    if (!s2) return null;
+    try {
+      return await s2.shareLinkAsync(opts);
+    } catch (_2) {
+      return null;
+    }
+  },
+  async launchIntent() {
+    const a = pkApi("app");
+    if (!a || typeof a.resolveLaunchIntent !== "function") return null;
+    return await pkSettle(a.resolveLaunchIntent({ maxWaitMs: 800 }), 3e3, null);
+  },
+  // haptics
+  haptic(style) {
+    try {
+      if (!isRunHost() || typeof instance.triggerHapticAsync !== "function") return false;
+      catchVoid(instance.triggerHapticAsync(style));
+      return true;
+    } catch (_2) {
+      return false;
+    }
+  },
+  // notifications (opt-in daily reminder)
+  notifyAvailable() {
+    try {
+      const n = pkApi("notifications");
+      return !!(n && typeof n.submitMessageAsync === "function");
+    } catch (_2) {
+      return false;
+    }
+  },
+  async notifPermission() {
+    const n = pkApi("notifications");
+    if (!n || typeof n.getPermissionStatusAsync !== "function") return "unknown";
+    return await pkSettle(n.getPermissionStatusAsync(), 4e3, "unknown");
+  },
+  async notifRequest() {
+    const n = pkApi("notifications");
+    if (!n || typeof n.requestPermissionAsync !== "function") return null;
+    try {
+      return await n.requestPermissionAsync();
+    } catch (_2) {
+      return null;
+    }
+  },
+  async notifSchedule(input) {
+    const n = pkApi("notifications");
+    if (!n) return null;
+    try {
+      return await n.submitMessageAsync(input);
+    } catch (_2) {
+      return null;
+    }
+  },
+  async notifCancel(id) {
+    const n = pkApi("notifications");
+    if (!n || typeof n.cancelNotification !== "function") return false;
+    try {
+      await n.cancelNotification(id);
+      return true;
+    } catch (_2) {
+      return false;
+    }
+  },
+  // RUN gamepad (Steam Deck / phone controllers), converted to W3C standard button order
+  pad() {
+    const g = pkApi("gamepad");
+    if (!g) return null;
+    try {
+      if (typeof g.isSupported === "function" && !g.isSupported()) return null;
+      const pads = g.getGamepads();
+      const p = pads && pads.length ? pads[0] : null;
+      if (!p) return null;
+      const buttons = PK_PAD_ORDER.map(function(name) {
+        const b = p.buttons ? p.buttons[name] : null;
+        const v = b ? Number(b.value) || 0 : 0;
+        return { pressed: !!(b && (b.pressed || v > 0.5)), value: v };
+      });
+      const ax = p.axes || {};
+      return { id: p.id || "run", connected: true, buttons, axes: [ax.leftX || 0, ax.leftY || 0, ax.rightX || 0, ax.rightY || 0] };
+    } catch (_2) {
+      return null;
+    }
+  },
+  onPause(cb) {
+    const lc = pkApi("lifecycles");
+    if (!lc) return;
+    ["onPause", "onSleep", "onQuit"].forEach(function(n) {
+      try {
+        if (typeof lc[n] === "function") lc[n](function() {
+          try {
+            cb();
+          } catch (_2) {
+          }
+          try {
+            PKStorage.flush();
+          } catch (_2) {
+          }
+        });
+      } catch (_2) {
+      }
+    });
+  }
+};
+try {
+  await pkSdkReady();
+  pkReadEnv();
+} catch (_2) {
+}
+try {
+  window.PKRun = PKRun;
+  window.PKStorage = PKStorage;
   window.PKAds = PKAds;
   window.PKAnalytics = PKAnalytics;
   window.RundotGameAPI = instance;

@@ -21655,10 +21655,400 @@ var BTAds = {
     }
   }
 };
+function btStore() {
+  try {
+    return isRunHost() && instance && instance.appStorage ? instance.appStorage : null;
+  } catch (_2) {
+    return null;
+  }
+}
+function btCache() {
+  try {
+    return isRunHost() && instance && instance.deviceCache ? instance.deviceCache : null;
+  } catch (_2) {
+    return null;
+  }
+}
+var btPending = /* @__PURE__ */ new Map();
+var btInflight = /* @__PURE__ */ new Set();
+var btFlushTimer = null;
+var btCanWrite = false;
+var BT_DEBOUNCE_MS = 1500;
+function btCkey(k2) {
+  return String(k2).replace(/\./g, "_").replace(/^__+/, "k_");
+}
+var btLastError = null;
+function btNoteErr(e, via) {
+  const code = e && (e.code || e.name) ? String(e.code || e.name) : "ERROR";
+  const msg = e && e.message ? String(e.message).slice(0, 120) : String(e).slice(0, 120);
+  btLastError = { code, message: msg, via };
+  try {
+    console.warn("[BTR] cloud storage " + via + " failed: " + code + " " + msg);
+  } catch (_2) {
+  }
+  return code;
+}
+function btSchedule(ms) {
+  if (btFlushTimer) return;
+  btFlushTimer = setTimeout(function() {
+    btFlushTimer = null;
+    btFlushAll();
+  }, ms);
+}
+function btFlushKey(key) {
+  if (!btCanWrite || btInflight.has(key) || !btPending.has(key)) return;
+  const s2 = btStore();
+  if (!s2) return;
+  const value = btPending.get(key);
+  btPending.delete(key);
+  btInflight.add(key);
+  let p;
+  try {
+    p = value === null ? s2.removeItem(key) : s2.setItem(key, value);
+  } catch (e) {
+    p = Promise.reject(e);
+  }
+  Promise.resolve(p).then(function() {
+    btInflight.delete(key);
+    if (btPending.has(key)) btSchedule(BT_DEBOUNCE_MS);
+  }, function(err) {
+    btInflight.delete(key);
+    if (!btPending.has(key)) btPending.set(key, value);
+    btNoteErr(err, "write");
+    const bad = err && (err.code === "INVALID_ARGUMENT" || err.code === "QUOTA_EXCEEDED" || err.code === "PAYLOAD_TOO_LARGE");
+    const wait2 = err && err.code === "RATE_LIMITED" && err.retryAfterMs ? Math.max(1e3, err.retryAfterMs) : bad ? 6e4 : 5e3;
+    btSchedule(wait2);
+  });
+}
+function btFlushAll() {
+  if (btFlushTimer) {
+    clearTimeout(btFlushTimer);
+    btFlushTimer = null;
+  }
+  Array.from(btPending.keys()).forEach(btFlushKey);
+  btFlushCache();
+}
+var btCachePend = /* @__PURE__ */ new Map();
+var btCacheTimer = null;
+function btFlushCache() {
+  if (btCacheTimer) {
+    clearTimeout(btCacheTimer);
+    btCacheTimer = null;
+  }
+  const d = btCache();
+  Array.from(btCachePend.keys()).forEach(function(k2) {
+    const v = btCachePend.get(k2);
+    btCachePend.delete(k2);
+    if (!d) return;
+    try {
+      Promise.resolve(v === null ? d.removeItem(btCkey(k2)) : d.setItem(btCkey(k2), v)).catch(function() {
+      });
+    } catch (_2) {
+    }
+  });
+}
+function btLikelyHosted() {
+  try {
+    if (typeof window === "undefined") return false;
+    if (typeof window.ReactNativeWebView !== "undefined") return true;
+    if (/[?&]_pid=/.test(window.location.search || "")) return true;
+    return window.parent !== window;
+  } catch (_2) {
+    return false;
+  }
+}
+var btReadyP = null;
+function btSdkReady() {
+  if (!btLikelyHosted()) return Promise.resolve();
+  if (!btReadyP) {
+    btReadyP = Promise.race([
+      (async function() {
+        try {
+          if (instance && typeof instance.initializeAsync === "function") await instance.initializeAsync();
+        } catch (e) {
+          btNoteErr(e, "init");
+        }
+      })(),
+      new Promise(function(r2) {
+        setTimeout(r2, 4e3);
+      })
+    ]);
+  }
+  return btReadyP;
+}
+var BTStorage = {
+  get active() {
+    return !!btStore();
+  },
+  get canWrite() {
+    return btCanWrite;
+  },
+  get lastError() {
+    return btLastError;
+  },
+  ckey: btCkey,
+  ready: btSdkReady,
+  set(key, value) {
+    btPending.set(btCkey(key), String(value));
+    btSchedule(BT_DEBOUNCE_MS);
+  },
+  remove(key) {
+    btPending.set(btCkey(key), null);
+    btSchedule(BT_DEBOUNCE_MS);
+  },
+  flush() {
+    try {
+      btFlushAll();
+    } catch (_2) {
+    }
+  },
+  enableWrites() {
+    btCanWrite = true;
+    btSchedule(200);
+  },
+  cacheSet(key, value) {
+    btCachePend.set(key, String(value));
+    if (!btCacheTimer) btCacheTimer = setTimeout(btFlushCache, 1e3);
+  },
+  cacheRemove(key) {
+    btCachePend.set(key, null);
+    btFlushCache();
+  },
+  async cacheGet(key) {
+    const d = btCache();
+    if (!d) return null;
+    try {
+      const v = await d.getItem(btCkey(key));
+      return typeof v === "string" ? v : null;
+    } catch (_2) {
+      return null;
+    }
+  },
+  // Resolves { ok, values }. ok=false means the read failed (never throws). A missing key is not an error.
+  async hydrate(keys) {
+    const s2 = btStore();
+    const out = {};
+    if (!s2) return { ok: false, values: out, err: "NO_STORE" };
+    await btSdkReady();
+    const ck = keys.map(btCkey);
+    let err = null;
+    if (typeof s2.getMultipleItems === "function") {
+      try {
+        const map = await s2.getMultipleItems(ck);
+        keys.forEach(function(k2, i) {
+          if (map && typeof map[ck[i]] === "string") out[k2] = map[ck[i]];
+        });
+        return { ok: true, values: out };
+      } catch (e) {
+        err = btNoteErr(e, "getMultipleItems");
+      }
+    }
+    try {
+      for (let i = 0; i < keys.length; i++) {
+        const v = await s2.getItem(ck[i]);
+        if (typeof v === "string") out[keys[i]] = v;
+      }
+      return { ok: true, values: out, viaFallback: true };
+    } catch (e) {
+      err = btNoteErr(e, "getItem");
+      return { ok: false, values: {}, err };
+    }
+  }
+};
+try {
+  if (isRunHost()) {
+    const lc = instance.lifecycles;
+    if (lc) {
+      const fl = function() {
+        try {
+          BTStorage.flush();
+        } catch (_2) {
+        }
+      };
+      if (typeof lc.onPause === "function") lc.onPause(fl);
+      if (typeof lc.onSleep === "function") lc.onSleep(fl);
+      if (typeof lc.onQuit === "function") lc.onQuit(fl);
+    }
+  }
+} catch (_2) {
+}
+try {
+  document.addEventListener("visibilitychange", function() {
+    if (document.hidden) BTStorage.flush();
+  });
+  window.addEventListener("pagehide", function() {
+    BTStorage.flush();
+  });
+} catch (_2) {
+}
 try {
   window.BTAds = BTAds;
+  window.BTStorage = BTStorage;
   window.BTAnalytics = BTAnalytics;
   window.RundotGameAPI = instance;
+} catch (_2) {
+}
+var btFeat = { ads: false, haptics: false, steam: false, platform: "" };
+function btSettle(p, ms, fallback) {
+  return Promise.race([
+    Promise.resolve().then(function() {
+      return p;
+    }).catch(function() {
+      return fallback;
+    }),
+    new Promise(function(r2) {
+      setTimeout(function() {
+        r2(fallback);
+      }, ms);
+    })
+  ]);
+}
+function btQuiet(p) {
+  try {
+    if (p && typeof p.catch === "function") p.catch(function() {
+    });
+  } catch (_2) {
+  }
+  return p;
+}
+async function btFeatInit() {
+  try {
+    await btSdkReady();
+    if (!isRunHost()) return;
+    try {
+      const env = instance.system.getEnvironment();
+      btFeat.ads = !!(env && env.capabilities && env.capabilities.ads === true);
+      btFeat.steam = !!(env && (env.isSteamDesktop || env.isSteamDeck));
+      btFeat.platform = env && env.platform || "";
+    } catch (_2) {
+      btFeat.ads = false;
+    }
+    try {
+      const dev = instance.system.getDevice();
+      btFeat.haptics = !!(dev && dev.haptics && dev.haptics.supported && dev.haptics.enabled);
+    } catch (_2) {
+      btFeat.haptics = false;
+    }
+  } catch (_2) {
+  }
+}
+var btFeatReady = btFeatInit();
+function btApi(name) {
+  if (!isRunHost()) return null;
+  try {
+    return instance[name] || null;
+  } catch (_2) {
+    return null;
+  }
+}
+var BTRun = {
+  version: "1.0.5",
+  ready: btFeatReady,
+  hosted() {
+    return isRunHost();
+  },
+  adsAvailable() {
+    return isRunHost() && btFeat.ads === true;
+  },
+  hapticsAvailable() {
+    return isRunHost() && btFeat.haptics;
+  },
+  onSteam() {
+    return btFeat.steam;
+  },
+  async lbSubmit(params) {
+    const l = btApi("leaderboard");
+    if (!l) return null;
+    try {
+      return await btSettle(l.submitScore(params), 1e4, null);
+    } catch (_2) {
+      return null;
+    }
+  },
+  async lbPage(opts) {
+    const l = btApi("leaderboard");
+    if (!l) return null;
+    try {
+      return await btSettle(l.getPagedScores(opts), 1e4, null);
+    } catch (_2) {
+      return null;
+    }
+  },
+  async share(opts) {
+    const s2 = btApi("social");
+    if (!s2) return null;
+    try {
+      return await s2.shareLinkAsync(opts);
+    } catch (_2) {
+      return null;
+    }
+  },
+  async launchIntent() {
+    const a = btApi("app");
+    if (!a || typeof a.resolveLaunchIntent !== "function") return null;
+    try {
+      return await btSettle(a.resolveLaunchIntent({ maxWaitMs: 800 }), 3e3, null);
+    } catch (_2) {
+      return null;
+    }
+  },
+  haptic(style) {
+    if (!BTRun.hapticsAvailable()) return;
+    try {
+      btQuiet(instance.triggerHapticAsync(style));
+    } catch (_2) {
+    }
+  },
+  async notifPermission() {
+    const n = btApi("notifications");
+    if (!n || typeof n.getPermissionStatusAsync !== "function") return "unknown";
+    try {
+      return await btSettle(n.getPermissionStatusAsync(), 4e3, "unknown");
+    } catch (_2) {
+      return "unknown";
+    }
+  },
+  async notifRequest() {
+    const n = btApi("notifications");
+    if (!n || typeof n.requestPermissionAsync !== "function") return null;
+    try {
+      return await n.requestPermissionAsync();
+    } catch (_2) {
+      return null;
+    }
+  },
+  async notifSchedule(input) {
+    const n = btApi("notifications");
+    if (!n) return null;
+    try {
+      return await n.submitMessageAsync(input);
+    } catch (_2) {
+      return null;
+    }
+  },
+  async notifCancel(id) {
+    const n = btApi("notifications");
+    if (!n) return false;
+    try {
+      await n.cancelNotification(id);
+      return true;
+    } catch (_2) {
+      return false;
+    }
+  },
+  pads() {
+    const g = btApi("gamepad");
+    if (!g) return null;
+    try {
+      if (typeof g.isSupported === "function" && !g.isSupported()) return null;
+      return g.getGamepads();
+    } catch (_2) {
+      return null;
+    }
+  }
+};
+try {
+  window.BTRun = BTRun;
 } catch (_2) {
 }
 var rundot_ads_entry_default = BTAds;

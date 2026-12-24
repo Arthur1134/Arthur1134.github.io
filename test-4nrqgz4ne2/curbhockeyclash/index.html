@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#2b3440">
+<meta name="description" content="Curb Hockey Clash - three-on-three street hockey on a city block, by Retro Gaming Dad">
+<title>Curb Hockey Clash</title>
+<link rel="icon" href="favicon.ico" sizes="any"><link rel="icon" type="image/png" href="icons/icon-32.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><link rel="manifest" href="manifest.json">
+<style>
+
+@font-face{font-family:'Bangers';src:url('fonts/Bangers-Regular.ttf') format('truetype');font-display:swap}
+html,body{margin:0;height:100%;overflow:hidden;background:#1d5fae;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;font-family:"Trebuchet MS","Segoe UI",Arial,sans-serif;color:#fff}
+#c{position:fixed;left:0;top:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+#ui{position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none}
+.scr{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:safe center;pointer-events:auto;background:linear-gradient(180deg,rgba(12,40,90,.62),rgba(8,30,60,.78));overflow-y:auto;padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom));box-sizing:border-box;text-align:center}
+.scr.on{display:flex}
+.scr.soft{background:rgba(8,25,55,.45)}
+.panel{width:min(94vw,440px);max-width:440px;margin:auto 0;padding:16px 16px 12px;border-radius:24px;background:linear-gradient(180deg,rgba(255,255,255,.97),rgba(232,244,255,.95));color:#1d3b66;box-shadow:0 10px 0 rgba(10,40,90,.35),0 18px 40px rgba(0,0,0,.35);border:4px solid #fff;box-sizing:border-box}
+.panel.wood{background:linear-gradient(180deg,#fff7e0,#ffe7b0);border-color:#fff3cf}
+h1{margin:0;font-family:'Bangers','Arial Black',Impact,sans-serif;font-weight:normal;font-size:clamp(46px,14vw,84px);line-height:.9;letter-spacing:2px;color:#fff;text-shadow:0 4px 0 #c2410c,0 7px 0 #7c2d12,0 10px 18px rgba(0,0,0,.35);transform:rotate(-3deg)}
+h1 .b{display:block;color:#ffd23c;text-shadow:0 4px 0 #b45309,0 7px 0 #78350f,0 10px 18px rgba(0,0,0,.35)}
+h1 .c{display:block;font-size:.62em;color:#fff;letter-spacing:6px}
+.logo{margin:4px 0 10px}
+h2{margin:2px 0 8px;font-family:'Bangers','Arial Black',Impact,sans-serif;font-weight:normal;font-size:40px;letter-spacing:2px;color:#f97316;text-shadow:0 3px 0 #fff,0 4px 0 rgba(124,45,18,.35)}
+h2.blue{color:#2563eb}h2.green{color:#16a34a}h2.red{color:#dc2626}
+p{margin:6px 0;line-height:1.35;color:#34507a}
+.sub{color:#5b7aa6;font-size:12px;letter-spacing:3px;margin:4px 0 10px;font-weight:bold}
+.btn{display:block;width:100%;margin:9px 0;padding:13px 10px;border-radius:16px;border:0;background:linear-gradient(180deg,#3b9bff,#1f6fe0);color:#fff;font:normal 24px 'Bangers','Arial Black',Impact,sans-serif;letter-spacing:2px;box-shadow:0 5px 0 #134a9e,0 8px 14px rgba(0,0,0,.25);text-shadow:0 2px 0 rgba(0,0,0,.25);cursor:pointer;touch-action:manipulation;box-sizing:border-box}
+.btn.dblbtn{font-size:20px;letter-spacing:1px;white-space:nowrap}
+.btn:active{transform:translateY(3px);box-shadow:0 2px 0 #134a9e}
+.btn.orange{background:linear-gradient(180deg,#ffb13c,#f97316);box-shadow:0 5px 0 #b45309,0 8px 14px rgba(0,0,0,.25)}
+.btn.orange:active{box-shadow:0 2px 0 #b45309}
+.btn.green{background:linear-gradient(180deg,#4ade80,#16a34a);box-shadow:0 5px 0 #166534,0 8px 14px rgba(0,0,0,.25)}
+.btn.green:active{box-shadow:0 2px 0 #166534}
+.btn.red{background:linear-gradient(180deg,#fb7185,#e11d48);box-shadow:0 5px 0 #9f1239,0 8px 14px rgba(0,0,0,.25)}
+.btn.gray{background:linear-gradient(180deg,#cbd5e1,#94a3b8);box-shadow:0 5px 0 #64748b,0 8px 14px rgba(0,0,0,.2);color:#1e293b;text-shadow:none}
+.btn.gray:active{box-shadow:0 2px 0 #64748b}
+.btn.sel{outline:4px solid #ffd23c;outline-offset:2px}
+.btn small{display:block;font:bold 12px "Trebuchet MS",Arial;letter-spacing:0;margin-top:2px;opacity:.9}
+.row{display:flex;gap:8px}.row .btn{flex:1}
+.credit{margin-top:10px;font-size:14px;color:#ea580c;letter-spacing:1px;font-weight:bold}
+.tiny{font-size:11px;color:#7b93b5;margin-top:6px}
+.best{font-size:16px;font-weight:bold;color:#1d3b66}.best b{color:#ea580c}
+.tog{display:flex;justify-content:space-between;align-items:center;padding:11px 12px;margin:7px 0;border-radius:14px;border:2px solid #bcd4f0;background:#f3f9ff;font-size:17px;font-weight:bold;color:#1d3b66;cursor:pointer;touch-action:manipulation}
+.tog .v{font-weight:bold;color:#16a34a}.tog .v.off{color:#dc2626}
+.tog.sel{outline:4px solid #ffd23c}
+.keyrow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;margin:6px 0;border-radius:14px;border:2px solid #bcd4f0;background:#f3f9ff;font-weight:bold;color:#1d3b66}
+.keyrow .btn{width:auto;min-width:120px;margin:0;padding:8px 10px;font-size:18px}
+.keyrow.wait .btn{background:linear-gradient(180deg,#ffd23c,#f59e0b);box-shadow:0 5px 0 #b45309;animation:blink .8s infinite alternate}
+@keyframes blink{to{opacity:.6}}
+.howto{text-align:left;font-size:14px;padding-left:20px;margin:6px 0}.howto li{margin:6px 0;color:#34507a}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}
+.stats div{background:#eef6ff;border:2px solid #cfe2f7;border-radius:12px;padding:6px 4px;font-size:12px;color:#5b7aa6;font-weight:bold}
+.stats b{display:block;font-size:22px;color:#1d3b66}
+.stats .wide{grid-column:1/3}
+.newbest{display:inline-block;background:#ffd23c;color:#7c2d12;border-radius:10px;padding:3px 12px;font-family:'Bangers','Arial Black',Impact;font-size:22px;letter-spacing:2px;transform:rotate(-2deg);box-shadow:0 3px 0 #b45309}
+#hud{position:absolute;inset:0;display:none;pointer-events:none}
+#hud.on{display:block}
+.hp{position:absolute;background:rgba(10,30,60,.62);border:2px solid rgba(255,255,255,.75);border-radius:14px;padding:4px 10px;color:#fff;font-weight:bold;text-shadow:0 2px 0 rgba(0,0,0,.35);box-shadow:0 3px 8px rgba(0,0,0,.25)}
+#h-score{left:calc(var(--fx,0px) + 8px);top:max(8px,env(safe-area-inset-top));min-width:96px}
+#h-score small,#h-round small{display:block;font-size:10px;letter-spacing:2px;opacity:.85}
+#h-score b{font-size:24px;font-family:'Bangers','Arial Black',Impact;font-weight:normal;letter-spacing:1px}
+#h-round{left:50%;transform:translateX(-50%);top:max(8px,env(safe-area-inset-top));text-align:center;min-width:110px}
+#h-round b{font-size:18px}
+#h-dots{display:flex;gap:3px;justify-content:center;margin-top:3px}
+#h-dots i{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.35);border:1px solid rgba(255,255,255,.7);display:block}
+#h-dots i.hr{background:#ffd23c;border-color:#fff}
+#h-dots i.out{background:#f87171;border-color:#fff}
+#h-pause{pointer-events:auto;right:calc(var(--rx,0px) + 8px);top:max(8px,env(safe-area-inset-top));width:46px;height:46px;padding:0;font-size:18px;cursor:pointer;touch-action:manipulation}
+#h-combo{left:calc(var(--fx,0px) + 8px);top:calc(max(8px,env(safe-area-inset-top)) + 62px);display:none;color:#ffd23c;font-family:'Bangers','Arial Black',Impact;font-weight:normal;font-size:22px;letter-spacing:1px}
+#h-combo.on{display:block}
+#h-pow{right:calc(var(--rx,0px) + 8px);top:calc(max(8px,env(safe-area-inset-top)) + 62px);display:none;color:#fff;font-size:13px}
+#h-pow.on{display:block}
+#h-swing{position:absolute;pointer-events:auto;left:50%;transform:translateX(-50%);bottom:max(14px,env(safe-area-inset-bottom));width:min(62vw,260px);padding:14px 10px;border-radius:40px;border:3px solid #fff;background:linear-gradient(180deg,#ffb13c,#f97316);color:#fff;font:normal 30px 'Bangers','Arial Black',Impact;letter-spacing:3px;box-shadow:0 6px 0 #b45309,0 10px 18px rgba(0,0,0,.3);text-shadow:0 2px 0 rgba(0,0,0,.3);cursor:pointer;touch-action:none;display:none}
+#h-swing.on{display:block}
+#h-swing:active{transform:translateX(-50%) translateY(3px);box-shadow:0 3px 0 #b45309}
+#toast{position:absolute;left:50%;top:18%;transform:translateX(-50%);padding:10px 16px;border-radius:14px;background:rgba(10,30,60,.9);border:2px solid #ffd23c;color:#fff;font:bold 16px "Trebuchet MS",Arial;display:none;pointer-events:none;max-width:86vw;text-align:center;z-index:40}
+#toast.on{display:block}
+.side{position:absolute;top:0;bottom:0;width:calc(var(--fx,0px) - 24px);display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#fff;font-size:15px;pointer-events:none;padding:0 10px;box-sizing:border-box;text-shadow:0 2px 4px rgba(0,0,0,.4)}
+#sideL{left:0}#sideR{right:0}
+.side .lg{font:normal 44px 'Bangers','Arial Black',Impact;color:#fff;line-height:.9;margin-bottom:10px;letter-spacing:2px;text-shadow:0 4px 0 #c2410c,0 6px 12px rgba(0,0,0,.4)}
+.side .credit{color:#ffd23c}
+.side kbd{display:inline-block;border:1px solid rgba(255,255,255,.7);border-radius:6px;padding:1px 7px;margin:2px;color:#fff;font:bold 12px Arial;background:rgba(0,0,0,.25)}
+.ad{position:absolute;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;background:rgba(0,0,0,.92);pointer-events:auto;z-index:50;color:#fff}
+.ad.on{display:flex}
+.ad .bar{width:220px;height:8px;border:1px solid #ffd23c;margin-top:12px}.ad .bar i{display:block;height:100%;background:#ffd23c;width:0}
+
+.panel.wide{width:min(94vw,480px);max-width:480px}
+.ylist{display:flex;flex-direction:column;gap:8px;margin:6px 0}
+.ycard{display:flex;align-items:center;gap:10px;padding:8px;border-radius:16px;border:2px solid #cfe2f7;background:#f3f9ff;text-align:left}
+.ycard.cur{border-color:#f97316;box-shadow:0 0 0 3px rgba(249,115,22,.25)}
+.ycard.locked .ythumb{filter:grayscale(.6) brightness(.8)}
+.ycard.locked .ybtn{opacity:.85}
+.ythumb{flex:0 0 54px;height:52px;border-radius:12px;position:relative;overflow:hidden;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.2)}
+.ythumb span{position:absolute;right:5px;bottom:0;font:normal 26px 'Bangers','Arial Black',Impact;color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.45)}
+.t-day{background:linear-gradient(180deg,#3b8fe6 0 55%,#57a83a 55%)}
+.t-sunset{background:linear-gradient(180deg,#6a3fa0 0 25%,#f0784a 50%,#8a5a2a 56%,#4f7a2e 57%)}
+.t-night{background:linear-gradient(180deg,#070f2e 0 55%,#1f4a2a 55%)}
+.t-champ{background:linear-gradient(180deg,#1d2b6b 0 55%,#2f6b34 55%)}
+.t-night:before,.t-champ:before{content:'';position:absolute;left:6px;top:6px;width:8px;height:8px;border-radius:50%;background:#fff6c2;box-shadow:0 0 8px #fff6c2}
+.yinfo{flex:1;min-width:0}
+.yinfo b{display:block;font:normal 19px 'Bangers','Arial Black',Impact;letter-spacing:1.5px;color:#1d3b66}
+.yinfo small{display:block;font-size:12px;color:#4b6a94;line-height:1.25}
+.yinfo small.yb{color:#ea580c;font-weight:bold}
+.btn.ybtn{flex:0 0 auto;width:auto;min-width:86px;margin:0;padding:9px 10px;font-size:18px}
+.btn:disabled{opacity:.55;cursor:default}
+.pips{display:inline-flex;gap:4px;margin-top:3px}.pips i{width:22px;height:8px;border-radius:4px;background:#cfdcec}.pips i.on{background:linear-gradient(180deg,#ffb13c,#f97316)}
+.maxed{font:normal 22px 'Bangers','Arial Black',Impact;color:#16a34a;padding:0 12px}
+.ryard{font:normal 18px 'Bangers','Arial Black',Impact;letter-spacing:2px;color:#1d6fe0;margin:2px 0}
+.yinfo b{white-space:normal}
+@media (max-width:380px){.yinfo b{font-size:16px}}
+
+
+/* ---- Curb Hockey Clash additions ---- */
+.tc{position:absolute;pointer-events:auto;border-radius:50%;border:3px solid rgba(255,255,255,.9);color:#fff;font:normal 24px 'Bangers','Arial Black',Impact;letter-spacing:2px;text-shadow:0 2px 0 rgba(0,0,0,.35);box-shadow:0 5px 0 rgba(0,0,0,.35),0 8px 16px rgba(0,0,0,.3);touch-action:none;display:none;align-items:center;justify-content:center;padding:0}
+#hud.on .tc.show{display:flex}
+#t-shoot{right:calc(var(--rx,0px) + 14px);bottom:max(22px,env(safe-area-inset-bottom));width:92px;height:92px;background:radial-gradient(circle at 35% 30%,#ffc35a,#f97316 70%);font-size:26px}
+#t-pass{right:calc(var(--rx,0px) + 116px);bottom:max(34px,env(safe-area-inset-bottom));width:70px;height:70px;background:radial-gradient(circle at 35% 30%,#5cb0ff,#1f6fe0 70%);font-size:21px}
+#t-shoot.hot{background:radial-gradient(circle at 35% 30%,#fff1a8,#ff7a1a 60%,#dc2626)}
+#t-shoot:active,#t-pass:active{transform:translateY(3px)}
+#joy{position:absolute;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;border:3px solid rgba(255,255,255,.55);background:rgba(10,30,60,.28);display:none;pointer-events:none}
+#joy i{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;background:rgba(255,255,255,.75);box-shadow:0 3px 8px rgba(0,0,0,.35)}
+#joy.on{display:block}
+#h-score{min-width:118px;text-align:center}
+#h-score b{font-size:26px}
+#h-score .tm{display:flex;justify-content:center;gap:6px;align-items:baseline}
+#h-score .you{color:#7cc4ff}#h-score .cpu{color:#ff8a8a}
+#h-round b{font-size:22px;font-family:'Bangers','Arial Black',Impact;font-weight:normal;letter-spacing:1px}
+#h-pow{left:50%;right:auto;transform:translateX(-50%);top:calc(max(8px,env(safe-area-inset-top)) + 60px);width:120px;height:12px;padding:0;border-radius:8px;overflow:hidden;display:none}
+#h-pow.on{display:block}
+#h-pow i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffd23c,#f97316,#ef4444)}
+.teamrow{display:flex;gap:8px;justify-content:center;margin:6px 0}
+.team{flex:1;border-radius:14px;padding:6px 4px;border:3px solid #fff;color:#fff;font-weight:bold;cursor:pointer;box-shadow:0 3px 8px rgba(0,0,0,.2);touch-action:manipulation}
+.team b{display:block;font:normal 18px 'Bangers','Arial Black',Impact;letter-spacing:1px}
+.team small{font-size:11px}
+.team.sel{outline:4px solid #ffd23c;outline-offset:1px}
+.team.lock{filter:grayscale(.8);opacity:.7}
+.stars{color:#f59e0b;letter-spacing:2px;font-size:14px}
+.stars .off{color:#cbd5e1}
+.scorebig{font:normal 54px 'Bangers','Arial Black',Impact;letter-spacing:2px;color:#1d3b66;line-height:1}
+.scorebig span{color:#94a3b8;margin:0 8px}
+
+.yinfo b{white-space:normal}
+#hud.paused .tc{display:none!important}
+@media (max-width:430px){#h-score{min-width:0;padding:3px 8px}#h-score b{font-size:22px}#h-round{min-width:0;padding:3px 8px}#h-score small,#h-round small{font-size:9px;letter-spacing:1px}}
+</style></head>
+<body>
+<canvas id="c" tabindex="0" aria-label="Curb Hockey Clash game"></canvas>
+<div id="ui">
+ <div class="side" id="sideL"><div class="lg">CURB<br>HOCKEY<br>CLASH</div><div>Three-on-three street hockey</div><div class="credit">Made by Retrogamingdad</div></div>
+ <div class="side" id="sideR"><div><b>CONTROLS</b></div><div style="margin-top:8px"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrows to skate</div><div>Hold <kbd id="k-shoot">Space</kbd> to charge a shot, release to shoot</div><div><kbd id="k-pass">J</kbd> pass &middot; <kbd id="k-pause">Esc</kbd> pause</div><div style="margin-top:6px">Mouse: drag to skate, click SHOOT / PASS</div><div>Controller: left stick, <kbd>A</kbd> shoot, <kbd>X</kbd> pass</div></div>
+ <div id="hud">
+  <div class="hp" id="h-score"><small><span class="you">YOU</span> VS <span class="cpu">RIVALS</span></small><div class="tm"><b class="you" id="h-you">0</b><b>-</b><b class="cpu" id="h-cpu">0</b></div></div>
+  <div class="hp" id="h-round"><small id="h-per">PERIOD 1</small><b id="h-clock">0:45</b></div>
+  <button class="hp" id="h-pause" aria-label="Pause">&#10074;&#10074;</button>
+  <div class="hp" id="h-pow"><i></i></div>
+  <div id="joy"><i></i></div>
+  <button class="tc" id="t-pass">PASS</button>
+  <button class="tc" id="t-shoot">SHOOT</button>
+ </div>
+ <div id="toast"></div>
+ <div class="scr" id="s-title"></div><div class="scr" id="s-settings"></div><div class="scr" id="s-keys"></div><div class="scr" id="s-how"></div>
+ <div class="scr soft" id="s-pause"></div><div class="scr soft" id="s-result"></div><div class="scr" id="s-confirm"></div><div class="scr" id="s-blocks"></div><div class="scr" id="s-shop"></div><div class="scr" id="s-stats"></div><div class="scr" id="s-teams"></div>
+ <div class="ad" id="adov"><div id="adkind" style="font:bold 14px Arial;letter-spacing:3px;color:#ffd23c">AD PREVIEW</div><div id="adname" style="font:bold 22px Arial;margin-top:6px"></div><div style="font-size:12px;color:#abc;margin-top:6px">(placeholder - real ads only run inside the RUN app)</div><div class="bar"><i id="adbar"></i></div></div>
+</div>
+<script>
+/* RUN.world ads bridge. Default no-op until/unless rundot-ads.js loads inside the RUN host.
+   Safe on desktop / Pages / local file: the game falls back to a short placeholder. */
+window.CGAds = window.CGAds || {available:false,isRunHost(){return false},async isRewardedReady(){return false},async showRewarded(){return false},async showInterstitial(){return false}};
+window.CGAnalytics = window.CGAnalytics || {available:false,recordCustomEvent(){},trackFunnelStep(){}};
+</script>
+<script type="module">try{if(location.protocol!=='file:')await import('./rundot-ads.js')}catch(_){/* SDK bundle missing (local file / Pages) - keep no-op CGAds */}</script>
+<script src="game.js"></script>
+</body></html>

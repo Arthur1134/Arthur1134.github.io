@@ -4,7 +4,7 @@
    One-touch neon space mini-golf with gravity. Original vector art + procedural WebAudio synthwave.
    No test / unlock-all flags exist in this build. */
 'use strict';
-const VERSION='1.0.1';
+const VERSION='1.0.2';
 const QS=new URLSearchParams(location.search);
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t,rnd=(a,b)=>a+Math.random()*(b-a);
 const TAU=Math.PI*2;
@@ -35,12 +35,15 @@ const SCOPE_COST=[150,400,900];
 const MAX_EXTRA=4; /* strokes allowed past par before the hole ends */
 
 /* ---------- save ---------- */
-const SAVE_KEY='cometGolf.v1';
+const OLD_SAVE_KEY='cometGolf.v1';
+const SAVE_KEY='cometGolf_v1';   /* no periods: RUN appStorage rejects dotted keys */
 const defSave=()=>({v:1,dust:0,stars:{},best:{},open:1,scope:0,skins:['comet'],trails:['tail'],skin:'comet',trail:'tail',
   set:{music:true,sfx:true,vib:true},tut:{done:false,seen:{}},daily:{day:-1,stars:0,best:0,streak:0,lastWin:-1},
   galSeen:{0:true},stats:{shots:0,holes:0,aces:0,dustEarned:0},first:Date.now()});
-function loadSave(){
-  try{const s=JSON.parse(localStorage.getItem(SAVE_KEY));
+function readLocalRaw(){let r=null;try{r=localStorage.getItem(SAVE_KEY);if(r==null){r=localStorage.getItem(OLD_SAVE_KEY);if(r!=null)localStorage.setItem(SAVE_KEY,r)}}catch(e){}return r}
+function loadSave(){return loadSaveFrom(null)}
+function loadSaveFrom(raw){
+  try{const s=JSON.parse(raw!=null?raw:readLocalRaw());
     if(s&&s.v===1){const d=defSave();const o=Object.assign(d,s);
       o.set=Object.assign(defSave().set,s.set||{});o.tut=Object.assign(defSave().tut,s.tut||{});o.daily=Object.assign(defSave().daily,s.daily||{});
       o.stats=Object.assign(defSave().stats,s.stats||{});if(!Array.isArray(o.skins))o.skins=['comet'];if(!Array.isArray(o.trails))o.trails=['tail'];
@@ -48,7 +51,8 @@ function loadSave(){
   return defSave()}
 let save=loadSave();
 let saveTimer=0;
-function persist(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(save))}catch(e){}}
+function persist(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(save))}catch(e){}cloudQueue()}
+function cloudQueue(){try{if(window.__cloudQueue)window.__cloudQueue()}catch(e){}}
 function persistSoon(){clearTimeout(saveTimer);saveTimer=setTimeout(persist,200)}
 function totalStars(g){let t=0;for(let h=0;h<10;h++)t+=save.stars[g*10+h]|0;return t}
 function allStars(){let t=0;for(let i=0;i<40;i++)t+=save.stars[i]|0;return t}
@@ -758,4 +762,27 @@ function frame(now){const dt=Math.min(0.1,(now-last)/1000);last=now;fpsN++;fpsT+
 resize();UI.title();requestAnimationFrame(frame);
 try{CGAnalytics.trackFunnelStep(1,'boot','main',1)}catch(e){}
 
+
+/* ---------- RUN cloud save (RUN appStorage; keys must NOT contain periods) ---------- */
+(function(){
+const CLOUD={st:'off',timer:0,pending:null,last:null};
+function cloudScore(o){try{let s=(+o.dust||0)/1000;const st=o.stars||{};for(const k in st)s+=(+st[k]||0);return s}catch(e){return 0}}
+function cloudBusy(){try{return st.mode!=='menu'}catch(e){return false}}
+function cloudRefresh(){try{if(st.mode==='menu')UI.title()}catch(e){}}
+function api(){try{const A=window.RundotGameAPI;const host=window.CGAds;if(!A||!A.appStorage||!host||!host.isRunHost||!host.isRunHost())return null;return A.appStorage}catch(e){return null}}
+function put(j){const A=api();if(!A)return;CLOUD.pending=j;clearTimeout(CLOUD.timer);CLOUD.timer=setTimeout(flush,800)}
+function flush(){clearTimeout(CLOUD.timer);CLOUD.timer=0;const A=api();if(!A||CLOUD.st!=='ready'||CLOUD.pending==null)return;const j=CLOUD.pending;CLOUD.pending=null;
+  Promise.resolve().then(()=>A.setItem(SAVE_KEY,j)).then(()=>{CLOUD.last=j},()=>{if(CLOUD.pending==null)CLOUD.pending=j;CLOUD.timer=setTimeout(flush,5000)})}
+window.__cloudQueue=function(){try{if(CLOUD.st==='off')return;put(JSON.stringify(save))}catch(e){}};
+async function boot(){let A=null;for(let i=0;i<40;i++){A=api();if(A)break;await new Promise(r=>setTimeout(r,250))}
+  if(!A)return;CLOUD.st='sync';const waits=[0,2000,5000,15000,30000];
+  for(let a=0;a<waits.length;a++){if(waits[a])await new Promise(r=>setTimeout(r,waits[a]));
+    let raw;try{raw=await A.getItem(SAVE_KEY)}catch(e){continue}
+    let cloud=null;try{if(typeof raw==='string'&&raw)cloud=JSON.parse(raw)}catch(e){cloud=null}
+    while(cloudBusy())await new Promise(r=>setTimeout(r,500));
+    if(cloud&&cloud.v===1&&cloudScore(cloud)>cloudScore(save)){try{save=loadSaveFrom(JSON.stringify(cloud));localStorage.setItem(SAVE_KEY,JSON.stringify(save));cloudRefresh()}catch(e){}}
+    CLOUD.st='ready';put(JSON.stringify(save));flush();return}}
+try{document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()});window.addEventListener('pagehide',flush)}catch(e){}
+boot();
+})();
 })();

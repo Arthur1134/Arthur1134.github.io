@@ -1,10 +1,10 @@
 (()=>{
-/* =====================  NEON VECTOR SQUAD  v1.0.2  =====================
+/* =====================  NEON VECTOR SQUAD  v1.0.3  =====================
    Retro Gaming Dad - Made by Retrogamingdad.
    Neon vector gate-runner shooter. Original vector art + procedural WebAudio synth.
    No test / unlock-all flags exist in this build. */
 'use strict';
-const VERSION='1.0.2';
+const VERSION='1.0.3';
 const QS=new URLSearchParams(location.search);
 const TOOL=!!window.NVS_TOOL_MODE;
 const clamp=(v,a,b)=>v<a?a:v>b?b:v, lerp=(a,b,t)=>a+(b-a)*t, rnd=(a,b)=>a+Math.random()*(b-a);
@@ -15,19 +15,23 @@ const todayKey=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+
 const dayNum=()=>{const d=new Date();return Math.floor(new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime()/86400000)};
 
 /* ---------- save ---------- */
-const SAVE_KEY='neonVectorSquad.v1';
+const OLD_SAVE_KEY='neonVectorSquad.v1';
+const SAVE_KEY='neonVectorSquad_v1';   /* no periods: RUN appStorage rejects dotted keys */
 const defSave=()=>({v:1,coins:0,prog:1,stars:{},up:{squad:0,dmg:0,rate:0,luck:0,magnet:0},
   set:{music:true,sfx:true,vib:true},daily:{last:-1,streak:0},tut:{done:false,seen:{}},
   stats:{plays:0,wins:0,bosses:0,best:0,kills:0},firstPlay:Date.now()});
-function loadSave(){
-  try{const s=JSON.parse(localStorage.getItem(SAVE_KEY));
+function readLocalRaw(){let r=null;try{r=localStorage.getItem(SAVE_KEY);if(r==null){r=localStorage.getItem(OLD_SAVE_KEY);if(r!=null)localStorage.setItem(SAVE_KEY,r)}}catch(e){}return r}
+function loadSave(){return loadSaveFrom(null)}
+function loadSaveFrom(raw){
+  try{const s=JSON.parse(raw!=null?raw:readLocalRaw());
     if(s&&s.v===1){const d=defSave();
       const o=Object.assign(d,s,{up:Object.assign(d.up,s.up||{}),set:Object.assign(d.set,s.set||{}),daily:Object.assign(d.daily,s.daily||{}),tut:Object.assign(d.tut,s.tut||{}),stats:Object.assign(d.stats,s.stats||{}),stars:s.stars||{}});
       o.prog=clamp(o.prog|0,1,25);o.coins=Math.max(0,o.coins|0);
       for(const k in SHOP)o.up[k]=clamp(o.up[k]|0,0,SHOP[k].cost.length);
       if(!o.tut.seen)o.tut.seen={};return o}}catch(e){}
   return defSave()}
-function writeSave(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(save))}catch(e){}}
+function writeSave(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(save))}catch(e){}cloudQueue()}
+function cloudQueue(){try{if(window.__cloudQueue)window.__cloudQueue()}catch(e){}}
 const SHOP={
   squad:{name:'Starting Squad',ic:'👥',desc:'+2 soldiers at the start of every level',cost:[40,70,110,160,230,320,430,570,740,950,1200,1500]},
   dmg:{name:'Bolt Damage',ic:'⚡',desc:'+10% damage for every bolt',cost:[50,90,140,210,300,420,570,760,1000,1300]},
@@ -1091,13 +1095,29 @@ function buildPause(){
 }
 function setPause(v){if(TOOL||!G||G.phase==='won'||G.phase==='lost')return;paused=v;if(v){show('s-pause');buildPause()}else{hideAll();last=performance.now()}}
 function begin(idx){hideAll();paused=false;startLevel(idx);mapWorld=G.w;menuWorld=G.w}
+/* v1.0.3: the SQUAD x2 offer only counts a deliberate tap on its visible button.
+   A finger that was already steering when the offer popped up, and is then lifted over the
+   button, used to 'click' it and start the ad (squad doubled without choosing it). */
+let bossOfferShownAt=0,bossOfferPress=null;
+function bossOfferVisible(b){const sc=$('s-bossask');if(!sc.classList.contains('on')||curScr!=='s-bossask')return false;
+  if(!b||!b.isConnected)return false;const cs=getComputedStyle(sc);if(cs.display==='none'||cs.visibility==='hidden'||+cs.opacity<0.1)return false;
+  const r=b.getBoundingClientRect();if(r.width<4||r.height<4)return false;
+  const top=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return !!top&&(top===b||b.contains(top))}
+function bossOfferAcceptOk(b){const p=bossOfferPress;bossOfferPress=null;
+  if(!bossOfferVisible(b))return false;
+  if(performance.now()-bossOfferShownAt<450)return false;          /* ignore taps meant for steering */
+  if(!p||p.btn!==b||p.t<bossOfferShownAt)return false;             /* press must start on the button after it appeared */
+  return true}
+document.addEventListener('pointerdown',e=>{bossOfferPress=null;const sc=$('s-bossask');if(!sc.classList.contains('on'))return;
+  const b=e.target&&e.target.closest?e.target.closest('#s-bossask button'):null;if(b)bossOfferPress={btn:b,t:performance.now()}},true);
+document.addEventListener('pointercancel',()=>{bossOfferPress=null},true);
 function askBoss(){
   if(TOOL){return}
   const b=WORLDS[G.w-1],tier=G.l===5?4:G.l-1,name=tier===4?b.boss:b.minis[tier];
   RunAds.rewardedAvailable().then(av=>{if(!av||!G||G.sq.n<=0)return;
-    paused=true;const p=panel('s-bossask',`<div style="background:rgba(4,1,14,.86);border:2px solid #ff2b5a;border-radius:16px;padding:14px;box-shadow:0 0 20px rgba(255,43,90,.6)"><h2 class="red">BOSS AHEAD</h2><p style="font:bold 20px Arial;color:#fff">${name}</p><p>Your squad: <b>${G.sq.n}</b></p></div>`);
+    paused=true;bossOfferShownAt=performance.now();bossOfferPress=null;const p=panel('s-bossask',`<div style="background:rgba(4,1,14,.86);border:2px solid #ff2b5a;border-radius:16px;padding:14px;box-shadow:0 0 20px rgba(255,43,90,.6)"><h2 class="red">BOSS AHEAD</h2><p style="font:bold 20px Arial;color:#fff">${name}</p><p>Your squad: <b>${G.sq.n}</b></p></div>`);
     const box=p.firstChild;let left=8;const go=()=>{clearInterval(tm);hideAll();paused=false;last=performance.now()};
-    box.appendChild(btn('📺 SQUAD x2','green',()=>{clearInterval(tm);RunAds.showRewarded('boss_squad_x2','Squad x2 Before Boss').then(ok=>{if(ok&&G){const n=G.sq.n;setSquad(Math.min(9999,n*2));G.x2=true;addText(G.sq.x,1.5,'SQUAD x2!','#3dff8a',1.6);Snd.sfx('good');burst(G.sq.x,0.5,'#3dff8a',30,1.6)}go()})},'Watch a short ad: '+G.sq.n+' → '+G.sq.n*2));
+    const x2b=btn('📺 SQUAD x2','green',()=>{if(!bossOfferAcceptOk(x2b))return;clearInterval(tm);RunAds.showRewarded('boss_squad_x2','Squad x2 Before Boss').then(ok=>{if(ok&&G){const n=G.sq.n;setSquad(Math.min(9999,n*2));G.x2=true;addText(G.sq.x,1.5,'SQUAD x2!','#3dff8a',1.6);Snd.sfx('good');burst(G.sq.x,0.5,'#3dff8a',30,1.6)}go()})},'Watch a short ad: '+G.sq.n+' → '+G.sq.n*2);box.appendChild(x2b);
     const fb=btn('⚔ FIGHT! ('+left+')','pink',go);box.appendChild(fb);
     const tm=setInterval(()=>{left--;fb.firstChild.textContent='⚔ FIGHT! ('+left+')';if(left<=0)go()},1000);
     show('s-bossask')})
@@ -1188,4 +1208,27 @@ window.__NVS=Object.freeze({get fps(){return fps},get version(){return VERSION},
 if(TOOL)window.__NVS_TOOL={get G(){return G},set run(v){run=v},get run(){return run},startLevel,update,render,genLevel,stats,newRun,WEAPONS,WORLDS,CARDS,MS,gateGood,gateRange,wallAt,laserOn,bossHP,P,get save(){return save},setSave(s){save=s},resize,drawBG,
   Snd,showCards,show,hideAll,begin};
 
+
+/* ---------- RUN cloud save (RUN appStorage; keys must NOT contain periods) ---------- */
+(function(){
+const CLOUD={st:'off',timer:0,pending:null,last:null};
+function cloudScore(o){try{let s=(o.prog|0)*100+(+o.coins||0)/1000;const st=o.stars||{};for(const k in st)s+=(+st[k]||0);for(const k in (o.up||{}))s+=(o.up[k]|0);return s}catch(e){return 0}}
+function cloudBusy(){try{return !!G||!!document.querySelector('#adov.on')}catch(e){return false}}
+function cloudRefresh(){try{if(curScr==='s-title')goTitle()}catch(e){}}
+function api(){try{const A=window.RundotGameAPI;const host=window.NVSAds;if(!A||!A.appStorage||!host||!host.isRunHost||!host.isRunHost())return null;return A.appStorage}catch(e){return null}}
+function put(j){const A=api();if(!A)return;CLOUD.pending=j;clearTimeout(CLOUD.timer);CLOUD.timer=setTimeout(flush,800)}
+function flush(){clearTimeout(CLOUD.timer);CLOUD.timer=0;const A=api();if(!A||CLOUD.st!=='ready'||CLOUD.pending==null)return;const j=CLOUD.pending;CLOUD.pending=null;
+  Promise.resolve().then(()=>A.setItem(SAVE_KEY,j)).then(()=>{CLOUD.last=j},()=>{if(CLOUD.pending==null)CLOUD.pending=j;CLOUD.timer=setTimeout(flush,5000)})}
+window.__cloudQueue=function(){try{if(CLOUD.st==='off')return;put(JSON.stringify(save))}catch(e){}};
+async function boot(){let A=null;for(let i=0;i<40;i++){A=api();if(A)break;await new Promise(r=>setTimeout(r,250))}
+  if(!A)return;CLOUD.st='sync';const waits=[0,2000,5000,15000,30000];
+  for(let a=0;a<waits.length;a++){if(waits[a])await new Promise(r=>setTimeout(r,waits[a]));
+    let raw;try{raw=await A.getItem(SAVE_KEY)}catch(e){continue}
+    let cloud=null;try{if(typeof raw==='string'&&raw)cloud=JSON.parse(raw)}catch(e){cloud=null}
+    while(cloudBusy())await new Promise(r=>setTimeout(r,500));
+    if(cloud&&cloud.v===1&&cloudScore(cloud)>cloudScore(save)){try{save=loadSaveFrom(JSON.stringify(cloud));localStorage.setItem(SAVE_KEY,JSON.stringify(save));cloudRefresh()}catch(e){}}
+    CLOUD.st='ready';put(JSON.stringify(save));flush();return}}
+try{document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()});window.addEventListener('pagehide',flush)}catch(e){}
+boot();
+})();
 })();

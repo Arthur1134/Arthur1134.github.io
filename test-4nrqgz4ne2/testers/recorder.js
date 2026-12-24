@@ -1,4 +1,4 @@
-/* Games to Test - Gameplay Recorder (phone side) v1.0.0 - Retro Gaming Dad
+/* Games to Test - Gameplay Recorder (phone side) v1.1.1 - Retro Gaming Dad
    Adds a REC button to every game hosted on this site. Tapping it opens the game full screen,
    records the game's canvas (+ its WebAudio sound) with MediaRecorder, and shows a floating,
    draggable Stop button (not part of the recording). Clips are kept in IndexedDB on the phone and
@@ -7,7 +7,7 @@
    code on the PC) and live only in this phone's localStorage - never in this public repo. */
 (function () {
   'use strict';
-  var VER = '1.1.0';
+  var VER = '1.1.1';
   var LS = { url: 'gttRecUrl', tok: 'gttRecToken', sent: 'gttRecSent', pos: 'gttRecStopPos' };
   var CHUNK = 4 * 1024 * 1024;      // upload piece size (stays far below tunnel body limits)
   var VBPS = 8000000;               // ~8 Mbps video - good for editing
@@ -397,22 +397,57 @@
        the page through an SVG <foreignObject>, so no extra library is needed. */
     var dom = { img: null, vw: 0, vh: 0, busy: false, last: 0, dirty: true, obs: null, obsDoc: null, fails: 0, ms: 0, count: 0 };
     s.dom = dom;
+    /* v1.1.1: same overlay snapshot (menus, buttons, HUD, result panels drawn over the game canvas),
+       but cheap. v1.1.0 copied every computed style of every element into the clone (hundreds of
+       properties x every element) several times a second, and that blocked the page for ~100-250 ms
+       each time, which made the game stutter while recording. Now the clone keeps the game's own
+       stylesheets, and only the few things that stylesheets can't carry over are copied:
+       inline styles, form values, scroll positions, and the look of each <canvas> (hidden, so the
+       real canvas pixels recorded separately show through). Snapshots are spaced out based on how
+       long they take, and are skipped when nothing on the page changed. */
+    var dom = { img: null, vw: 0, vh: 0, busy: false, last: 0, dirty: true, obs: null, obsDoc: null, fails: 0, ms: 0, count: 0, skipped: 0, css: '', cssDoc: null, cssAt: 0, log: [] };
+    s.dom = dom;
+    var FORM = { INPUT: 1, TEXTAREA: 1, SELECT: 1, OPTION: 1 };
+    var cssText = function (doc) {
+      var out = [], sheets = doc.styleSheets;
+      for (var i = 0; i < sheets.length; i++) {
+        var rules; try { rules = sheets[i].cssRules; } catch (e) { continue; }
+        if (!rules) continue;
+        for (var j = 0; j < rules.length; j++) out.push(rules[j].cssText);
+      }
+      // constructed stylesheets (adoptedStyleSheets) are not in doc.styleSheets
+      try { var ad = doc.adoptedStyleSheets || []; for (var k = 0; k < ad.length; k++) { var r2 = ad[k].cssRules; for (var q = 0; q < r2.length; q++) out.push(r2[q].cssText); } } catch (e) { }
+      return out.join('\n');
+    };
     var snapDOM = function (doc) {
       var vw = doc.documentElement.clientWidth || fr.clientWidth, vh = doc.documentElement.clientHeight || fr.clientHeight;
+      var now = performance.now();
+      if (dom.cssDoc !== doc || now - dom.cssAt > 2000) { dom.css = cssText(doc); dom.cssDoc = doc; dom.cssAt = now; }
       var src = [doc.documentElement].concat(Array.prototype.slice.call(doc.documentElement.querySelectorAll('*')));
       var root = doc.documentElement.cloneNode(true);
       var dst = [root].concat(Array.prototype.slice.call(root.querySelectorAll('*')));
       for (var i = 0; i < src.length && i < dst.length; i++) {
-        var tag = src[i].tagName.toLowerCase();
-        if (tag === 'canvas' || tag === 'script' || tag === 'style' || tag === 'link') continue;
-        var cs = doc.defaultView.getComputedStyle(src[i]), st = '';
-        for (var j = 0; j < cs.length; j++) { var p = cs[j]; st += p + ':' + cs.getPropertyValue(p) + ';'; }
-        dst[i].setAttribute('style', st);
+        var e = src[i], d = dst[i], tag = e.tagName;
+        if (FORM[tag]) {
+          if (tag === 'INPUT') { if (e.type === 'checkbox' || e.type === 'radio') { if (e.checked) d.setAttribute('checked', ''); else d.removeAttribute('checked'); } else if (e.type !== 'file') d.setAttribute('value', e.value); }
+          else if (tag === 'TEXTAREA') d.textContent = e.value;
+          else if (tag === 'OPTION') { if (e.selected) d.setAttribute('selected', ''); else d.removeAttribute('selected'); }
+        }
+        if (e.scrollTop) d.setAttribute('data-gttr-st', e.scrollTop);
+        if (e.scrollLeft) d.setAttribute('data-gttr-sl', e.scrollLeft);
+        if (tag === 'CANVAS') {
+          // keep the canvas box (so layout stays the same) but make it invisible in the overlay
+          var cs = doc.defaultView.getComputedStyle(e), r = e.getBoundingClientRect(), st = 'visibility:hidden!important;';
+          d.setAttribute('style', (e.getAttribute('style') || '') + ';' + st + 'width:' + r.width + 'px;height:' + r.height + 'px;box-sizing:border-box;');
+          if (!d.getAttribute('width')) d.setAttribute('width', e.width);
+          if (!d.getAttribute('height')) d.setAttribute('height', e.height);
+        }
       }
-      Array.prototype.forEach.call(root.querySelectorAll('script,canvas,style,link,noscript'), function (e) { e.remove(); });
-      Array.prototype.forEach.call(root.querySelectorAll('[id^="gttr"]'), function (e) { e.remove(); });
-      root.style.background = 'transparent'; root.style.backgroundColor = 'transparent'; root.style.backgroundImage = 'none';
-      var bd = root.querySelector('body'); if (bd) { bd.style.background = 'transparent'; bd.style.backgroundColor = 'transparent'; bd.style.backgroundImage = 'none'; }
+      Array.prototype.forEach.call(root.querySelectorAll('script,noscript,link[rel="stylesheet"]'), function (x) { x.remove(); });
+      Array.prototype.forEach.call(root.querySelectorAll('[id^="gttr"]'), function (x) { x.remove(); });
+      var styleEl = doc.createElement('style');
+      styleEl.textContent = dom.css + '\ncanvas{visibility:hidden!important}\n*{animation:none!important;transition:none!important}\nhtml,body{background:transparent!important;background-color:transparent!important;background-image:none!important}';
+      root.appendChild(styleEl);
       root.setAttribute('xmlns', 'http://www.w3.org/1999/xhtml');
       var html = new XMLSerializer().serializeToString(root);
       var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + vw + '" height="' + vh + '"><foreignObject width="100%" height="100%">' + html + '</foreignObject></svg>';
@@ -426,25 +461,35 @@
     var domTick = function () {
       if (s.stopped || dom.busy || dom.fails > 5) return;
       var now = performance.now();
-      if (!dom.dirty && now - dom.last < 500) return;
-      if (now - dom.last < 150) return;
+      // wait at least 250 ms, and at least 12x the last snapshot's cost, before the next one
+      var gap = Math.max(250, Math.min(2000, dom.ms * 12));
+      if (now - dom.last < gap) return;
+      if (!dom.dirty && now - dom.last < Math.max(1500, gap)) return;
       var doc; try { doc = fr.contentDocument; } catch (e) { doc = null; }
       if (!doc || !doc.body || doc.readyState === 'loading') return;
       if (dom.obsDoc !== doc) {
         try { if (dom.obs) dom.obs.disconnect(); } catch (e) { }
-        dom.obsDoc = doc; dom.dirty = true;
+        dom.obsDoc = doc; dom.dirty = true; dom.cssDoc = null;
         try {
           dom.obs = new MutationObserver(function () { dom.dirty = true; });
           dom.obs.observe(doc.documentElement, { subtree: true, childList: true, attributes: true, characterData: true });
           doc.addEventListener('transitionend', function () { dom.dirty = true; }, true);
           doc.addEventListener('animationend', function () { dom.dirty = true; }, true);
+          doc.addEventListener('scroll', function () { dom.dirty = true; }, true);
         } catch (e) { }
       }
-      dom.busy = true; dom.dirty = false; dom.last = now;
-      var t0 = now;
-      snapDOM(doc).then(function (r) {
-        dom.img = r.img; dom.vw = r.vw; dom.vh = r.vh; dom.busy = false; dom.count++; dom.ms = performance.now() - t0;
-      }).catch(function (e) { dom.busy = false; dom.fails++; console.warn('[recorder] overlay snapshot failed', e); });
+      var run = function () {
+        if (s.stopped) { dom.busy = false; return; }
+        dom.dirty = false; dom.last = performance.now();
+        var t0 = dom.last;
+        snapDOM(doc).then(function (r) {
+          dom.img = r.img; dom.vw = r.vw; dom.vh = r.vh; dom.busy = false; dom.count++; dom.ms = performance.now() - t0;
+          dom.log.push([Math.round(t0), Math.round(dom.ms)]);
+        }).catch(function (e) { dom.busy = false; dom.fails++; console.warn('[recorder] overlay snapshot failed', e); });
+      };
+      dom.busy = true;
+      // do the snapshot when the browser is idle if possible (never waits more than 300 ms)
+      if (window.requestIdleCallback) window.requestIdleCallback(run, { timeout: 300 }); else run();
     };
     s.domTimer = setInterval(domTick, 100);
     var beginRecorder = function () {

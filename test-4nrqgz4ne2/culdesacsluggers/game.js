@@ -1,10 +1,10 @@
-/* =====================  CUL-DE-SAC SLUGGERS  v1.0.1  =====================
+/* =====================  CUL-DE-SAC SLUGGERS  v1.0.2  =====================
    Arcade home run derby in a suburban backyard. Timing swings, combos, distance
    meter, backyard bonus targets and power pitches. Original canvas art; music and
    sound effects edited from Arthur's licensed AudioHero library. */
 (()=>{
 'use strict';
-const VERSION='1.0.1';
+const VERSION='1.0.2';
 const QS=new URLSearchParams(location.search);
 const cv=document.getElementById('c'),cx=cv.getContext('2d');
 const $=id=>document.getElementById(id);
@@ -17,7 +17,8 @@ const FONT="Bangers, 'Arial Black', Impact, sans-serif";
 
 /* ---------- save (no periods in keys: RUN appStorage rejects dotted keys) ---------- */
 const SAVE_KEY='culDeSacSluggers_v1';
-const DEFKEYS={swing:'Space',pause:'Escape'};
+const DEFKEYS={swing:'Space',pause:'Escape',left:'KeyA',right:'KeyD'};
+const TOUCHDEV=(navigator.maxTouchPoints||0)>0||('ontouchstart' in window);
 const defSave=()=>({v:1,best:0,coins:0,rounds:0,totalHR:0,longest:0,bestCombo:0,
   set:{music:true,sfx:true,vib:true,swingBtn:true},keys:Object.assign({},DEFKEYS),tut:{done:false},yard:0,yards:[0],yardBest:[0,0,0,0],up:{power:0,sweet:0,luck:0},coinsEarnedTotal:0,bonusHits:0});
 function loadSaveFrom(raw){
@@ -112,7 +113,7 @@ const st={mode:'menu',paused:false,anim:0,shake:0,flash:0,flashCol:'#fff',
   pitchNo:0,totalPitches:10,extraUsed:false,dblUsed:false,score:0,combo:0,maxCombo:0,hrs:0,longest:0,results:[],coinsEarned:0,
   phase:'idle',phaseT:0,pitch:null,ball:null,swingAnim:0,swung:false,swingFollow:0,
   trail:[],parts:[],floats:[],props:{},banner:null,meter:null,cam:{back:0,up:0},
-  fireBat:0,roundsDone:0,tutT:0,hitStop:0,lastHit:null,shot:null,slowmo:1,dogT:-1,endPending:false};
+  fireBat:0,bx:0,bxT:0,roundsDone:0,tutT:0,hitStop:0,lastHit:null,shot:null,slowmo:1,dogT:-1,endPending:false};
 function resetProps(){st.props={line:false,grill:false,chair0:false,chair1:false,garageDent:0,win:[false,false,false],fenceShake:0}}
 resetProps();
 
@@ -132,6 +133,7 @@ function resize(){
   V.s=V.fw*0.47*(FENCE_Z+V.zc)/50;
   V.horizon=V.plateY-V.yc*V.s/V.zc;
   $('h-swing').classList.toggle('on',st.mode==='play'&&save.set.swingBtn&&V.phone);
+  HUD.moveBtns();
   bg=null}
 window.addEventListener('resize',resize);
 function proj(x,y,z){const d=z+V.zc+st.cam.back;const k=V.s/d;return {x:V.fx+V.fw/2+x*k,y:V.horizon+(V.yc+st.cam.up-y)*k,k}}
@@ -448,7 +450,7 @@ function drawPitcher(){
   cx.restore()}
 
 function drawBatter(){
-  const p=proj(-3.6,0,-0.6),k=p.k*0.66;const sw=st.swingAnim;
+  const p=proj(-3.6+(st.bx||0),0,-0.6),k=p.k*0.66;const sw=st.swingAnim;
   const S=k,u=v=>v*S,ol=Math.max(0.6,0.055*S);
   const SK='#e6b386',SKS='#bf835a',SKH='#f4cba2',BLU='#2a68e6',BLUS='#173f9e',BLUH='#5b93ff',PANT='#eeeeea',PANTS='#b9bdc7',HELM='#1e3a8a',HELMS='#12245c',HELMH='#3b63c9';
   cx.save();cx.translate(p.x,p.y);
@@ -620,7 +622,11 @@ function pitchPlan(n){
   let type=types[(n-1)%types.length];if(n>10)type=Math.random()<0.5?'fast':'curve';
   let power=null;if(n===3)power='giant';else if(n===6)power='fire';else if(n===9)power='star';else if(n>10&&Math.random()<0.34)power=['giant','fire','star'][(Math.random()*3)|0];
   const speed={fast:1.0,slow:1.32,curve:1.12,change:1.45}[type];
-  return {type,power,dur:speed*rnd(0.95,1.05)*yard().pitch,targetX:type==='curve'?rnd(-0.6,0.6):rnd(-0.35,0.35)}}
+  // v1.0.2: pitches 3+ can go inside (toward the batter, negative x), middle or outside, so moving the batter matters.
+  // Pitches 1-2 stay down the middle so the first swings play like before.
+  let spot=type==='curve'?rnd(-0.6,0.6):rnd(-0.35,0.35);
+  if(n>2){const r=Math.random();spot=r<0.36?rnd(-2.1,-1.3):r<0.72?rnd(1.3,2.1):rnd(-0.4,0.4)}
+  return {type,power,dur:speed*rnd(0.95,1.05)*yard().pitch,targetX:spot,spot:spot<-1?'inside':spot>1?'outside':'middle'}}
 function startPitch(){
   st.pitchNo++;
   if(st.pitchNo>st.totalPitches){endRound();return}
@@ -645,6 +651,29 @@ function updatePitchBall(dt){
     st.swung=true;strikeOut('STRIKE!',true)}
   else if(b.t>b.dur+0.2&&st.swung){/* miss already handled */}}
 function timingWindows(){const giant=st.pitch&&st.pitch.power==='giant';const m=yard().win*upWin();return {perfect:(giant?0.075:0.045)*m,good:(giant?0.15:0.105)*m,ok:(giant?0.24:0.175)*m}}
+/* ---------- v1.0.2: batter left/right movement ---------- */
+const BOX_RANGE=2.3;      // feet the batter can shift either way inside the batter's box
+const MOVE_SPEED=5.4;     // feet per second
+const REACH_FULL=1.05;    // pitch within this of the batter's spot: full timing result
+const REACH_EDGE=1.9;     // within this: contact, but one grade worse; beyond: out of reach
+const heldKeys=new Set();
+const touchMove={left:false,right:false};
+let padMoveX=0;
+function moveAxis(){
+  let d=0;
+  const K=save.keys;
+  if(heldKeys.has(K.left)||(K.left!=='ArrowLeft'&&K.swing!=='ArrowLeft'&&K.pause!=='ArrowLeft'&&heldKeys.has('ArrowLeft')))d-=1;
+  if(heldKeys.has(K.right)||(K.right!=='ArrowRight'&&K.swing!=='ArrowRight'&&K.pause!=='ArrowRight'&&heldKeys.has('ArrowRight')))d+=1;
+  if(touchMove.left)d-=1;if(touchMove.right)d+=1;
+  d+=padMoveX;
+  return clamp(d,-1,1)}
+function updateBatterMove(dt){
+  if(st.bx==null)st.bx=0;
+  const canMove=st.phase==='ready'||st.phase==='windup'||st.phase==='pitch';
+  const d=canMove?moveAxis():0;
+  if(d)st.bx=clamp(st.bx+d*MOVE_SPEED*dt,-BOX_RANGE,BOX_RANGE)}
+function clearMoveInput(){heldKeys.clear();touchMove.left=touchMove.right=false}
+function pitchReach(){const px=st.pitch?st.pitch.targetX:0;return Math.abs(px-(st.bx||0))}
 function swing(){
   if(st.mode!=='play'||st.paused||Ads.busy)return;
   if(st.phase==='result'){skipResult();return}
@@ -657,11 +686,18 @@ function swing(){
   const b=st.ball;const dt=b.t-b.dur;const W=timingWindows();const ad=Math.abs(dt);
   st.meter={dt,q:ad<=W.perfect?'perfect':ad<=W.good?'good':ad<=W.ok?'ok':'miss',W};
   if(ad>W.ok){strikeOut(dt<0?'EARLY!':'LATE!',false);return}
+  // v1.0.2: where the batter stands decides whether the bat can meet this pitch
+  const reach=pitchReach();st.meter.reach=reach;
+  if(reach>REACH_EDGE){st.meter.q='miss';strikeOut('OUT OF REACH!',false);return}
+  if(reach>REACH_FULL){st.meter.off=true;
+    if(st.meter.q==='ok'){st.meter.q='miss';strikeOut('OFF THE END!',false);return}
+    st.meter.q=st.meter.q==='perfect'?'good':'ok'}
   contact(dt,st.meter.q)}
 function strikeOut(label,taken){
   st.phase='result';st.shot=null;st.phaseT=0;st.combo=0;
   st.results.push({hr:false,pts:0,dist:0});
-  st.banner={title:taken?'STRIKE!':label==='TOO EARLY!'?'TOO EARLY!':'SWING & MISS!',sub:taken?'You didn\'t swing':label,col:'#f87171',t:0};
+  const locMiss=label==='OUT OF REACH!'||label==='OFF THE END!';
+  st.banner={title:taken?'STRIKE!':label==='TOO EARLY!'||locMiss?label:'SWING & MISS!',sub:taken?'You didn\'t swing':locMiss?'Move toward the pitch':label,col:'#f87171',t:0};
   Snd.play(taken?'catch': 'swing',0.9,taken?1:1.2);vib(40);
   if(st.ball){st.ball.mode='caught';st.ball.x=2.2;st.ball.y=2.2;st.ball.z=-1.5}
   HUD.update()}
@@ -826,7 +862,7 @@ function skipResult(){if(st.phase==='result'&&st.phaseT>0.5){st.phaseT=99}}
 /* ======================= round flow ======================= */
 function startRound(){
   Object.assign(st,{pitchNo:0,totalPitches:10,extraUsed:false,dblUsed:false,score:0,combo:0,maxCombo:0,hrs:0,longest:0,results:[],coinsEarned:0,endPending:false,bonusHits:0,yardNewBest:false,awardedCoins:0,awardedHR:0,awardedBonus:0,countedRound:false});
-  resetProps();bg=null;st.mode='play';st.paused=false;st.banner=null;
+  resetProps();bg=null;st.mode='play';st.paused=false;st.banner=null;st.bx=0;clearMoveInput();
   UI.hideAll();HUD.show(true);Snd.music('play');
   resize();
   startPitch()}
@@ -845,7 +881,8 @@ async function endRound(){
   UI.result(newBest)}
 
 /* ======================= HUD ======================= */
-const HUD={show(on){$('hud').classList.toggle('on',on);$('h-swing').classList.toggle('on',on&&save.set.swingBtn&&V.phone)},
+const HUD={moveBtns(){const on=st.mode==='play'&&(V.phone||TOUCHDEV);for(const id of ['h-left','h-right']){const e=$(id);if(e)e.classList.toggle('on',on)}},
+  show(on){$('hud').classList.toggle('on',on);$('h-swing').classList.toggle('on',on&&save.set.swingBtn&&V.phone);this.moveBtns()},
   update(){
     $('h-score').querySelector('b').textContent=fmt(st.score);
     $('h-round').querySelector('b').textContent=Math.min(st.pitchNo,st.totalPitches)+' / '+st.totalPitches;
@@ -898,6 +935,7 @@ const UI={cur:null,sel:0,keyWait:null,from:null,
       <button class="btn gray" data-a="title">BACK</button>${credit}</div>`)},
   how(){this.set('s-how',`<div class="panel"><h2 class="blue">HOW TO PLAY</h2><ul class="howto">
       <li><b>Tap</b> anywhere (or press <b>${keyName(save.keys.swing)}</b> / controller <b>A</b>) to swing as the pitch reaches the plate.</li>
+      <li><b>Move left and right</b> in the batter's box with <b>${keyName(save.keys.left)}</b> / <b>${keyName(save.keys.right)}</b> or the arrow keys, the controller stick or D-pad, or the on-screen arrows. From pitch 3 on, pitches can go inside or outside, so move toward the pitch to meet it. A pitch that is too far away is a weaker hit or a miss.</li>
       <li>Swing right on time for a <b>PERFECT</b> hit. Early swings pull the ball left, late swings push it right.</li>
       <li>Hit it over the back fence for a <b>HOME RUN</b>. Longer home runs score more.</li>
       <li>Backyard bonuses: <b>garage door</b>, <b>garage roof</b>, <b>clothesline</b>, <b>grill</b>, <b>lawn chairs</b>, neighbors' <b>windows</b> and the <b>neighbor's pool</b>!</li>
@@ -910,7 +948,7 @@ const UI={cur:null,sel:0,keyWait:null,from:null,
       <button class="btn" data-a="keys">KEYBOARD KEYS</button>
       <button class="btn gray" data-a="${this.from==='pause'?'pause':'title'}">BACK</button>${credit}<div class="tiny">Cul-de-Sac Sluggers v${VERSION} &middot; Retro Gaming Dad</div></div>`)},
   keys(){const row=(k,l)=>`<div class="keyrow ${this.keyWait===k?'wait':''}"><span>${l}</span><button class="btn" data-a="rebind" data-v="${k}">${this.keyWait===k?'PRESS A KEY...':keyName(save.keys[k])}</button></div>`;
-    this.set('s-keys',`<div class="panel"><h2 class="blue">KEYBOARD KEYS</h2><p>Tap a key button, then press the new key.</p>${row('swing','Swing')}${row('pause','Pause')}
+    this.set('s-keys',`<div class="panel"><h2 class="blue">KEYBOARD KEYS</h2><p>Tap a key button, then press the new key.</p>${row('swing','Swing')}${row('left','Move left')}${row('right','Move right')}${row('pause','Pause')}
       <button class="btn gray" data-a="keyreset">RESET KEYS</button><button class="btn" data-a="settings">BACK</button>${credit}</div>`)},
   pause(){if(st.mode!=='play')return;st.paused=true;this.from='pause';
     this.set('s-pause',`<div class="panel"><h2>PAUSED</h2><p>Score <b>${fmt(st.score)}</b> &middot; Pitch ${Math.min(st.pitchNo,st.totalPitches)} / ${st.totalPitches}</p>
@@ -957,10 +995,16 @@ document.getElementById('ui').addEventListener('click',e=>{const b=e.target.clos
 $('h-pause').addEventListener('click',e=>{e.stopPropagation();Snd.resume();UI.pause()});
 $('h-swing').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();Snd.resume();swing()});
 cv.addEventListener('pointerdown',e=>{Snd.resume();if(st.mode==='play'&&!st.paused)swing()});
+for(const [id,dir] of [['h-left','left'],['h-right','right']]){const el=$(id);if(!el)continue;
+  const off=e=>{touchMove[dir]=false;el.classList.remove('held');if(e)e.stopPropagation()};
+  el.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();Snd.resume();touchMove[dir]=true;el.classList.add('held');if(st.mode==='play'&&!st.paused&&(st.phase==='ready'||st.phase==='windup'||st.phase==='pitch'))st.bx=clamp((st.bx||0)+(dir==='left'?-0.3:0.3),-BOX_RANGE,BOX_RANGE);try{el.setPointerCapture(e.pointerId)}catch(_){}});
+  el.addEventListener('pointerup',off);el.addEventListener('pointercancel',off);el.addEventListener('lostpointercapture',off);
+  el.addEventListener('contextmenu',e=>e.preventDefault())}
 
 /* keyboard */
 window.addEventListener('keydown',e=>{Snd.resume();
-  if(UI.keyWait){e.preventDefault();if(e.code!=='Escape'){const k=UI.keyWait;const other=k==='swing'?'pause':'swing';if(save.keys[other]===e.code)save.keys[other]=save.keys[k];save.keys[k]=e.code;persist()}
+  if(UI.keyWait){e.preventDefault();if(e.code!=='Escape'){const k=UI.keyWait;for(const o of Object.keys(DEFKEYS)){if(o!==k&&save.keys[o]===e.code)save.keys[o]=save.keys[k]}save.keys[k]=e.code;persist()}
+    clearMoveInput();
     UI.keyWait=null;UI.keys();syncKeyLabels();return}
   const code=e.code;
   if(UI.cur){
@@ -971,14 +1015,18 @@ window.addEventListener('keydown',e=>{Snd.resume();
     return}
   if(st.mode==='play'){
     if(code===save.keys.pause||code==='Escape'&&save.keys.pause!=='Escape'&&false){UI.pause();return}
-    if(code===save.keys.swing){e.preventDefault();if(!e.repeat)swing()}
+    if(code===save.keys.swing){e.preventDefault();if(!e.repeat)swing();return}
+    if(code===save.keys.left||code===save.keys.right||code==='ArrowLeft'||code==='ArrowRight'){e.preventDefault();heldKeys.add(code)}
   }});
+window.addEventListener('keyup',e=>{heldKeys.delete(e.code)});
+window.addEventListener('blur',()=>clearMoveInput());
 
 /* controller */
 const padPrev={};
-function pollPad(){const gps=navigator.getGamepads?navigator.getGamepads():[];for(const gp of gps){if(!gp)continue;
+function pollPad(){padMoveX=0;const gps=navigator.getGamepads?navigator.getGamepads():[];for(const gp of gps){if(!gp)continue;
   const btn=i=>!!(gp.buttons[i]&&gp.buttons[i].pressed);const ax=gp.axes[1]||0,axx=gp.axes[0]||0;
   const now={a:btn(0),b:btn(1),start:btn(9),up:btn(12)||ax<-0.5,down:btn(13)||ax>0.5,left:btn(14)||axx<-0.5,right:btn(15)||axx>0.5};
+  if(!UI.cur&&st.mode==='play'){const dz=Math.abs(axx)>0.22?axx:0;padMoveX=btn(14)?-1:btn(15)?1:dz}else padMoveX=0;
   const prev=padPrev[gp.index]||{};
   const hit=k=>now[k]&&!prev[k];
   if(hit('a')||hit('start')||hit('up')||hit('down'))Snd.resume();
@@ -996,7 +1044,8 @@ function update(dt){
   if(st.fireBat>0)st.fireBat-=dt;
   if(st.dogT>0){st.dogT-=dt}
   if(st.swingAnim>0){st.swingAnim+=dt*5;if(st.swingAnim>=1){st.swingAnim=st.phase==='flight'||st.phase==='result'?1:0}}
-  if(st.mode!=='play'||st.paused)return;
+  if(st.mode!=='play'||st.paused){clearMoveInput();return}
+  updateBatterMove(dt);
   // camera eases back while ball flies far
   let tb=0,tu=0;if(st.ball&&(st.phase==='flight'||st.phase==='result')&&st.ball.mode!=='pitch'){tb=clamp((st.ball.z-30)*0.2,0,22);tu=clamp(st.ball.y*0.2,0,16)}
   if(st.phase==='ready'||st.phase==='windup'||st.phase==='pitch'){tb=0;tu=0}
@@ -1050,7 +1099,7 @@ function drawMeter(){
   cx.fillStyle='#4ade80';cx.fillRect(X(-m.W.good),y,X(m.W.good)-X(-m.W.good),h);
   cx.fillStyle='#fff';cx.fillRect(X(-m.W.perfect),y,X(m.W.perfect)-X(-m.W.perfect),h);
   const mx=X(m.dt);cx.fillStyle='#1e293b';cx.fillRect(mx-2,y-6,4,h+12);
-  text(m.q==='perfect'?'PERFECT':m.q==='good'?'GOOD':m.q==='ok'?(m.dt<0?'EARLY':'LATE'):(m.dt<0?'WAY EARLY':'WAY LATE'),V.fx+V.fw/2,y-16,20,m.q==='perfect'?'#ffd23c':'#fff','rgba(0,0,0,.6)')}
+  text(m.q==='miss'&&m.reach>REACH_EDGE?'OUT OF REACH':m.q==='miss'&&m.off?'OFF THE END':m.off&&m.q!=='miss'?'OFF-CENTER '+(m.q==='good'?'GOOD':'HIT'):m.q==='perfect'?'PERFECT':m.q==='good'?'GOOD':m.q==='ok'?(m.dt<0?'EARLY':'LATE'):(m.dt<0?'WAY EARLY':'WAY LATE'),V.fx+V.fw/2,y-16,20,m.q==='perfect'?'#ffd23c':'#fff','rgba(0,0,0,.6)')}
 function drawBanner(){
   const b=st.banner;if(!b)return;
   const pop=Math.min(1,b.t*5);const sc=pop<1?0.6+pop*0.5-(pop>0.7?(pop-0.7)*0.33:0):1;
@@ -1076,7 +1125,9 @@ function drawPitchLabel(){
       const hint={fire:'Harder, farther hits!',giant:'Bigger timing window!',star:'Double points!'}[st.pitch.power];text(hint,V.fx+V.fw/2,y+Math.min(V.fw*0.08,36),Math.min(V.fw*0.05,22),'#fff','rgba(0,0,0,.6)')}
     else if(st.pitchNo<=2||st.pitch.type!=='fast')text(names[st.pitch.type],V.fx+V.fw/2,y,Math.min(V.fw*0.07,32),'#fff','rgba(0,0,0,.55)')}
   if(!save.tut.done&&st.pitchNo<=2&&(st.phase==='windup'||st.phase==='pitch')){
-    text(V.phone?'TAP WHEN THE RING MEETS THE BALL':'PRESS '+keyName(save.keys.swing)+' WHEN THE RING MEETS THE BALL',V.fx+V.fw/2,V.h*0.88,Math.min(V.fw*0.045,20),'#fff','rgba(0,0,0,.6)')}}
+    text(V.phone?'TAP WHEN THE RING MEETS THE BALL':'PRESS '+keyName(save.keys.swing)+' WHEN THE RING MEETS THE BALL',V.fx+V.fw/2,V.h*0.88,Math.min(V.fw*0.045,20),'#fff','rgba(0,0,0,.6)')}
+  if(st.pitchNo>=3&&st.pitchNo<=4&&(st.phase==='windup'||st.phase==='pitch')&&st.pitch&&st.pitch.spot&&st.pitch.spot!=='middle'){
+    text(V.phone?'USE THE ARROWS TO MOVE TOWARD THE PITCH':'MOVE WITH '+keyName(save.keys.left)+' / '+keyName(save.keys.right)+' TOWARD THE PITCH',V.fx+V.fw/2,V.h*0.88,Math.min(V.fw*0.045,20),'#ffe08a','rgba(0,0,0,.6)')}}
 function render(){
   if(!bg)bg=buildBg();
   cx.setTransform(1,0,0,1,0,0);cx.drawImage(bg,0,0);
@@ -1117,7 +1168,7 @@ syncKeyLabels();resize();UI.title();requestAnimationFrame(frame);
 try{CGAnalytics.trackFunnelStep(1,'boot','main',1)}catch(e){}
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(st.mode==='play'&&!st.paused)UI.pause();if(Snd.ctx&&Snd.ctx.state==='running')Snd.ctx.suspend().catch(()=>{})}else if(Snd.ctx)Snd.ctx.resume().catch(()=>{})});
 document.addEventListener('pointerdown',()=>Snd.resume(),{passive:true});
-window.__cds={step:(dt)=>update(dt),st,save:()=>save,swing,startRound,V,proj,SAVE_KEY,VERSION};
+window.__cds={step:(dt)=>update(dt),st,save:()=>save,swing,startRound,V,proj,SAVE_KEY,VERSION,pitchReach,REACH_FULL,REACH_EDGE,BOX_RANGE};
 
 /* ---------- RUN cloud save (RUN appStorage; keys must NOT contain periods) ---------- */
 (function(){

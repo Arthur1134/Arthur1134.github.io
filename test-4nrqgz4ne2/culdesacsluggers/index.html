@@ -72,6 +72,12 @@ p{margin:6px 0;line-height:1.35;color:#34507a}
 #h-swing{position:absolute;pointer-events:auto;left:50%;transform:translateX(-50%);bottom:max(14px,env(safe-area-inset-bottom));width:min(62vw,260px);padding:14px 10px;border-radius:40px;border:3px solid #fff;background:linear-gradient(180deg,#ffb13c,#f97316);color:#fff;font:normal 30px 'Bangers','Arial Black',Impact;letter-spacing:3px;box-shadow:0 6px 0 #b45309,0 10px 18px rgba(0,0,0,.3);text-shadow:0 2px 0 rgba(0,0,0,.3);cursor:pointer;touch-action:none;display:none}
 #h-swing.on{display:block}
 #h-swing:active{transform:translateX(-50%) translateY(3px);box-shadow:0 3px 0 #b45309}
+.mv{position:absolute;pointer-events:auto;bottom:max(104px,calc(env(safe-area-inset-bottom) + 92px));width:74px;height:74px;border-radius:50%;border:3px solid #fff;background:linear-gradient(180deg,#3b9bff,#1f6fe0);color:#fff;font:normal 38px 'Bangers','Arial Black',Impact;line-height:1;box-shadow:0 5px 0 #134a9e,0 8px 14px rgba(0,0,0,.3);cursor:pointer;touch-action:none;display:none;padding:0;-webkit-user-select:none;user-select:none}
+.mv.on{display:block}
+.mv.held{transform:translateY(3px);box-shadow:0 2px 0 #134a9e;background:linear-gradient(180deg,#ffd23c,#f59e0b)}
+#h-left{left:calc(var(--fx,0px) + 12px)}
+#h-right{right:calc(var(--rx,0px) + 12px)}
+@media (max-width:380px){.mv{width:64px;height:64px;font-size:32px}}
 #toast{position:absolute;left:50%;top:18%;transform:translateX(-50%);padding:10px 16px;border-radius:14px;background:rgba(10,30,60,.9);border:2px solid #ffd23c;color:#fff;font:bold 16px "Trebuchet MS",Arial;display:none;pointer-events:none;max-width:86vw;text-align:center;z-index:40}
 #toast.on{display:block}
 .side{position:absolute;top:0;bottom:0;width:calc(var(--fx,0px) - 24px);display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#fff;font-size:15px;pointer-events:none;padding:0 10px;box-sizing:border-box;text-shadow:0 2px 4px rgba(0,0,0,.4)}
@@ -111,7 +117,7 @@ p{margin:6px 0;line-height:1.35;color:#34507a}
 <canvas id="c" tabindex="0" aria-label="Cul-de-Sac Sluggers game"></canvas>
 <div id="ui">
  <div class="side" id="sideL"><div class="lg">CUL-DE-SAC<br>SLUGGERS</div><div>Home run derby with a backyard twist</div><div class="credit">Made by Retrogamingdad</div></div>
- <div class="side" id="sideR"><div><b>CONTROLS</b></div><div style="margin-top:8px">Tap anywhere or press <kbd id="k-swing">Space</kbd> to swing</div><div>Time it as the ball reaches the plate</div><div><kbd id="k-pause">Esc</kbd> pause &middot; controller <kbd>A</kbd> swing</div></div>
+ <div class="side" id="sideR"><div><b>CONTROLS</b></div><div style="margin-top:8px">Tap anywhere or press <kbd id="k-swing">Space</kbd> to swing</div><div><kbd>A</kbd> <kbd>D</kbd> or <kbd>&larr;</kbd> <kbd>&rarr;</kbd> move the batter</div><div>Time it as the ball reaches the plate</div><div><kbd id="k-pause">Esc</kbd> pause &middot; controller <kbd>A</kbd> swing</div></div>
  <div id="hud">
   <div class="hp" id="h-score"><small>SCORE</small><b>0</b></div>
   <div class="hp" id="h-round"><small>PITCH</small><b>1 / 10</b><div id="h-dots"></div></div>
@@ -119,6 +125,8 @@ p{margin:6px 0;line-height:1.35;color:#34507a}
   <div class="hp" id="h-combo"></div>
   <div class="hp" id="h-pow"></div>
   <button id="h-swing">SWING!</button>
+   <button class="mv" id="h-left" aria-label="Move batter left">&#9664;</button>
+   <button class="mv" id="h-right" aria-label="Move batter right">&#9654;</button>
  </div>
  <div id="toast"></div>
  <div class="scr" id="s-title"></div><div class="scr" id="s-settings"></div><div class="scr" id="s-keys"></div><div class="scr" id="s-how"></div>

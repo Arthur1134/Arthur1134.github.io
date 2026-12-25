@@ -1,10 +1,10 @@
-/* =====================  CUL-DE-SAC SLUGGERS  v1.0.4  =====================
+/* =====================  CUL-DE-SAC SLUGGERS  v1.0.5  =====================
    Arcade home run derby in a suburban backyard. Timing swings, combos, distance
    meter, backyard bonus targets and power pitches. Original canvas art; music and
    sound effects edited from Arthur's licensed AudioHero library. */
 (()=>{
 'use strict';
-const VERSION='1.0.4';
+const VERSION='1.0.5';
 const QS=new URLSearchParams(location.search);
 const cv=document.getElementById('c'),cx=cv.getContext('2d');
 const $=id=>document.getElementById(id);
@@ -49,6 +49,7 @@ const yard=()=>YARDS[save.yard]||YARDS[0];
 const upSpeed=()=>1+0.04*(save.up.power||0);
 const upWin=()=>1+0.10*(save.up.sweet||0);
 const upCoins=()=>1+0.20*(save.up.luck||0);
+const COIN_RATE=0.4; // v1.0.5: coin gain slowed by 60%
 function vib(ms){if(save.set.vib&&navigator.vibrate)try{navigator.vibrate(ms)}catch(e){}}
 
 /* ---------- audio: recorded music + SFX ---------- */
@@ -463,13 +464,13 @@ function drawBatter(){
 // cr = crouch, fx = front foot x, fl = front foot lift, bp = back foot pivot onto the toe,
 // hd = head shift, op = how far the body has opened toward the pitcher (0 = pure profile).
 const SWING_KEYS=[
-  {t:0.00,hx:-1.25,hy:-11.35,ba:-2.22,hip:0.00,cr:0.95,fx:1.75,fl:0,   bp:0,   hd:0,    op:0.00},
-  {t:0.14,hx:-1.55,hy:-11.55,ba:-2.42,hip:-0.34,cr:1.10,fx:1.62,fl:0.62,bp:0,   hd:-0.05,op:0.00},
-  {t:0.30,hx:-1.30,hy:-11.30,ba:-2.25,hip:-0.06,cr:1.00,fx:2.20,fl:0.05,bp:0.05,hd:0,    op:0.08},
-  {t:0.46,hx:2.45, hy:-9.05, ba:-0.02,hip:0.30,cr:0.70,fx:2.15,fl:0,   bp:0.45,hd:0.12, op:0.45},
-  {t:0.64,hx:2.55, hy:-10.55,ba:-0.95,hip:0.40,cr:0.58,fx:2.10,fl:0,   bp:0.75,hd:0.08, op:0.70},
-  {t:0.82,hx:1.05, hy:-12.75,ba:-2.05,hip:0.36,cr:0.52,fx:2.05,fl:0,   bp:0.95,hd:0,    op:0.88},
-  {t:1.00,hx:-0.35,hy:-13.05,ba:-2.70,hip:0.30,cr:0.48,fx:2.00,fl:0,   bp:1.00,hd:-0.04,op:1.00}];
+  {t:0.00,hx:-1.25,hy:-11.35,ba:-2.22,hip:0.00,cr:2.45,fx:1.75,fl:0,   bp:0,   hd:0,    op:0.00},
+  {t:0.14,hx:-1.55,hy:-11.55,ba:-2.42,hip:-0.34,cr:2.55,fx:1.62,fl:0.62,bp:0,   hd:-0.05,op:0.00},
+  {t:0.30,hx:-1.30,hy:-11.30,ba:-2.25,hip:-0.06,cr:2.40,fx:2.20,fl:0.05,bp:0.05,hd:0,    op:0.08},
+  {t:0.46,hx:2.45, hy:-9.05, ba:-0.02,hip:0.30,cr:1.95,fx:2.15,fl:0,   bp:0.45,hd:0.12, op:0.45},
+  {t:0.64,hx:2.55, hy:-10.55,ba:-0.95,hip:0.40,cr:1.75,fx:2.10,fl:0,   bp:0.75,hd:0.08, op:0.70},
+  {t:0.82,hx:1.05, hy:-12.75,ba:-2.05,hip:0.36,cr:1.65,fx:2.05,fl:0,   bp:0.95,hd:0,    op:0.88},
+  {t:1.00,hx:-0.35,hy:-13.05,ba:-2.70,hip:0.30,cr:1.60,fx:2.00,fl:0,   bp:1.00,hd:-0.04,op:1.00}];
 function swingPoseAt(sw){
   sw=clamp(sw,0,1);let i=0;while(i<SWING_KEYS.length-2&&sw>SWING_KEYS[i+1].t)i++;
   const a=SWING_KEYS[i],b=SWING_KEYS[i+1];let f=(sw-a.t)/(b.t-a.t);f=clamp(f,0,1);f=f*f*(3-2*f);
@@ -479,11 +480,11 @@ function swingPose(sw){
   const S=k,u=v=>v*S,ol=Math.max(0.6,0.055*S);
   const SK='#e6b386',SKS='#bf835a',SKH='#f4cba2',BLU='#2a68e6',BLUS='#173f9e',BLUH='#5b93ff',PANT='#eeeeea',PANTS='#b9bdc7',HELM='#1e3a8a',HELMS='#12245c',HELMH='#3b63c9';
   const P=swingPoseAt(sw);
-  const hipX=P.hip, hipDrop=-P.cr, op=P.op;
+  const hipX=P.hip, hipDrop=P.cr, op=P.op; // v1.0.5: local y grows downward, so crouch lowers the hips (was -P.cr, which lifted them)
   cx.save();cx.translate(p.x,p.y);
   ell(0.3*k+u(hipX),0,3.3*k,0.8*k,'rgba(0,0,0,.2)');
   // ---- cleats: both toes point toward home plate (right) ----
-  const cleat=(x,y)=>{chPolyPath([[u(x-0.55),u(y-0.5)],[u(x+0.25),u(y-0.52)],[u(x+0.95),u(y-0.16)],[u(x+0.92),u(y+0.06)],[u(x-0.58),u(y+0.06)]]);
+  const cleat=(x,y)=>{chPolyPath([[u(x-0.62),u(y-0.92)],[u(x+0.22),u(y-0.94)],[u(x+0.5),u(y-0.62)],[u(x+1.02),u(y-0.2)],[u(x+1.0),u(y+0.08)],[u(x-0.64),u(y+0.08)]]);
     cx.fillStyle=chGrad(0,u(y-0.5),0,u(y+0.06),[[0,'#3b404b'],[1,'#14161c']]);cx.fill();cx.strokeStyle=CH_OL;cx.lineWidth=ol;cx.stroke();
     chStroke([[u(x-0.55),u(y+0.05)],[u(x+0.9),u(y+0.05)]],'#d8dbe2',Math.max(0.5,0.05*S));
     for(let i=0;i<3;i++)chStroke([[u(x-0.3+i*0.32),u(y+0.06)],[u(x-0.3+i*0.32),u(y+0.18)]],'#9aa0aa',Math.max(0.5,0.04*S))};
@@ -500,18 +501,26 @@ function swingPose(sw){
     chChain([s0,s1],[u(0.44),u(0.41)],far?'#1a3278':HELM,HELMS);
     chStroke([[s1[0]-u(0.36),s1[1]-u(0.06)],[s1[0]+u(0.36),s1[1]-u(0.06)]],'#f28c28',Math.max(0.5,0.07*S))};
   // back leg (far side): drawn first
-  const backAnkleX=bfx+0.05+P.bp*0.55, backAnkleY=-0.42-P.bp*0.5;
-  const legB=[[u(-0.3+hipX),u(legTop)],[u(-1.2+hipX*0.5-P.cr*0.55-P.bp*0.35),u(-3.5+hipDrop*0.5)],[u(backAnkleX),u(backAnkleY)]];
-  cx.save();cx.translate(u(btoe),0);cx.rotate(-P.bp*0.9);cx.translate(-u(btoe),0);
+  // v1.0.5: the back cleat pivots up onto its toe (heel lifts). The old rotation went the other way and
+  // swung the cleat down into the dirt, away from the leg. The ankle now follows the rotated shoe,
+  // and the shoe is drawn after the leg so it always covers the end of the sock.
+  const pivA=P.bp*0.95, pc=Math.cos(pivA), ps=Math.sin(pivA);
+  const pivPt=(x,y)=>{const dx=x-btoe;return [btoe+dx*pc-y*ps, dx*ps+y*pc]};
+  const ank=pivPt(bfx-0.05,-0.5);
+  const backAnkleX=ank[0], backAnkleY=ank[1];
+  const kb=Math.min(P.cr,2.0);
+  const legB=[[u(-0.3+hipX),u(legTop)],[u(-1.2+hipX*0.5-kb*0.62-P.bp*0.35),u(-3.5+hipDrop*0.5)],[u(backAnkleX),u(backAnkleY)]];
+  drawLeg(legB,true);
+  cx.save();cx.translate(u(btoe),0);cx.rotate(pivA);cx.translate(-u(btoe),0);
   cleat(bfx,-0.06);
   cx.restore();
-  drawLeg(legB,true);
   // front leg (near side): lifts in the load, short stride, lands before contact
-  const legF=[[u(0.3+hipX),u(legTop)],[u(lerp(0.35+hipX,P.fx,0.5)+0.6+P.cr*0.55),u(-3.55+hipDrop*0.5-P.fl*0.35)],[u(P.fx+0.05),u(-0.42-P.fl)]];
-  cleat(P.fx,-0.06-P.fl);
+  const kf=Math.min(P.cr,2.0);
+  const legF=[[u(0.3+hipX),u(legTop)],[u(lerp(0.35+hipX,P.fx,0.5)+0.6+kf*0.62),u(-3.55+hipDrop*0.5-P.fl*0.35)],[u(P.fx-0.05),u(-0.5-P.fl)]];
   drawLeg(legF,false);
+  cleat(P.fx,-0.06-P.fl);
   // hips / pants seat, side-on: seat rounded at the back (left), narrower as the hips open
-  const hw=1.25-0.15*op;
+  const hw=1.32; // v1.0.5: same hip width in every pose
   cx.save();cx.translate(u(hipX),u(hipDrop));
   chPolyPath([[u(-hw-0.12),u(-7.62)],[u(hw),u(-7.62)],[u(hw+0.08),u(-5.75)],[u(0.12),u(-6.05)],[u(-hw+0.05),u(-5.7)],[u(-hw-0.26),u(-6.7)]]);
   cx.fillStyle=chGrad(u(-hw),0,u(hw),0,[[0,PANTS],[0.4,PANT],[1,'#d3d6dd']]);cx.fill();
@@ -523,7 +532,7 @@ function swingPose(sw){
   const waistY=-7.55+hipDrop;
   cx.save();cx.translate(u(hipX),u(hipDrop));cx.translate(0,u(-7.55));cx.rotate(-0.05+op*0.03);cx.translate(0,-u(-7.55));
   // torso in profile: back on the left, chest on the right. As the swing opens, the chest turns toward the camera.
-  const bk=-1.05-0.55*op, fr=0.95+0.75*op;
+  const bk=-1.22, fr=1.12; // v1.0.5: same torso width in every pose (was widened by op)
   chPolyPath([[u(bk+0.1),u(-11.75)],[u(bk+0.55),u(-12.45)],[u(-0.2),u(-12.72)],[u(0.55),u(-12.55)],[u(fr-0.15),u(-11.85)],
     [u(fr+0.08),u(-10.9)],[u(fr-0.05),u(-9.9)],[u(fr-0.25),u(-8.6)],[u(fr-0.3),u(-7.45)],
     [u(bk+0.2),u(-7.45)],[u(bk-0.05),u(-8.7)],[u(bk-0.12),u(-10.0)],[u(bk),u(-11.0)]]);
@@ -535,7 +544,7 @@ function swingPose(sw){
   chPolyPath([[u(-0.55),u(-12.66)],[u(-0.1),u(-11.85)],[u(0.4),u(-12.6)],[u(0.2),u(-12.7)],[u(-0.1),u(-12.2)],[u(-0.35),u(-12.72)]]);cx.fillStyle='#f4f6ff';cx.fill();
   // sleeve on the near arm's shoulder, with a small side number (not the back number)
   const shx=lerp(-0.15,0.55,op);
-  cx.save();cx.beginPath();cx.ellipse(u(shx),u(-11.75),u(0.78+0.1*op),u(0.62),0.2,0,TAU);cx.fillStyle=BLUH;cx.fill();cx.strokeStyle=CH_OL;cx.lineWidth=ol;cx.stroke();cx.restore();
+  cx.save();cx.beginPath();cx.ellipse(u(shx),u(-11.75),u(0.8),u(0.62),0.2,0,TAU);cx.fillStyle=BLUH;cx.fill();cx.strokeStyle=CH_OL;cx.lineWidth=ol;cx.stroke();cx.restore();
   chStroke([[u(shx-0.6),u(-11.3)],[u(shx+0.62),u(-11.22)]],'rgba(8,24,80,.35)',Math.max(0.5,0.06*S));
   // belt
   cx.fillStyle='#23201c';cx.fillRect(u(bk+0.15),u(-7.72),u(fr-bk-0.4),u(0.34));cx.fillStyle='#d9b24a';cx.fillRect(u(fr-0.75),u(-7.75),u(0.36),u(0.4));
@@ -600,7 +609,7 @@ function swingPose(sw){
     let started=false;
     for(let v=Math.max(0,sw-0.22);v<=sw+0.0001;v+=0.02){const q=swingPoseAt(v);
       const lx=u(q.hx)+Math.cos(q.ba)*bl, ly=u(q.hy)+Math.sin(q.ba)*bl;
-      const waistAbs=-7.55-q.cr, rot=-0.05+q.op*0.03;
+      const waistAbs=-7.55+q.cr, rot=-0.05+q.op*0.03;
       const rx=lx, ry=ly-u(waistAbs);
       const tx=p.x+u(q.hip)+rx*Math.cos(rot)-ry*Math.sin(rot), ty=p.y+u(waistAbs)+rx*Math.sin(rot)+ry*Math.cos(rot); // waistAbs already includes the crouch
       if(!started){cx.moveTo(tx,ty);started=true}else cx.lineTo(tx,ty)}
@@ -909,7 +918,7 @@ function startRound(){
   startPitch()}
 async function endRound(){
   st.phase='idle';st.ball=null;
-  let coins=Math.round(st.score/10*upCoins());if(st.dblUsed)coins*=2;st.coinsEarned=coins;
+  let coins=Math.round(st.score/10*upCoins()*COIN_RATE);if(st.dblUsed)coins*=2;st.coinsEarned=coins;
   const newBest=st.score>save.best;if(newBest)save.best=st.score;
   const yb=save.yard|0;st.yardNewBest=st.score>(save.yardBest[yb]||0);if(st.yardNewBest)save.yardBest[yb]=st.score;
   save.coins+=Math.max(0,coins-(st.awardedCoins||0));st.awardedCoins=Math.max(st.awardedCoins||0,coins);

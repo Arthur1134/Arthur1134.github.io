@@ -263,3 +263,29 @@ body{padding-bottom:calc(120px + var(--safe-bot))}
   color:var(--text);font-size:13px;padding:0 30px 0 10px;cursor:pointer;text-overflow:ellipsis}
 .storewrap select.on{border-color:var(--accent)}
 .storewrap select option{background:#0d1530;color:var(--text)}
+
+/* ---- v1.4.0: comics ---- */
+.modeseg{grid-template-columns:1fr 1fr;margin:8px 10px 0;gap:6px}
+.modeseg button{height:44px;font-size:15px}
+.scanner.comic .aim i{width:94%;height:24%}
+.scanner.comic .aimhint{top:calc(38% - 34px)}
+.manual #manualAddon{flex:0 0 34%;font-size:18px;letter-spacing:.04em}
+.codeline .fmt.addon{background:#f9a82533;color:#ffd27a}
+.codeline .fmt.noaddon{background:#ffffff12;color:var(--dim);font-weight:600}
+.cmaddon{margin:-4px 0 6px}
+.banner.idle{background:#2b2b55;color:#d9d9ff;font-size:16px;font-weight:800}
+.comicid{display:flex;gap:12px;align-items:flex-start;margin:8px 0}
+.cmcover img{width:96px;border-radius:8px;border:1px solid var(--line);display:block}
+.cmcover:empty{display:none}
+.cmsrc{flex:1;align-self:center}
+.cmsrc.warn{color:var(--wish)!important;font-weight:700}
+.cmform{margin-top:6px}
+.form.iscomic .nocomic{display:none}
+.comicbox{border:1px solid #f9a82566;border-radius:14px;padding:10px 12px 2px;margin:4px 0 12px;background:#f9a8250d}
+.comicbox h4{margin:0 0 8px;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:#ffd27a}
+.coverpick{display:flex;gap:12px;align-items:center;margin:2px 0 12px}
+.coverpick img{width:64px;border-radius:6px;border:1px solid var(--line)}
+.coverpick button{flex:1}
+.b.grade{background:#f9a825;color:#1a1a2e}
+.b.var{background:#7e57c2;color:#fff}
+#cmAct .actions button:disabled{opacity:.4}

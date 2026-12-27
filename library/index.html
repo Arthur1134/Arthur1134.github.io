@@ -76,15 +76,18 @@
   <div class="sheetbar"><button id="scBack" class="iconbtn" type="button" aria-label="Close scanner">&#x2715;</button>
     <span class="sheettitle" id="scTitle">Scan a barcode</span>
     <button id="scTorch" class="iconbtn" type="button" aria-label="Flashlight" title="Flashlight" hidden>&#x1F526;&#xFE0E;</button></div>
+  <div class="seg modeseg" id="scMode" role="group" aria-label="What are you scanning?"><button type="button" data-mode="find" aria-pressed="true">&#x1F3AE;&#xFE0E; Games &amp; media</button><button type="button" data-mode="comic" aria-pressed="false">&#x1F4D5;&#xFE0E; Comics</button></div>
   <div class="camwrap" id="camwrap">
     <video id="scVideo" playsinline muted autoplay></video>
     <div class="aim"><i><b class="c1"></b><b class="c2"></b><b class="c3"></b><b class="c4"></b></i><span class="aimhint">Barcode inside the box &middot; hold steady</span></div>
     <div class="scstatus" id="scStatus">Starting camera&hellip;</div>
   </div>
   <form id="manualForm" class="manual" autocomplete="off">
-    <input id="manualCode" inputmode="numeric" pattern="[0-9 ]*" maxlength="16" placeholder="Type the barcode numbers" aria-label="Barcode number">
+    <input id="manualCode" inputmode="numeric" pattern="[0-9 ]*" maxlength="20" placeholder="Type the barcode numbers" aria-label="Barcode number">
+    <input id="manualAddon" inputmode="numeric" pattern="[0-9]*" maxlength="5" placeholder="Add-on" aria-label="5-digit add-on" hidden>
     <button class="primary" type="submit">Look up</button>
   </form>
+  <button id="scNoBarcode" class="secondary wide photo-btn" type="button" hidden>&#x2328;&#xFE0E; No barcode? Type the series &amp; issue</button>
   <button id="scPhoto" class="secondary wide photo-btn" type="button">&#x1F4F7;&#xFE0E; No barcode? Photo / Read label</button>
   <div class="recent" id="recentScans"></div>
 </div>
@@ -100,7 +103,7 @@
   <div class="sheetbody">
     <div id="phPick" class="phpick">
       <div class="phicon">&#x1F4F7;&#xFE0E;</div>
-      <p>For loose cartridges, discs and figures: take a photo of the label and the phone reads the title.</p>
+      <p id="phIntro">For loose cartridges, discs and figures: take a photo of the label and the phone reads the title.</p>
       <button id="phTake" class="primary big wide" type="button">Take a photo</button>
       <button id="phChoose" class="secondary wide" type="button">Choose from gallery</button>
       <p class="small dim">Text is read on this phone (free, no account). The photo is not uploaded.</p>
@@ -125,16 +128,41 @@
     <div id="edMatches" class="edmatches"></div>
     <div class="two">
       <label>Category<select name="category"></select></label>
-      <label>Platform / format<span class="combo"><input name="platform" list="platList" maxlength="60"><select class="comboPick" id="platPick" aria-label="Choose a platform / format"></select></span></label>
+      <label><span id="platLbl">Platform / format</span><span class="combo"><input name="platform" list="platList" maxlength="60"><select class="comboPick" id="platPick" aria-label="Choose a platform / format"></select></span></label>
     </div>
     <datalist id="platList"></datalist>
+    <datalist id="serList"></datalist>
+    <div id="edComic" class="comicbox" hidden>
+      <h4>Comic details</h4>
+      <label>Series *<input name="comic_series" list="serList" maxlength="120" autocapitalize="words" placeholder="e.g. Amazing Spider-Man"></label>
+      <div class="two">
+        <label>Issue #<input name="comic_issue" maxlength="12"></label>
+        <label>Volume year<input name="comic_series_year" inputmode="numeric" maxlength="4" placeholder="2018"></label>
+      </div>
+      <div class="two">
+        <label>Cover / variant<input name="comic_variant" maxlength="40" placeholder="B, Newsstand, 1:25&hellip;"></label>
+        <label>Printing<input name="comic_printing" inputmode="numeric" maxlength="3" placeholder="1"></label>
+      </div>
+      <div class="two">
+        <label>Cover date<input name="comic_cover_date" maxlength="10" placeholder="2018-07"></label>
+        <label>Add-on (5 digits)<input name="comic_addon" inputmode="numeric" maxlength="5"></label>
+      </div>
+      <div class="two">
+        <label>Grade type<select name="comic_grade_type"><option value="raw">Raw</option><option value="cgc">CGC</option><option value="cbcs">CBCS</option><option value="pgx">PGX</option></select></label>
+        <label>Grade<input name="comic_grade" maxlength="6" inputmode="decimal" placeholder="9.4"></label>
+      </div>
+      <label>Slab cert #<input name="comic_cert" maxlength="20" inputmode="numeric"></label>
+      <input type="hidden" name="comic_upc"><input type="hidden" name="comic_cover_url"><input type="hidden" name="comic_source">
+      <div class="coverpick"><img id="edCoverImg" alt="Cover photo" hidden><button type="button" id="edCoverBtn" class="secondary">&#x1F4F7;&#xFE0E; Add a cover photo</button>
+        <input type="file" id="edCoverFile" accept="image/*" capture="environment" hidden></div>
+    </div>
     <div class="two">
-      <label>Media<select name="format"><option value="">&mdash;</option><option value="cartridge">Cartridge</option><option value="disc">Disc</option><option value="digital">Digital</option><option value="other">Other</option></select></label>
+      <label class="nocomic">Media<select name="format"><option value="">&mdash;</option><option value="cartridge">Cartridge</option><option value="disc">Disc</option><option value="digital">Digital</option><option value="other">Other</option></select></label>
       <label>Owned<select name="owned"><option value="yes">Owned</option><option value="rom">Rom</option><option value="wishlist">Wishlist</option><option value="sold">Sold</option><option value="borrowed">Borrowed</option></select></label>
     </div>
     <label class="check"><input type="checkbox" name="in_collection" checked> In my Collection</label>
-    <label class="check"><input type="checkbox" name="completed"> Completed (played / watched)</label>
-    <label>Barcode<input name="barcode" inputmode="numeric" maxlength="16"></label>
+    <label class="check nocomic"><input type="checkbox" name="completed"> Completed (played / watched)</label>
+    <label class="nocomic">Barcode<input name="barcode" inputmode="numeric" maxlength="16"></label>
     <label>Notes<textarea name="notes" rows="2" maxlength="1000"></textarea></label>
     <button class="primary big wide" type="submit">Save</button>
     <p class="small dim">Saved on this phone right away and sent to My Library Launcher on your PC (via your Google Drive) at the next sync.</p>

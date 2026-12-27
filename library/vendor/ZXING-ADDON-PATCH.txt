@@ -1,0 +1,6 @@
+zxing-library-0.23.0-addon.min.js is @zxing/library 0.23.0 (Apache-2.0, see ZXING-LICENSE.txt) with three small fixes to the
+EAN-2 / EAN-5 add-on reader so comic book add-ons ("01531" = issue 15, cover C, 1st printing) can be read:
+ 1. the add-on reader appended digits to a copied string, so the decoded text was always empty -> now appended to the instance buffer;
+ 2. the add-on reader looked up the digit patterns on the wrong class (ft.L_AND_G_PATTERNS -> Et.L_AND_G_PATTERNS) and threw;
+ 3. the raw add-on digits are returned in result metadata key POSSIBLE_COUNTRY (6) because the stock price-style parsing mangles them.
+The app only enables this for the Comics scan mode (EAN-13 only); game scans behave as before.

@@ -6,25 +6,28 @@
    lists their ids in the next export (applied_changes), which clears them from the phone's queue.
    v1.3.3: "Where I own it" - storefront chips, detail list + notes, store filter, stores searchable (read-only;
    edited in the launcher, which has no phone change type for it yet).
+   v1.4.0: COMICS - scan the UPC + the 5-digit add-on (issue / cover / printing), series memory, "Did you mean?" series, cover photo,
+   do-I-own-it check; lookups go through the PC (Metron / Comic Vine / Grand Comics Database).
    v1.3: "Photo / Read label" (on-device OCR with Tesseract.js, lazy-loaded) + "Did you mean?" close matches. */
 (() => {
 "use strict";
 const CFG = Object.assign({exportName: "collection-export.json", thumbsName: "collection-thumbs.json",
   folderName: "MyLibrary", clientId: "", loginHint: ""}, window.LIBRARY_CONFIG || {});
-const APP_VERSION = "1.3.3";
+const APP_VERSION = "1.5.0";
 const TESS_SRC = "https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";   // free OCR, loaded only when used
 const SCOPE_FILE = "https://www.googleapis.com/auth/drive.file";
 const SCOPE_RO = "https://www.googleapis.com/auth/drive.readonly";
 const LOCAL = ["localhost", "127.0.0.1"].includes(location.hostname);
 const STUB = LOCAL && new URLSearchParams(location.search).has("stub");   // local testing only
 const PAGE = 120;
-const ZXING_SRC = "vendor/zxing-library-0.23.0.min.js";
+const ZXING_SRC = "vendor/zxing-library-0.23.0-addon.min.js";   // 0.23.0 + fix for reading the 2 / 5-digit add-on (see vendor/ZXING-ADDON-PATCH.txt)
 const SCAN_FORMATS = ["upc_a", "ean_13", "ean_8", "upc_e"];          // product codes only
 const FORMAT_LEN = {upc_a: [12, 13], ean_13: [13], ean_8: [8], upc_e: [6, 7, 8]};
 const NEED_READS = 3;      // the same valid code on 3 frames in a row (1 empty frame tolerated) before accepting
 const FORMAT_NAME = {upc_a: "UPC-A", ean_13: "EAN-13", ean_8: "EAN-8", upc_e: "UPC-E"};
 
 const CATS = {"Video Game": ["GAME", "#1e6fd9"], "Anime": ["ANIME", "#c2185b"], "Board Game": ["BOARD GAME", "#2e7d32"],
+  "Movie": ["MOVIE", "#6a1b9a"], "Comic": ["COMIC", "#f9a825"],
   "DC": ["DC", "#0d47a1"], "Cartoons": ["CARTOON", "#ef6c00"], "Books": ["BOOK", "#6d4c41"], "Marvel": ["MARVEL", "#d32f2f"]};
 const CAT_SUGGEST = {   // same lists as the launcher's Add/Edit form
   "Video Game": ["NES", "SNES", "N64", "GameCube", "Wii", "Wii U", "Switch", "Switch 2", "Game Boy", "GBC", "GBA", "DS", "3DS",
@@ -33,6 +36,8 @@ const CAT_SUGGEST = {   // same lists as the launcher's Add/Edit form
     "Playdate", "Arcade", "TurboGrafx-16", "Neo Geo", "C64", "ZX Spectrum", "Amiga", "Evercade", "Other"],
   "Anime": ["TV Series", "TV Mini Series", "Movie", "OVA", "ONA", "Special"],
   "Board Game": ["Board Game", "Card Game", "Dice Game", "Expansion", "Miniatures"],
+  "Comic": ["Marvel", "DC", "Image", "Dark Horse", "IDW", "BOOM! Studios", "Dynamite", "Valiant", "Archie", "Oni Press", "Titan Comics", "Other"],
+  "Movie": ["Action", "Adventure", "Animation", "Comedy", "Drama", "Family", "Fantasy", "Horror", "Sci-Fi", "Thriller", "Documentary", "Musical", "Other"],
   "DC": ["Comic", "Graphic Novel", "Movie", "TV Series", "Animated", "Video Game"],
   "Cartoons": ["TV Series", "TV Mini Series", "Movie", "Short", "Special"],
   "Books": ["Hardcover", "Paperback", "eBook", "Audiobook", "Graphic Novel"],
@@ -48,7 +53,8 @@ const OWNED = {yes: ["OWNED", "owned", "\u2713 YOU OWN THIS"], rom: ["ROM", "rom
   wishlist: ["WISHLIST", "wishlist", "\u2605 ON YOUR WISHLIST"], sold: ["SOLD", "sold", "SOLD \u2014 NOT OWNED NOW"],
   borrowed: ["BORROWED", "borrowed", "BORROWED"]};
 const OWNED_LABEL = {yes: "Owned", rom: "Rom", wishlist: "Wishlist", sold: "Sold", borrowed: "Borrowed"};
-const FORMATS = {cartridge: "Cartridge", disc: "Disc", digital: "Digital", other: "Other"};
+const FORMATS = {cartridge: "Cartridge", disc: "Disc", digital: "Digital", other: "Other",
+  dvd: "DVD", bluray: "Blu-ray", uhd: "4K UHD", vhs: "VHS"};
 const CONDITIONS = {sealed: "Sealed", cib: "CIB (complete in box)", boxed: "Boxed, no manual", loose: "Loose", digital: "Digital"};
 const STATUSES = {not_started: "Not started", playing: "Playing", completed: "Completed", "100": "100%", dropped: "Dropped"};
 const DONE = ["completed", "100"];
@@ -203,6 +209,7 @@ function applyLocal(items, byId, ch) {
         owned: d.owned || "yes", in_collection: !!d.in_collection, status: d.completed ? "completed" : "not_started",
         completion_date: d.completed ? (d.completion_date || today()) : "", notes: d.notes || "", added: ch.ts, updated: ch.ts,
         barcodes: d.barcode ? [normBarcode(d.barcode, d.format_code)] : [], tags: []};
+      if (n.category === "Comic") { for (const k of Object.keys(d)) if (k.startsWith("comic_")) n[k] = d[k]; n._thumb = d.cover_thumb || ""; n.release_year = n.release_year || (d.comic_cover_date || "").slice(0, 4); }
       visible(n); n.done = isDone(n); n._pending = true; items.push(n); byId.set(n.id, n); return;
     }
     case "link_barcode": {
@@ -234,11 +241,13 @@ function rebuild() {
     s._k = norm([s.title, s.platform, s.category, catInfo(s.category)[0], FORMATS[s.format] || s.format,
       s.genre, (s.tags || []).join(" "), s.region, s.release_year, s.owned === "wishlist" ? "wishlist" : "",
       s.owned === "rom" ? "rom" : "", s.where_bought, (s.barcodes || []).join(" "),
-      s._stores.join(" "), s._stores.map((n) => storeChip(n)[0]).join(" "), s._stores.length ? "digital store" : ""].join(" "));
+      s._stores.join(" "), s._stores.map((n) => storeChip(n)[0]).join(" "), s._stores.length ? "digital store" : "",
+      isComic(s) ? ["comic comics", s.comic_series, s.comic_issue, s.comic_variant, s.comic_grade_type, s.comic_grade, s.comic_cert, s.comic_upc, s.comic_addon, s.comic_cover_date].join(" ") : ""].join(" "));
     s._notes = norm([s.notes, s._snotes.text, Object.values(s._snotes.per).join(" ")].join(" "));
     for (const c of s.barcodes || []) BC.set(c, s);
     return s;
   });
+  buildComicMemory();
 }
 function prepare(doc) { DATA = doc; rebuild(); }
 function queueChange(type, item_id, data) {
@@ -387,7 +396,7 @@ function highlight(title, q) {
   return out + (open ? "</mark>" : "");
 }
 function thumbHTML(it, cls = "thumb") {
-  const src = THUMBS[it.id];
+  const src = THUMBS[it.id] || it._thumb;
   if (src) return `<img class="${cls}" src="${src}" alt="" loading="lazy" decoding="async">`;
   const label = (it.category || "Video Game") === "Video Game" ? (it.platform || "GAME") : catInfo(it.category)[0];
   return `<div class="${cls} ph" style="background:${itemColor(it)}">${esc(label)}</div>`;
@@ -397,15 +406,23 @@ function badgesHTML(it) {
   if (it._pending) b.push(`<span class="b pend">\u23f3 PENDING SYNC</span>`);
   if (o) b.push(`<span class="b ${o[1]}">${o[0]}</span>`);
   if (it.in_collection) b.push(`<span class="b coll">\u2605 COLLECTION</span>`);
-  if (it.done) b.push(`<span class="b done">\u2713 ${it.status === "100" ? "100%" : "PLAYED"}</span>`);
+  if (it.done) b.push(`<span class="b done">\u2713 ${it.status === "100" ? "100%" : (isComic(it) ? "READ" : "PLAYED")}</span>`);
   else if (it.status === "playing") b.push(`<span class="b">PLAYING</span>`);
+  if (isComic(it)) {
+    const g = comicGradeText(it), v = comicVariantText(it);
+    if (g) b.push(`<span class="b grade">${esc(g)}</span>`);
+    if (v) b.push(`<span class="b var">${esc(v.toUpperCase())}</span>`);
+    if (it.comic_printing && printNorm(it.comic_printing) !== "1") b.push(`<span class="b">PRINT ${esc(it.comic_printing)}</span>`);
+  }
   const s = seasonInfo(it);
   if (s) b.push(`<span class="b seas ${s.watched.length >= s.total ? "full" : ""}">S ${s.watched.length}/${s.total}${s.ongoing ? " \u00b7 ONGOING" : ""}</span>`);
-  if (it.format && FORMATS[it.format]) b.push(`<span class="b">${FORMATS[it.format].toUpperCase()}</span>`);
+  const fmts = Array.isArray(it.formats) && it.formats.length ? it.formats : (it.format ? [it.format] : []);
+  for (const f of fmts) if (FORMATS[f]) b.push(`<span class="b">${FORMATS[f].toUpperCase()}</span>`);
   if (it._stores && it._stores.length) b.push(storeChipsHTML(it._stores, 2));
   return b.join("");
 }
 function subline(it) {
+  if (isComic(it)) return esc([it.platform, it.comic_issue ? "#" + it.comic_issue : "", it.comic_cover_date || it.release_year].filter(Boolean).join(" \u00b7 ") || "Comic");
   const parts = [];
   if (it.platform) parts.push(it.platform);
   parts.push(CATS[it.category] ? it.category : (it.category || "Video Game"));
@@ -501,8 +518,10 @@ function openDetail(id, push = true) {
   const o = OWNED[it.owned], s = seasonInfo(it), rows = [];
   const add = (k, v) => { if (v !== undefined && v !== null && v !== "" && v !== false) rows.push(`<dt>${k}</dt><dd>${v}</dd>`); };
   add("Category", esc(it.category || "Video Game"));
-  add("Platform", esc(it.platform));
-  add("Media", esc(FORMATS[it.format] || it.format));
+  if (isComic(it)) { add("Publisher", esc(it.platform)); comicDetailRows(it, add); } else add("Platform", esc(it.platform));
+  add("Media", esc((Array.isArray(it.formats) && it.formats.length
+    ? it.formats.map((f) => FORMATS[f] || f).join(", ")
+    : (FORMATS[it.format] || it.format || ""))));
   add("Owned", o ? esc(OWNED_LABEL[it.owned]) : esc(it.owned));
   add("In Collection", it.in_collection ? "Yes" : "No");
   add("Status", esc(STATUSES[it.status] || it.status));
@@ -530,7 +549,8 @@ function openDetail(id, push = true) {
     it.in_collection ? `<span class="b coll">\u2605 IN COLLECTION</span>` : "",
     it.done ? `<span class="b done">\u2713 ${it.status === "100" ? "100%" : "PLAYED / WATCHED"}</span>` : ""].join("");
   const canUncoll = it.done;
-  $("#dBody").innerHTML = `<div class="dhead">${THUMBS[it.id] ? `<img class="dcover" src="${THUMBS[it.id]}" alt="">` :
+  const dthumb = THUMBS[it.id] || it._thumb;
+  $("#dBody").innerHTML = `<div class="dhead">${dthumb ? `<img class="dcover" src="${dthumb}" alt="">` :
       `<div class="dcover ph" style="background:${itemColor(it)}">${esc(it.platform || catInfo(it.category)[0])}</div>`}
     <div><h2 class="dtitle" id="dTitle">${esc(it.title)}</h2><div class="dsub">${subline(it)}</div></div></div>
     ${o ? `<div class="banner ${o[1]}">${o[2]}</div>` : ""}<div class="flags">${flags}</div>
@@ -538,10 +558,10 @@ function openDetail(id, push = true) {
     <div class="edit"><h3>Update from this phone</h3>
      <div class="seg" id="dOwned">${Object.keys(OWNED_LABEL).map((k) => `<button type="button" data-owned="${k}" aria-pressed="${it.owned === k}">${OWNED_LABEL[k]}</button>`).join("")}</div>
      <div class="toggles">
-      <button type="button" id="dDone" class="${it.done ? "on" : ""}">${it.done ? "\u2713 Completed" : "Mark completed"}</button>
+      <button type="button" id="dDone" class="${it.done ? "on" : ""}">${it.done ? (isComic(it) ? "\u2713 Read" : "\u2713 Completed") : (isComic(it) ? "Mark as read" : "Mark completed")}</button>
       <button type="button" id="dColl" class="${it.in_collection ? "on" : ""}" ${it.in_collection && !canUncoll ? "disabled title=\"Not completed - it has to stay in the Collection to be visible\"" : ""}>${it.in_collection ? "\u2605 In Collection" : "Add to Collection"}</button>
      </div>
-     <div class="actions"><button type="button" class="secondary" id="dLink">\u2590\u258c Link a barcode (scan)</button></div>
+     ${isComic(it) ? "" : `<div class="actions"><button type="button" class="secondary" id="dLink">\u2590\u258c Link a barcode (scan)</button></div>`}
      <p class="small dim">Changes show here right away and go to My Library Launcher on your PC at the next sync. Deleting is only done on the PC.</p></div>`;
   showSheet("detail", {sheet: "detail", id}, push);
   $("#dOwned").onclick = (e) => { const b = e.target.closest("button"); if (!b || b.dataset.owned === it.owned) return;
@@ -552,7 +572,252 @@ function openDetail(id, push = true) {
     toast(it.done ? "Marked not completed" : "Marked completed \u2713"); openDetail(it.id, false); };
   $("#dColl").onclick = () => { if (it.in_collection && !canUncoll) return;
     queueChange("set_in_collection", it.id, {in_collection: !it.in_collection}); openDetail(it.id, false); };
-  $("#dLink").onclick = () => openScanner({mode: "link", id: it.id});
+  const dl = $("#dLink"); if (dl) dl.onclick = () => openScanner({mode: "link", id: it.id});
+}
+
+/* ------------------------------------------------------------------ v1.4.0: comics (scan the UPC + the 5-digit add-on) */
+const COMIC_PUB = {"75960": "Marvel", "07148": "Marvel", "76194": "DC", "07098": "DC", "70985": "Image", "82771": "IDW", "76156": "Dark Horse",
+  "72513": "Dynamite", "84469": "BOOM! Studios", "72028": "Valiant", "82803": "Archie", "81100": "Oni Press", "85008": "Titan Comics"};
+const GRADE_TYPE = {raw: "Raw", cgc: "CGC", cbcs: "CBCS", pgx: "PGX"};
+let CMAP = new Map(), CSER = [];       // series memory from your own collection: base UPC -> {series, publisher}; [{series, publisher, count}]
+const isComic = (it) => (it.category || "") === "Comic";
+const serNorm = (s) => norm(s).replace(/[^a-z0-9]+/g, " ").replace(/^the /, "").trim();
+const issueNorm = (s) => String(s == null ? "" : s).trim().replace(/^#/, "").replace(/^0+(?=\d)/, "").toLowerCase();
+const varNorm = (s) => { const v = norm(s).replace(/\b(variant|cover|var)\b/g, " ").replace(/\s+/g, " ").trim(); return v === "a" ? "" : v; };
+const printNorm = (s) => { const v = String(s == null ? "" : s).replace(/\D/g, ""); return v === "" || v === "0" || v === "1" ? "1" : v; };
+function comicBase(raw) { const b = normBarcode(raw); return b && gtinOk(b) ? b : ""; }
+function comicSplit(raw) {
+  /* "75960608124001531" / "759606081240 01531" / "0759606081240" -> {base: 13-digit UPC, addon: "" | 2 | 5 digits} */
+  const d = digits(raw);
+  for (const [bl, al] of [[12, 5], [13, 5], [12, 2], [13, 2]]) {
+    if (d.length === bl + al) { const b = comicBase(d.slice(0, bl)); if (b) return {base: b, addon: d.slice(bl)}; }
+  }
+  return {base: comicBase(d), addon: ""};
+}
+function comicAddon(a) {     // 5 digits = issue (3) + cover (1) + printing (1); 2 digits = cover month on old books
+  a = digits(a);
+  if (a.length === 5) { const cover = +a[3], pr = +a[4];
+    return {kind: "issue", issue: String(+a.slice(0, 3)), variant: cover >= 2 ? String.fromCharCode(64 + cover) : "", cover, printing: pr > 1 ? String(pr) : "", pr: pr || 1}; }
+  if (a.length === 2) return {kind: "month", month: +a};
+  return {kind: ""};
+}
+function comicAddonText(a) {
+  const x = comicAddon(a); if (x.kind !== "issue") return "";
+  const ord = (n) => n + (["th", "st", "nd", "rd"][(n % 100 >= 11 && n % 100 <= 13) ? 0 : (n % 10 < 4 ? n % 10 : 0)]);
+  return `issue #${x.issue} \u00b7 ${x.variant ? "cover " + x.variant : "standard cover"} \u00b7 ${ord(x.pr)} printing`;
+}
+const comicPublisher = (base) => COMIC_PUB[String(base || "").replace(/^0/, "").slice(0, 5)] || "";
+const comicKey = (base, addon) => addon ? `${base}+${addon}` : base;
+const comicTitle = (series, issue) => `${String(series || "").trim()}${issue !== undefined && String(issue).trim() !== "" ? " #" + String(issue).trim().replace(/^#/, "") : ""}`.trim();
+function buildComicMemory() {
+  CMAP = new Map(); const ser = new Map();
+  for (const it of ITEMS) {
+    if (!isComic(it) || !it.comic_series) continue;
+    const k = serNorm(it.comic_series) + "|" + String(it.platform || "").toLowerCase();
+    const e = ser.get(k) || {series: it.comic_series, publisher: it.platform || "", count: 0}; e.count++; ser.set(k, e);
+    const b = comicBase(it.comic_upc);
+    if (b) { const h = CMAP.get(b) || {series: it.comic_series, publisher: it.platform || "", count: 0}; h.count++; CMAP.set(b, h); }
+  }
+  if (DATA && DATA.comic_hints) for (const [b, h] of Object.entries(DATA.comic_hints)) if (!CMAP.has(b) && h && h.series) CMAP.set(b, h);
+  CSER = [...ser.values()].sort((a, b) => b.count - a.count || a.series.localeCompare(b.series));
+}
+function comicCopies(series, issue, variant, printing, grade) {
+  const s = serNorm(series), i = issueNorm(issue), out = {series: [], exact: [], other: []};
+  if (!s) return out;
+  out.series = ITEMS.filter((it) => isComic(it) && serNorm(it.comic_series) === s);
+  if (!i) return out;
+  for (const it of out.series) if (issueNorm(it.comic_issue) === i)
+    (varNorm(it.comic_variant) === varNorm(variant) && printNorm(it.comic_printing) === printNorm(printing) ? out.exact : out.other).push(it);
+  return out;
+}
+const comicHave = (it) => it.owned !== "wishlist" && (it.in_collection || ["yes", "rom"].includes(it.owned));
+const comicGradeText = (it) => it.comic_grade ? `${GRADE_TYPE[String(it.comic_grade_type || "raw").toLowerCase()] || "Raw"} ${it.comic_grade}` : "";
+const comicVariantText = (it) => { const v = String(it.comic_variant || "").trim(); return v ? (v.length <= 2 ? `Cover ${v.toUpperCase()}` : v) : ""; };
+function comicDetailRows(it, add) {
+  add("Series", esc(it.comic_series));
+  add("Issue", it.comic_issue ? "#" + esc(it.comic_issue) : "");
+  add("Volume year", esc(it.comic_series_year));
+  add("Cover / variant", esc(comicVariantText(it)));
+  add("Printing", it.comic_printing && printNorm(it.comic_printing) !== "1" ? esc(it.comic_printing) : "");
+  add("Cover date", esc(it.comic_cover_date));
+  add("Grade", esc(comicGradeText(it) || (it.comic_grade_type ? GRADE_TYPE[String(it.comic_grade_type).toLowerCase()] || "" : "")));
+  add("Slab cert #", esc(it.comic_cert));
+  add("UPC", esc([it.comic_upc ? prettyCode(it.comic_upc) : "", it.comic_addon ? "+ " + it.comic_addon : ""].filter(Boolean).join(" ")));
+}
+/* small image helper: phone photo -> ~360px JPEG data URL (kept under the PC's 150 KB limit) */
+function shrinkImage(file, max = 360, q = 0.78) {
+  return new Promise((res) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => {
+      try {
+        const k = Math.min(1, max / Math.max(img.width, img.height)), c = document.createElement("canvas");
+        c.width = Math.max(1, Math.round(img.width * k)); c.height = Math.max(1, Math.round(img.height * k));
+        c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+        let out = c.toDataURL("image/jpeg", q); if (out.length > 140000) out = c.toDataURL("image/jpeg", 0.5);
+        res(out.length <= 145000 ? out : "");
+      } catch (e) { res(""); } finally { URL.revokeObjectURL(url); }
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); res(""); };
+    img.src = url;
+  });
+}
+
+/* ---- scan result for a comic: identify -> do I own it? -> add */
+let cm = null;     // the comic being looked at: {base, addon, key, series, issue, variant, printing, publisher, cover_date, series_year, cover_url, source, photo, pc}
+function comicLookupAnswer(key) {
+  const a = DATA && DATA.barcode_lookups && DATA.barcode_lookups[key];
+  return a && a.comic ? a : null;
+}
+function handleComic(base, addon, push = "replace", opt = {}) {
+  scanCtx = {mode: "find", comic: true};
+  const key = base ? comicKey(base, addon) : "";
+  const pc = base ? comicLookupAnswer(key) : null, ao = comicAddon(addon), mem = base ? CMAP.get(base) : null;
+  cm = {base, addon: addon || "", key, pc, photo: opt.photo || "", series: "", issue: ao.issue || "", variant: ao.variant || "", printing: ao.printing || "",
+    publisher: comicPublisher(base), cover_date: "", series_year: "", cover_url: "", source: "", userSeries: false};
+  if (pc && pc.found) {
+    cm.series = pc.series || ""; cm.publisher = pc.publisher || cm.publisher; cm.issue = pc.issue || cm.issue;
+    cm.variant = pc.variant != null && pc.variant !== "" ? pc.variant : cm.variant; cm.printing = pc.printing && +pc.printing > 1 ? String(pc.printing) : cm.printing;
+    cm.cover_date = pc.cover_date || ""; cm.series_year = pc.series_year || ""; cm.cover_url = pc.cover_url || ""; cm.source = pc.source || "your PC";
+  } else if (mem) {
+    cm.series = mem.series; cm.publisher = mem.publisher || cm.publisher; cm.source = "Your collection (same series barcode)";
+  } else if (pc && pc.series) {
+    cm.series = pc.series; cm.publisher = pc.publisher || cm.publisher; cm.source = (pc.source || "PC") + " (a guess \u2014 check it)";
+  }
+  if (opt.series) { cm.series = opt.series; cm.source = opt.source || cm.source; cm.userSeries = true; }
+  if (opt.issue) cm.issue = opt.issue;
+  if (pc && pc.candidates && !pc.found) cm.cands = pc.candidates;
+  cm.guess = !!(pc && pc.guess && !mem && !opt.series);      // series came from a marketplace listing for the barcode: often wrong for comics
+  const copies0 = comicCopies(cm.series, cm.issue, cm.variant, cm.printing);
+  let asked = !!base && !pc && QUEUE.some((c) => c.type === "lookup" && c.data && c.data.key === key);
+  if (base && !pc && !asked && !copies0.exact.length && (!cm.series || cm.issue)) {      // the PC has Metron / Comic Vine / GCD; it answers at its next sync
+    queueChange("lookup", null, {comic: true, barcode: base, addon: addon || "", key, series: cm.series, issue: cm.issue, publisher: cm.publisher}); asked = true; }
+  const label = base ? `<div class="codeline"><span class="fmt">${base[0] === "0" ? "UPC-A" : "EAN-13"}</span> <span class="digits">${esc((() => { const d = prettyCode(base); return d.length === 12 ? `${d[0]} ${d.slice(1, 6)} ${d.slice(6, 11)} ${d[11]}` : d; })())}</span>
+    ${addon ? `<span class="fmt addon">+ ${esc(addon)}</span>` : `<span class="fmt noaddon">no add-on read</span>`}
+    <button type="button" class="link rescan" data-rescan="1">Wrong number? Rescan</button></div>
+    ${addon && comicAddonText(addon) ? `<div class="small dim cmaddon">Add-on ${esc(addon)} = ${esc(comicAddonText(addon))}</div>` : ""}`
+    : `<div class="codeline"><span class="fmt">COMIC</span> <span class="digits">No barcode</span></div>`;
+  $("#srBody").innerHTML = `${label}
+    <div id="cmOwn"></div>
+    <div class="comicid"><div class="cmcover" id="cmCover"></div><div class="cmsrc small dim" id="cmSrc"></div></div>
+    <div class="form cmform">
+      <label>Series<input id="cmSeries" list="serList" maxlength="120" autocapitalize="words" placeholder="e.g. Amazing Spider-Man" value="${esc(cm.series)}"></label>
+      <div class="two"><label>Issue #<input id="cmIssue" maxlength="12" value="${esc(cm.issue)}"></label>
+        <label>Cover / variant<input id="cmVar" maxlength="40" placeholder="A, B, Newsstand\u2026" value="${esc(cm.variant)}"></label></div>
+      <div class="two"><label>Add-on (5 digits)<input id="cmAddon" inputmode="numeric" maxlength="5" placeholder="optional" value="${esc(cm.addon.length === 5 ? cm.addon : "")}"></label>
+        <label>Printing<input id="cmPrint" inputmode="numeric" maxlength="3" placeholder="1" value="${esc(cm.printing)}"></label></div>
+    </div>
+    <div id="cmSug"></div>
+    <div id="cmAct"></div>
+    <div class="actions"><button type="button" class="secondary" id="cmPhoto">\ud83d\udcf7\ufe0e Photo of the cover</button></div>
+    <p class="small dim" id="cmNote"></p>`;
+  const lookNote = asked ? "Asked your PC to look this up (Metron / Comic Vine / Grand Comics Database) \u2014 it answers at its next sync; you can add it now."
+    : pc && !pc.found ? "Your PC looked but couldn't identify this barcode. Type the series name below \u2014 it remembers it for the next issue." : "";
+  $("#cmNote").textContent = lookNote;
+  showSheet("scanResult", {sheet: "scanResult", code: key || "comic", comic: true, base, addon}, push);
+  if (base) rememberScan(key, "comic", comicTitle(cm.series, cm.issue), {comic: true, base, addon: addon || ""});
+  const refresh = () => {
+    cm.series = $("#cmSeries").value.trim(); cm.issue = $("#cmIssue").value.trim(); cm.variant = $("#cmVar").value.trim();
+    cm.printing = $("#cmPrint").value.trim(); renderComicState();
+  };
+  $("#cmSeries").addEventListener("input", () => { cm.userSeries = true; refresh(); });
+  for (const id of ["cmIssue", "cmVar", "cmPrint"]) $("#" + id).addEventListener("input", refresh);
+  $("#cmAddon").addEventListener("input", (e) => {
+    const a = digits(e.target.value); if (a.length !== 5) return;
+    const x = comicAddon(a); cm.addon = a; $("#cmIssue").value = x.issue; $("#cmVar").value = x.variant; $("#cmPrint").value = x.printing; refresh(); });
+  $("#cmPhoto").onclick = () => { openPhoto({comic: true, series: cm.series}, "replace"); };
+  $("#cmSug").onclick = (e) => {
+    const b = e.target.closest("[data-ser]"); if (!b) return;
+    const s = b.dataset.ser, p = b.dataset.pub || ""; $("#cmSeries").value = s; cm.userSeries = true;
+    if (p) cm.publisher = p; if (b.dataset.cover) cm.cover_url = b.dataset.cover; cm.source = b.dataset.src || "your pick";
+    refresh();
+  };
+  renderComicState();
+  return "comic";
+}
+function renderComicState() {
+  if (!cm) return;
+  const copies = comicCopies(cm.series, cm.issue, cm.variant, cm.printing);
+  const have = copies.exact.filter(comicHave), wish = copies.exact.filter((x) => x.owned === "wishlist");
+  const nick = comicTitle(cm.series, cm.issue) + (cm.variant ? ` (${cm.variant.length <= 2 ? "cover " + cm.variant.toUpperCase() : cm.variant})` : "");
+  let own = "";
+  if (!cm.series) own = `<div class="banner idle">Which comic is this? Type the series below</div>`;
+  else if (!cm.issue) own = `<div class="banner idle">Type the issue number${copies.series.length ? ` \u2014 you own ${copies.series.filter(comicHave).length} of ${esc(cm.series)}` : ""}</div>`;
+  else if (have.length) own = `<div class="banner owned">\u2713 YOU OWN THIS ISSUE</div>` + have.map((it) => itemCard(it, `<button type="button" class="secondary" data-open="${esc(it.id)}">Open</button>`)).join("");
+  else if (wish.length) own = `<div class="banner wishlist">\u2605 ON YOUR WISHLIST</div>` + wish.map((it) => itemCard(it, `<button type="button" class="secondary" data-open="${esc(it.id)}">Open</button>`)).join("");
+  else if (copies.other.length) own = `<div class="banner sold">You have #${esc(cm.issue)} \u2014 but not this cover</div>` +
+    copies.other.map((it) => itemCard(it, `<button type="button" class="secondary" data-open="${esc(it.id)}">Open</button>`)).join("");
+  else own = `<div class="banner sold" style="background:#5a2230">\u2715 NOT IN YOUR COLLECTION</div>`;
+  if (cm.series && cm.issue && !have.length && !wish.length && copies.series.length) {
+    const nums = copies.series.filter(comicHave).map((x) => issueNorm(x.comic_issue)).filter(Boolean);
+    const uniq = [...new Set(nums)].sort((a, b) => parseFloat(a) - parseFloat(b));
+    if (uniq.length) own += `<p class="small dim">You own ${uniq.length} issue${uniq.length > 1 ? "s" : ""} of ${esc(cm.series)}: #${uniq.slice(0, 14).map(esc).join(", #")}${uniq.length > 14 ? "\u2026" : ""}</p>`;
+  }
+  $("#cmOwn").innerHTML = own;
+  $("#cmCover").innerHTML = cm.photo ? `<img src="${cm.photo}" alt="Your photo">` : cm.cover_url ? `<img src="${esc(cm.cover_url)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()">` : "";
+  $("#cmSrc").textContent = cm.guess ? "Series is only a guess from a barcode listing \u2014 check it against the cover before adding" : (cm.source ? `Identified by: ${cm.source}` : "");
+  $("#cmSrc").classList.toggle("warn", !!cm.guess);
+  // did-you-mean: your own series first, then candidates your PC found
+  const q = cm.series, sug = [];
+  const exactKnown = CSER.some((s) => serNorm(s.series) === serNorm(q));
+  if (!exactKnown) {
+    const pool = q && q.length >= 2 ? CSER.map((s) => [s, similarity(q, s.series)]).filter((x) => x[1] >= 0.4).sort((a, b) => b[1] - a[1]).slice(0, 4).map((x) => x[0])
+      : CSER.filter((s) => !cm.publisher || s.publisher === cm.publisher).slice(0, 4);
+    for (const s of pool) sug.push({series: s.series, pub: s.publisher, sub: `${s.count} in your collection`, src: "Your collection"});
+    for (const c of (cm.cands || (cm.pc && cm.pc.candidates) || []).slice(0, 5)) if (c && c.series && !sug.some((x) => serNorm(x.series) === serNorm(c.series)))
+      sug.push({series: c.series, pub: c.publisher || "", sub: [c.publisher, c.series_year || c.year, c.issue ? "#" + c.issue : ""].filter(Boolean).join(" \u00b7 "), cover: c.cover_url || "", src: "Your PC's search"});
+  }
+  $("#cmSug").innerHTML = sug.length ? `<h3 class="dymh">${q ? "Did you mean?" : "Your series"}</h3>` + sug.slice(0, 7).map((s) =>
+    `<div class="match dym" data-ser="${esc(s.series)}" data-pub="${esc(s.pub)}" data-cover="${esc(s.cover || "")}" data-src="${esc(s.src)}">${s.cover ? `<img class="thumb" src="${esc(s.cover)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : `<div class="thumb ph" style="background:#f9a825;color:#1a1a2e">COMIC</div>`}
+      <div class="rmain"><div class="rtitle">${esc(s.series)}</div><div class="rsub">${esc(s.sub)}</div></div><button type="button" class="secondary">Pick</button></div>`).join("") : "";
+  const ready = !!(cm.series && cm.issue);
+  const another = have.length;
+  $("#cmAct").innerHTML = wish.length && !have.length
+    ? `<div class="actions"><button type="button" class="primary" id="cmBought">\u2713 I bought it \u2014 add to Collection</button></div>`
+    : `<div class="actions"><button type="button" class="primary" id="cmAddC" ${ready ? "" : "disabled"}>${another ? "+ Add another copy" : "+ Add to Collection"}</button>
+       ${wish.length || another ? "" : `<button type="button" class="primary wish-btn" id="cmAddW" ${ready ? "" : "disabled"}>\u2605 Add to Wishlist</button>`}</div>
+       <p class="small dim">${ready ? (another ? "Same issue &amp; cover already in your Collection \u2014 give the new copy its own grade / cert # in the form, otherwise the PC keeps just one entry." : "Opens the add form prefilled so you can set the grade and check everything first.") : "Fill in the series and issue number to add it."}</p>`;
+  const go = (owned) => openEditor({category: "Comic", platform: cm.publisher, title: comicTitle(cm.series, cm.issue), owned, in_collection: true, comic: {
+    series: cm.series, issue: cm.issue, variant: cm.variant.replace(/^(variant|cover)\s+/i, ""), printing: cm.printing, cover_date: cm.cover_date, series_year: cm.series_year,
+    upc: cm.base, addon: cm.addon, cover_url: cm.cover_url, cover_thumb: cm.photo, source: cm.source ? "Phone scan \u00b7 " + cm.source : "Phone scan"}}, "replace");
+  const c = $("#cmAddC"); if (c) c.onclick = () => go("yes");
+  const w = $("#cmAddW"); if (w) w.onclick = () => go("wishlist");
+  const b = $("#cmBought"); if (b) b.onclick = () => { queueChange("set_owned", wish[0].id, {owned: "yes"}); toast("Moved to your Collection \u2014 enjoy!"); renderComicState(); };
+}
+let edCoverThumb = "";
+function setComicMode(on) {
+  const f = $("#edForm"); f.classList.toggle("iscomic", on); $("#edComic").hidden = !on;
+  $("#platLbl").textContent = on ? "Publisher" : "Platform / format";
+  if (on) { $("#serList").innerHTML = CSER.map((s) => `<option value="${esc(s.series)}">`).join(""); syncComicTitle(); }
+}
+function syncComicTitle() {
+  const f = $("#edForm"); if (f.category.value !== "Comic" || f.title.dataset.auto === "0") return;
+  const t = comicTitle(f.comic_series.value, f.comic_issue.value); if (t) f.title.value = t;
+}
+function fillComicEditor(cmx) {
+  const f = $("#edForm"), c = cmx || {};
+  f.comic_series.value = c.series || ""; f.comic_issue.value = c.issue || ""; f.comic_series_year.value = c.series_year || "";
+  f.comic_variant.value = c.variant || ""; f.comic_printing.value = c.printing || ""; f.comic_cover_date.value = c.cover_date || "";
+  f.comic_addon.value = c.addon || ""; f.comic_grade_type.value = c.grade_type || "raw"; f.comic_grade.value = c.grade || ""; f.comic_cert.value = c.cert || "";
+  f.comic_upc.value = c.upc || ""; f.comic_cover_url.value = c.cover_url || ""; f.comic_source.value = c.source || "";
+  edCoverThumb = c.cover_thumb || ""; showEdCover();
+  f.title.dataset.auto = "1";
+  setComicMode(f.category.value === "Comic");
+}
+function showEdCover() {
+  const im = $("#edCoverImg"); im.hidden = !edCoverThumb; if (edCoverThumb) im.src = edCoverThumb;
+  $("#edCoverBtn").textContent = edCoverThumb ? "\ud83d\udcf7\ufe0e Retake cover photo" : "\ud83d\udcf7\ufe0e Add a cover photo";
+}
+function comicData(f) {
+  const v = (k) => String(f[k].value || "").trim();
+  const d = {comic_series: v("comic_series"), comic_issue: v("comic_issue").replace(/^#/, ""), comic_series_year: v("comic_series_year"), comic_cover_date: v("comic_cover_date"),
+    comic_variant: v("comic_variant").replace(/^(variant|cover)\s+/i, ""), comic_printing: printNorm(v("comic_printing")) === "1" ? "" : printNorm(v("comic_printing")),
+    comic_grade_type: v("comic_grade_type") || "raw", comic_grade: v("comic_grade"), comic_cert: v("comic_cert"), comic_addon: digits(v("comic_addon")),
+    comic_upc: comicBase(v("comic_upc")), comic_cover_url: v("comic_cover_url").slice(0, 190), comic_source: v("comic_source") || "Phone app"};
+  if (/^a$/i.test(d.comic_variant)) d.comic_variant = "";     // cover A is the standard cover
+  for (const k of Object.keys(d)) if (d[k] === "") delete d[k];
+  if (d.comic_grade_type === "raw" && !d.comic_grade) delete d.comic_grade_type;
+  if (edCoverThumb) d.cover_thumb = edCoverThumb;
+  return d;
 }
 
 /* ------------------------------------------------------------------ add / edit form */
@@ -572,7 +837,7 @@ function openEditor(pre = {}, push = true) {
   f.in_collection.checked = pre.in_collection !== undefined ? !!pre.in_collection : true;
   f.completed.checked = !!pre.completed; f.barcode.value = pre.barcode ? prettyCode(pre.barcode) : ""; f.notes.value = pre.notes || "";
   f.dataset.fmt = pre.barcode_format || "";
-  fillPlatList(f.category.value); edMatches();
+  fillPlatList(f.category.value); fillComicEditor(pre.comic); edMatches();
   $("#editor .sheettitle").textContent = pre.owned === "wishlist" ? "Add to Wishlist" : "Add item";
   showSheet("editor", {sheet: "editor", pre}, push);
   setTimeout(() => { if (!f.title.value) f.title.focus(); }, 60);
@@ -585,9 +850,12 @@ function edMatches() {
 }
 function saveEditor(e) {
   e.preventDefault();
-  const f = $("#edForm"), title = f.title.value.trim(); if (!title) { f.title.focus(); return; }
+  const f = $("#edForm"), isC = f.category.value === "Comic";
+  let title = f.title.value.trim(); if (isC && !title) title = comicTitle(f.comic_series.value, f.comic_issue.value);
+  if (!title) { f.title.focus(); return; }
+  if (isC && !f.comic_series.value.trim()) { toast("Type the series name"); f.comic_series.focus(); return; }
   let bc = "";
-  if (f.barcode.value.trim()) {
+  if (!isC && f.barcode.value.trim()) {
     bc = normBarcode(f.barcode.value, f.dataset.fmt);
     if (!gtinOk(bc)) { toast("That barcode doesn't look right (check digit) \u2014 fix it or clear it"); f.barcode.focus(); return; }
   }
@@ -597,9 +865,11 @@ function saveEditor(e) {
   if (completed) data.completion_date = today();
   if (!data.in_collection && !completed) data.in_collection = true;   // launcher rule: must show somewhere
   if (bc) data.barcode = bc;
+  if (isC) { Object.assign(data, comicData(f)); data.format = ""; data.completed = false; delete data.completion_date; }
   const id = `ph-${stamp()}-${rid()}`;
   queueChange("add", id, data);
   if (bc) rememberScan(bc, "added", title);
+  if (isC && data.comic_upc) rememberScan(comicKey(data.comic_upc, data.comic_addon || ""), "added", title, {comic: true, base: data.comic_upc, addon: data.comic_addon || ""});
   toast(`Added \u201c${title}\u201d${owned === "wishlist" ? " to your Wishlist" : ""} \u2014 will sync to the PC`);
   history.replaceState({sheet: "detail", id}, ""); openDetail(id, false);
 }
@@ -669,10 +939,10 @@ function codeLabel(code, fmt) {
     <button type="button" class="link rescan" data-rescan="1">Wrong number? Rescan</button></div>`;
 }
 const Scanner = {
-  stream: null, track: null, timer: null, detector: null, zx: null, canvas: null, last: "", hits: 0, misses: 0, onCode: null, torchOn: false, engine: "",
-  audio: null, rejected: 0,
+  stream: null, track: null, timer: null, detector: null, zx: null, zxMode: null, canvas: null, last: "", hits: 0, misses: 0, onCode: null, torchOn: false, engine: "",
+  audio: null, rejected: 0, comic: false, addons: {}, firstHit: 0,
   async start(onCode) {
-    this.stop(); this.onCode = onCode; this.last = ""; this.hits = 0; this.misses = 0; this.rejected = 0;
+    this.stop(); this.onCode = onCode; this.last = ""; this.hits = 0; this.misses = 0; this.rejected = 0; this.comic = !!scanCtx.comic; this.addons = {}; this.firstHit = 0;
     const st = $("#scStatus"); st.textContent = "Starting camera\u2026"; $("#scTorch").hidden = true;
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { st.textContent = "No camera access in this browser \u2014 type the number below."; return false; }
     try {
@@ -687,14 +957,14 @@ const Scanner = {
     this.track = this.stream.getVideoTracks()[0];
     try { const caps = this.track.getCapabilities ? this.track.getCapabilities() : {}; $("#scTorch").hidden = !caps.torch; } catch (e) {}
     try {
-      if ("BarcodeDetector" in window) {
+      if ("BarcodeDetector" in window && !this.comic) {      // the phone's built-in detector cannot read the 5-digit add-on
         const want = SCAN_FORMATS;
         let fm = want; try { const sup = await BarcodeDetector.getSupportedFormats(); fm = want.filter((f) => sup.includes(f)); } catch (e) {}
         if (fm.length) { this.detector = new BarcodeDetector({formats: fm}); this.engine = "native"; }
       }
-      if (!this.detector) { st.textContent = "Loading scanner\u2026"; await this.loadZxing(); this.engine = "zxing"; }
+      if (!this.detector) { st.textContent = "Loading scanner\u2026"; await this.loadZxing(); if (this.zxMode !== this.comic) this.makeZx(); this.engine = "zxing"; }
     } catch (e) { console.warn("scanner", e); st.textContent = "Scanner unavailable \u2014 type the number below."; return false; }
-    st.textContent = "Fit the barcode inside the box";
+    st.textContent = this.comic ? "Fit the barcode AND the 5 digits beside it in the box" : "Fit the barcode inside the box";
     this.loop(); return true;
   },
   loadZxing() {
@@ -704,9 +974,10 @@ const Scanner = {
   },
   makeZx() {
     const Z = window.ZXing, hints = new Map();
-    hints.set(Z.DecodeHintType.POSSIBLE_FORMATS, [Z.BarcodeFormat.UPC_A, Z.BarcodeFormat.EAN_13, Z.BarcodeFormat.EAN_8, Z.BarcodeFormat.UPC_E]);
+    // comics: EAN-13 only (a UPC-A is an EAN-13 with a leading 0) - the UPC-A wrapper drops the add-on that ZXing found
+    hints.set(Z.DecodeHintType.POSSIBLE_FORMATS, this.comic ? [Z.BarcodeFormat.EAN_13] : [Z.BarcodeFormat.UPC_A, Z.BarcodeFormat.EAN_13, Z.BarcodeFormat.EAN_8, Z.BarcodeFormat.UPC_E]);
     hints.set(Z.DecodeHintType.TRY_HARDER, true);
-    this.zx = new Z.MultiFormatReader(); this.zx.setHints(hints); this.canvas = document.createElement("canvas");
+    this.zx = new Z.MultiFormatReader(); this.zx.setHints(hints); this.zxMode = this.comic; this.canvas = document.createElement("canvas");
   },
   async detectOnce() {
     const v = $("#scVideo"); if (!v.videoWidth) return null;
@@ -721,7 +992,8 @@ const Scanner = {
     try {
       const src = new Z.HTMLCanvasElementLuminanceSource(c), bmp = new Z.BinaryBitmap(new Z.HybridBinarizer(src));
       const r = this.zx.decodeWithState(bmp); const fm = String(Z.BarcodeFormat[r.getBarcodeFormat()] || "").toLowerCase();
-      return SCAN_FORMATS.includes(fm) ? {code: r.getText(), format: fm} : null;
+      let addon = ""; if (this.comic) { const md = r.getResultMetadata(); const x = md && md.get(Z.ResultMetadataType.POSSIBLE_COUNTRY); if (x) addon = String(x); }   // patched ZXing keeps the add-on digits here
+      return SCAN_FORMATS.includes(fm) ? {code: r.getText(), format: fm, addon} : null;
     } catch (e) { return null; }   // NotFoundException on most frames
   },
   loop() {
@@ -731,15 +1003,21 @@ const Scanner = {
       let hit = null; try { hit = await this.detectOnce(); } catch (e) {}
       const c = hit ? validRead(hit.code, hit.format) : "";
       if (c) {
+        if (c !== this.last) { this.addons = {}; this.firstHit = Date.now(); }
         this.hits = c === this.last ? this.hits + 1 : 1; this.last = c; this.misses = 0;
-        if (this.hits >= NEED_READS) {
-          this.feedback();
-          const cb = this.onCode; this.stop(); cb && cb(c, hit.format); return;
+        let ad = "";
+        if (this.comic) {      // the add-on must be read identically on 2 frames; no add-on after ~4 s -> carry on without it (older books, trade paperbacks)
+          if (/^(\d{5}|\d{2})$/.test(hit.addon || "")) this.addons[hit.addon] = (this.addons[hit.addon] || 0) + 1;
+          const best = Object.entries(this.addons).sort((x, y) => y[1] - x[1])[0]; if (best && best[1] >= 2) ad = best[0];
         }
-        st.textContent = "Reading\u2026 hold steady"; $("#camwrap").classList.add("reading");
+        if (this.hits >= NEED_READS && (!this.comic || ad || Date.now() - this.firstHit > 4000)) {
+          this.feedback();
+          const cb = this.onCode; this.stop(); cb && cb(c, hit.format, ad); return;
+        }
+        st.textContent = this.comic && this.hits >= NEED_READS ? "Barcode read \u2014 now the 5 digits on its right\u2026" : "Reading\u2026 hold steady"; $("#camwrap").classList.add("reading");
       } else {
         if (hit) this.rejected++;                       // a misread / partial code: never accepted, restarts the count
-        if (++this.misses > 1 || hit) {
+        if (++this.misses > (this.comic ? 4 : 1) || hit) {
           this.hits = 0; this.last = ""; $("#camwrap").classList.remove("reading");
           const msg = this.misses >= 6 && this.rejected > 3 ? "Can't read it cleanly \u2014 try more light (\ud83d\udd26) or type the number" : "Fit the barcode inside the box";
           if (st.textContent !== msg) st.textContent = msg;
@@ -775,17 +1053,37 @@ const Scanner = {
     const v = document.getElementById("scVideo"); if (v) v.srcObject = null;
   }
 };
-let scanCtx = {mode: "find"};
+let scanCtx = {mode: "find", comic: false};
+const scanDone = (code, fmt, addon) => {
+  if (scanCtx.comic) { if (isIsbn(code)) { scanCtx = {mode: "find", comic: false}; return handleCode(code, "ean_13"); } return handleComic(code, addon || ""); }
+  return handleCode(code, fmt);
+};
+function setScanMode() {
+  const comic = !!scanCtx.comic, link = scanCtx.mode === "link";
+  $("#scMode").hidden = link; $("#scanner").classList.toggle("comic", comic);
+  $("#scMode").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String((b.dataset.mode === "comic") === comic)));
+  $("#manualAddon").hidden = !comic; $("#scNoBarcode").hidden = !comic;
+  $("#manualCode").placeholder = comic ? "Barcode numbers (12-13 digits)" : "Type the barcode numbers";
+  $("#scPhoto").innerHTML = comic ? "\ud83d\udcf7\ufe0e Photo of the cover (reads the title)" : "\ud83d\udcf7\ufe0e No barcode? Photo / Read label";
+  document.querySelector("#scanner .aimhint").textContent = comic ? "Barcode + the 5 digits beside it \u00b7 hold steady" : "Barcode inside the box \u00b7 hold steady";
+}
 function openScanner(ctx = {mode: "find"}, push = true) {
+  if (ctx.mode !== "link" && ctx.comic === undefined) ctx = Object.assign({}, ctx, {comic: localStorage.getItem("ml_scanmode") === "comic"});
   scanCtx = ctx;
   const it = ctx.mode === "link" ? ITEMS.find((x) => x.id === ctx.id) : null;
-  $("#scTitle").textContent = it ? `Link barcode: ${it.title}` : "Scan a barcode";
-  $("#manualCode").value = ""; renderRecent(); Scanner.unlockAudio();
+  $("#scTitle").textContent = it ? `Link barcode: ${it.title}` : (ctx.comic ? "Scan a comic" : "Scan a barcode");
+  $("#manualCode").value = ""; $("#manualAddon").value = ""; setScanMode(); renderRecent(); Scanner.unlockAudio();
   showSheet("scanner", {sheet: "scanner", ctx}, push);
-  Scanner.start((code, fmt) => handleCode(code, fmt));
+  Scanner.start(scanDone);
 }
 function renderRecent() {
   const rows = SCANS.slice(0, 8).map((s) => {
+    if (s.comic) {
+      const x = comicAddon(s.addon), look = comicLookupAnswer(s.code), mem = CMAP.get(s.base), ser = (look && look.series) || (mem && mem.series) || "";
+      const cp = comicCopies(ser, x.issue || (look && look.issue) || "", x.variant, x.printing);
+      const [cls, txt] = cp.exact.some(comicHave) ? ["own", "OWN"] : cp.exact.length ? ["wish", "WISHLIST"] : ser ? ["", "NOT OWNED"] : look ? ["", "UNKNOWN"] : ["q", "LOOKUP QUEUED"];
+      return `<div class="scanrow" data-code="${esc(s.code)}" data-comic="1" data-base="${esc(s.base || "")}" data-addon="${esc(s.addon || "")}"><span>\ud83d\udcd5 <code>${esc(prettyCode(s.base || ""))}${s.addon ? " +" + esc(s.addon) : ""}</code> ${esc(s.title || ser)}</span><span class="st ${cls}">${txt}</span></div>`;
+    }
     const it = BC.get(s.code);
     const [cls, txt] = it ? (it.owned === "wishlist" ? ["wish", "WISHLIST"] : ["own", it.in_collection || ["yes", "rom"].includes(it.owned) ? "OWN" : "IN LIBRARY"])
       : s.state === "queued" ? ["q", "LOOKUP QUEUED"] : ["", "NOT OWNED"];
@@ -793,8 +1091,8 @@ function renderRecent() {
   }).join("");
   $("#recentScans").innerHTML = rows ? `<h4>Recent scans</h4>${rows}` : "";
 }
-function rememberScan(code, state, title) {
-  SCANS = SCANS.filter((s) => s.code !== code); SCANS.unshift({code, ts: Date.now(), state, title: title || ""}); saveScans();
+function rememberScan(code, state, title, extra) {
+  SCANS = SCANS.filter((s) => s.code !== code); SCANS.unshift(Object.assign({code, ts: Date.now(), state, title: title || ""}, extra || {})); saveScans();
 }
 
 /* ------------------------------------------------------------------ scan result: own data -> lookup -> match / add */
@@ -809,6 +1107,7 @@ function showResult(html, code, push) {
 function handleCode(raw, fmt, push = "replace") {
   const code = normBarcode(raw, fmt);
   if (!code || !gtinOk(code)) { toast(`\u201c${raw}\u201d isn't a valid UPC / EAN barcode (check the numbers)`); return null; }
+  if (scanCtx.mode !== "link") scanCtx = {mode: "find", comic: false};
   if (scanCtx.mode === "link") {
     const it = ITEMS.find((x) => x.id === scanCtx.id); scanCtx = {mode: "find"};
     if (it) {
@@ -821,6 +1120,7 @@ function handleCode(raw, fmt, push = "replace") {
       return "linked";
     }
   }
+  if (!BC.get(code) && scanCtx.mode !== "link" && (CMAP.has(code) || comicPublisher(code))) return handleComic(code, "", push);   // a comic's series barcode scanned without its add-on
   const it = BC.get(code);
   if (it) {
     rememberScan(code, "own", it.title);
@@ -1025,13 +1325,16 @@ function cleanOcr(text) {
     .filter((l) => (l.match(/\p{L}/gu) || []).length >= 3 && !/^(nintendo|sega|sony|licensed|made in|tm|\u00ae|rated|esrb|patent|all rights)/i.test(l));
   return lines.slice(0, 3).join(" ").slice(0, 120);
 }
-let photoUrl = "";
-function openPhoto(_ctx, push = true) {
-  Scanner.stop();
-  showSheet("photoId", {sheet: "photoId"}, push);
-  if (push) { $("#phStage").hidden = true; $("#phPick").hidden = false; $("#phText").value = ""; $("#phResults").innerHTML = ""; $("#phStatus").textContent = ""; }
+let photoUrl = "", photoCtx = {}, photoThumb = "";
+function openPhoto(ctx, push = true) {
+  Scanner.stop(); photoCtx = ctx || {};
+  showSheet("photoId", {sheet: "photoId", ctx: photoCtx}, push);
+  $("#phIntro").textContent = photoCtx.comic ? "Take a photo of the comic's cover: the phone reads the title text, suggests the series, and keeps the photo as the cover picture."
+    : "For loose cartridges, discs and figures: take a photo of the label and the phone reads the title.";
+  if (push) { photoThumb = ""; $("#phStage").hidden = true; $("#phPick").hidden = false; $("#phText").value = ""; $("#phResults").innerHTML = ""; $("#phStatus").textContent = ""; }
 }
 async function readPhoto(file) {
+  if (photoCtx.comic) shrinkImage(file).then((t) => { photoThumb = t; });
   if (photoUrl) URL.revokeObjectURL(photoUrl);
   photoUrl = URL.createObjectURL(file);
   $("#phImg").src = photoUrl; $("#phStage").hidden = false; $("#phPick").hidden = true; $("#phResults").innerHTML = "";
@@ -1050,6 +1353,7 @@ async function readPhoto(file) {
 }
 function photoSearch() {
   const q = $("#phText").value.trim(); if (!q) return toast("Type or read some text first");
+  if (photoCtx.comic) { handleComic(photoCtx.base || "", photoCtx.addon || "", "replace", {series: q, photo: photoThumb, source: "Cover photo (text read on this phone)"}); return; }
   const box = $("#phResults"); box._ctx = {};
   const exact = ITEMS.filter((it) => it._st === sortTitle(q));
   box.innerHTML = (exact.length ? `<h3 class="dymh">In your library</h3>` + exact.map((it) => itemCard(it, `<button type="button" class="primary" data-pick-x="${esc(it.id)}">Open</button>`)).join("") : "") + `<div class="dyminner"></div>
@@ -1143,6 +1447,10 @@ function refreshScansFromExport() {
     changed = true; s.state = looks[s.code].found ? "found" : "unknown";
     if (looks[s.code].found) { s.title = cleanTitle(looks[s.code].title, looks[s.code].brand); n++; }
   }
+  for (const s of SCANS) if (s.comic && !s.answered && looks[s.code] && looks[s.code].comic) {
+    const r = looks[s.code]; s.answered = true; changed = true;
+    if (r.found && r.series) { s.title = comicTitle(r.series, r.issue); n++; }
+  }
   if (changed) saveScans();
   if (n) { setTimeout(() => toast(`Your PC identified ${n} scanned barcode${n > 1 ? "s" : ""} \u2014 see Scan \u2192 Recent`, 5000), 1500); }
 }
@@ -1233,9 +1541,15 @@ function bind() {
   $("#scanFab").onclick = () => { if (!DATA) return toast("Sign in first so the app knows your library"); openScanner(); };
   $("#addFab").onclick = () => { if (!DATA) return toast("Sign in first"); openEditor({title: ui.q || "", owned: ui.scope === "wishlist" ? "wishlist" : "yes"}); };
   for (const id of ["dBack", "sBack", "scBack", "srBack", "edBack"]) $("#" + id).onclick = () => history.back();
-  $("#srAgain").onclick = () => { Scanner.unlockAudio(); openScanner({mode: "find"}, "replace"); };
+  $("#srAgain").onclick = () => { Scanner.unlockAudio(); openScanner({mode: "find", comic: !!scanCtx.comic}, "replace"); };
+  $("#scMode").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; const comic = b.dataset.mode === "comic"; if (!!scanCtx.comic === comic) return;
+    localStorage.setItem("ml_scanmode", comic ? "comic" : "find"); Scanner.unlockAudio(); openScanner({mode: "find", comic}, "replace"); };
+  $("#scNoBarcode").onclick = () => { Scanner.stop(); handleComic("", "", "replace"); };
+  $("#edCoverBtn").onclick = () => $("#edCoverFile").click();
+  $("#edCoverFile").onchange = async (e) => { const fl = e.target.files && e.target.files[0]; e.target.value = ""; if (!fl) return;
+    const t = await shrinkImage(fl); if (t) { edCoverThumb = t; showEdCover(); } else toast("Couldn't use that photo"); };
   $("#scTorch").onclick = () => Scanner.torch();
-  $("#scPhoto").onclick = () => { if (!DATA) return toast("Sign in first"); openPhoto({}); };
+  $("#scPhoto").onclick = () => { if (!DATA) return toast("Sign in first"); openPhoto({comic: !!scanCtx.comic}); };
   $("#phTake").onclick = () => $("#phCam").click();
   $("#phChoose").onclick = () => $("#phFile").click();
   for (const id of ["phCam", "phFile"]) $("#" + id).onchange = (e) => { const f = e.target.files && e.target.files[0]; e.target.value = ""; if (f) readPhoto(f); };
@@ -1245,22 +1559,31 @@ function bind() {
   $("#phResults").onclick = (e) => pickSuggestion(e, {});
   $("#empty").addEventListener("click", (e) => pickSuggestion(e, {}));
   $("#manualForm").onsubmit = (e) => { e.preventDefault(); const v = $("#manualCode").value; if (!digits(v)) return;
+    if (scanCtx.comic) {
+      const sp = comicSplit(v), ad = digits($("#manualAddon").value);
+      if (!sp.base) { toast(`\u201c${v}\u201d isn't a valid UPC / EAN barcode \u2014 check the numbers`); return; }
+      if (ad && ![2, 5].includes(ad.length)) { toast("The add-on is 5 digits (or 2 on very old books)"); return; }
+      Scanner.stop(); scanDone(sp.base, "ean_13", ad || sp.addon); return;
+    }
     if (!gtinOk(normBarcode(v))) { toast(`\u201c${v}\u201d isn't a valid UPC / EAN barcode \u2014 check the numbers`); return; }
     Scanner.stop(); handleCode(v, ""); };
-  $("#recentScans").onclick = (e) => { const r = e.target.closest("[data-code]"); if (r) { Scanner.stop(); handleCode(r.dataset.code, ""); } };
+  $("#recentScans").onclick = (e) => { const r = e.target.closest("[data-code]"); if (!r) return; Scanner.stop(); if (r.dataset.comic) handleComic(r.dataset.base, r.dataset.addon || ""); else handleCode(r.dataset.code, ""); };
   $("#srBody").addEventListener("click", (e) => {
-    if (e.target.closest("[data-rescan]")) { Scanner.unlockAudio(); openScanner({mode: "find"}, "replace"); return; }
+    if (e.target.closest("[data-rescan]")) { Scanner.unlockAudio(); openScanner({mode: "find", comic: !!scanCtx.comic}, "replace"); return; }
     const b = e.target.closest("[data-open]"); if (b) openItemFromCard(b.dataset.open); });
   $("#edMatches").onclick = (e) => { const b = e.target.closest("[data-open]"); if (b) openItemFromCard(b.dataset.open); };
   const f = $("#edForm");
   f.addEventListener("submit", saveEditor);
-  f.title.addEventListener("input", () => { clearTimeout(f._t); f._t = setTimeout(edMatches, 120); });
+  f.title.addEventListener("input", () => { f.title.dataset.auto = "0"; clearTimeout(f._t); f._t = setTimeout(edMatches, 120); });
+  for (const k of ["comic_series", "comic_issue"]) f[k].addEventListener("input", () => { syncComicTitle(); clearTimeout(f._t); f._t = setTimeout(edMatches, 120); });
+  f.comic_addon.addEventListener("input", () => { const a = digits(f.comic_addon.value); if (a.length !== 5) return; const x = comicAddon(a);
+    if (!f.comic_issue.value) f.comic_issue.value = x.issue; if (!f.comic_variant.value) f.comic_variant.value = x.variant; if (!f.comic_printing.value) f.comic_printing.value = x.printing; syncComicTitle(); });
   f.platform.addEventListener("change", edMatches);
   $("#platPick").addEventListener("change", (e) => {
     const v = e.target.value; e.target.value = "";
     if (v) { f.platform.value = v; edMatches(); }
   });
-  f.category.addEventListener("change", () => { fillPlatList(f.category.value); edMatches(); });
+  f.category.addEventListener("change", () => { fillPlatList(f.category.value); setComicMode(f.category.value === "Comic"); edMatches(); });
   f.owned.addEventListener("change", () => { if (["yes", "rom"].includes(f.owned.value)) f.in_collection.checked = true; });
   window.addEventListener("popstate", (e) => {
     const st = e.state; closeSheets();
@@ -1268,13 +1591,13 @@ function bind() {
     if (st.sheet === "detail") openDetail(st.id, false);
     else if (st.sheet === "settings") openSettings(false);
     else if (st.sheet === "scanner") openScanner(st.ctx || {mode: "find"}, false);
-    else if (st.sheet === "scanResult") handleCode(st.code, "", false);
+    else if (st.sheet === "scanResult") { if (st.comic) handleComic(st.base || "", st.addon || "", false); else handleCode(st.code, "", false); }
     else if (st.sheet === "editor") openEditor(st.pre || {}, false);
-    else if (st.sheet === "photoId") openPhoto({}, false);
+    else if (st.sheet === "photoId") openPhoto(st.ctx || {}, false);
   });
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) { Scanner.stop(); scheduleUpload(0); }   // flush pending edits when the app is put away
-    else if (!$("#scanner").hidden) Scanner.start((code, fmt) => handleCode(code, fmt));
+    else if (!$("#scanner").hidden) Scanner.start(scanDone);
   });
   window.addEventListener("online", () => { renderPill(); scheduleUpload(300); });
   window.addEventListener("offline", renderPill);
@@ -1298,9 +1621,489 @@ async function start() {
   if (navigator.onLine && (STUB || savedToken())) sync(false);
   if (sp.get("scan") === "1") openScanner();     // home-screen shortcut
 }
-window.__ml = {ui, openPhoto, readPhoto, photoSearch, renderDidYouMean, closeMatches, cleanOcr, render, sync, handleCode, validRead, relayBase, cleanTitle, guessPlatform, guessCategory, findMatches, normBarcode, gtinOk, Scanner, lookupProduct,
+window.__ml = {comicSplit, comicAddon, handleComic, scanDone, comicCopies, comicData, shrinkImage, get cm() { return cm; }, ui, openPhoto, readPhoto, photoSearch, renderDidYouMean, closeMatches, cleanOcr, render, sync, handleCode, validRead, relayBase, cleanTitle, guessPlatform, guessCategory, findMatches, normBarcode, gtinOk, Scanner, lookupProduct,
   state: () => ({items: ITEMS.length, thumbs: Object.keys(THUMBS).length, exported: DATA && DATA.exported, meta: META,
     queue: QUEUE.map((c) => ({id: c.id, type: c.type, item_id: c.item_id, data: c.data, state: c._state})), scans: SCANS.slice(),
     pending: ITEMS.filter((i) => i._pending).map((i) => i.id), item: (id) => ITEMS.find((i) => i.id === id)})};
+
+/* v1.5.0 comic photo scan */
+const COMIC_SCAN_LOCAL = "http://127.0.0.1:8765";
+let comicPhotoFile = null;
+function comicScanButton() {
+  let b = document.getElementById("phComicScan");
+  if (!b) {
+    b = document.createElement("button");
+    b.id = "phComicScan";
+    b.type = "button";
+    b.className = "secondary wide";
+    b.textContent = "Read comic covers in this photo";
+    const actions = document.querySelector("#phStage .actions");
+    if (actions) actions.appendChild(b);
+    b.onclick = () => { if (comicPhotoFile) runComicPhoto(comicPhotoFile, true); };
+  }
+  return b;
+}
+function looksGarbled(text) {
+  const words = String(text || "").split(/\s+/).filter(Boolean);
+  if (!words.length) return true;
+  const real = words.filter((w) => /^[A-Za-z][A-Za-z'\-]{2,}$/.test(w));
+  const junk = (String(text).match(/[^A-Za-z0-9\s:'&.\-]/g) || []).length;
+  if (real.length < 1) return true;
+  if (real.length / words.length < 0.45) return true;
+  if (junk >= 3) return true;
+  return false;
+}
+function fileToDataUrl(file, maxSide = 2200, quality = 0.92) {
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const k = Math.min(1, maxSide / Math.max(img.width, img.height));
+        const c = document.createElement("canvas");
+        c.width = Math.max(1, Math.round(img.width * k));
+        c.height = Math.max(1, Math.round(img.height * k));
+        c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+        res(c.toDataURL("image/jpeg", quality));
+      } catch (e) { rej(e); }
+      finally { URL.revokeObjectURL(url); }
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error("Couldn't read that photo")); };
+    img.src = url;
+  });
+}
+async function askPcLocal(dataUrl) {
+  if (!LOCAL) return null;
+  const ctl = new AbortController();
+  const t = setTimeout(() => ctl.abort(), 300000);
+  try {
+    const h = await fetch(COMIC_SCAN_LOCAL + "/health", {signal: ctl.signal});
+    if (!h.ok) return null;
+    const health = await h.json();
+    if (!health.ok) return {unavailable: true, reason: health.detail || "My Library Launcher is not open"};
+    const r = await fetch(COMIC_SCAN_LOCAL + "/comic-scan", {
+      method: "POST", signal: ctl.signal,
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({image: dataUrl}),
+    });
+    const j = await r.json();
+    if (!j || j.ok === false) return {unavailable: true, reason: (j && j.error) || "PC scan failed"};
+    return j;
+  } catch (e) {
+    return null;
+  } finally { clearTimeout(t); }
+}
+async function askPcDrive(dataUrl) {
+  if (STUB || !navigator.onLine) return null;
+  let at;
+  try { at = await getToken(false); } catch (e) { return null; }
+  if (!at || META.readonly) return null;
+  const id = "cs" + Date.now().toString(36) + rid();
+  const folderId = META.folderId;
+  if (!folderId) return null;
+  try {
+    await Drive.create(at, "phone-comicscan-req-" + id + ".json", {
+      format: "mylibrary-comic-scan-request", id, created: new Date().toISOString(), image: dataUrl,
+    }, folderId);
+  } catch (e) { return null; }
+  const deadline = Date.now() + 180000;
+  while (Date.now() < deadline) {
+    await new Promise((r) => setTimeout(r, 4000));
+    try {
+      const hit = await Drive.find(at, "phone-comicscan-res-" + id + ".json");
+      if (hit) return await Drive.get(at, hit.id);
+    } catch (e) {}
+  }
+  return {unavailable: true, reason: "Your PC did not answer the photo scan"};
+}
+async function askPc(dataUrl) {
+  const local = await askPcLocal(dataUrl);
+  if (local) return local;
+  return askPcDrive(dataUrl);
+}
+function normComic(s) {
+  return String(s || "").toLowerCase().replace(/&/g, " and ").replace(/[^a-z0-9]+/g, " ").replace(/\s+/g, " ").trim();
+}
+function issueDigits(s) {
+  const m = String(s || "").match(/\d+/);
+  return m ? (m[0].replace(/^0+/, "") || "0") : "";
+}
+function phoneMatch(comic) {
+  const series = comic.series || "";
+  const issue = issueDigits(comic.issue);
+  const comics = ITEMS.filter((it) => (it.category === "Comic" || it.comic_series));
+  const same = comics.filter((g) => {
+    const gs = normComic(g.comic_series || g.title);
+    const ns = normComic(series);
+    return ns && gs && (gs === ns || ((gs.includes(ns) || ns.includes(gs)) && Math.min(gs.length, ns.length) >= 6));
+  });
+  const sameIssue = issue ? same.filter((g) => issueDigits(g.comic_issue) === issue) : [];
+  const waiting = (g) => g.scan_review === "pending" || (g._pending && g.comic_source === "Comic photo scan");
+  const owned = sameIssue.filter((g) => !waiting(g));
+  let status = "not_in_collection";
+  if (owned.length) status = "owned";
+  else if (sameIssue.length) status = "in_new_scans";
+  else if (!issue && same.length) status = "series_owned_issue_unknown";
+  else if (same.length) status = "series_owned_other_issue";
+  return {status, matches: owned.length ? owned : same};
+}
+function statusText(status) {
+  return {
+    owned: "Already in your collection",
+    in_new_scans: "Already waiting in New Scans",
+    series_owned_issue_unknown: "This series is in your collection, but the issue number was unreadable",
+    series_owned_other_issue: "You have this series, but not this issue",
+    not_in_collection: "Not in your collection",
+    queued: "Added to New Scans for your approval",
+  }[status] || status;
+}
+function catalogNotes(comic) {
+  const cat = comic.catalog || {};
+  const bits = [];
+  const price = comic.price || "";
+  if (price) bits.push("Price " + price + (comic.price_from ? " (" + comic.price_from + ")" : ""));
+  const creators = comic.writers || "";
+  if (creators) bits.push("Creators: " + creators + (comic.creators_from ? " (" + comic.creators_from + ")" : ""));
+  if (comic.genre) bits.push("Genre: " + comic.genre);
+  if (comic.page_count) bits.push(comic.page_count + " pages");
+  if (cat.other_stories) bits.push("Also in this issue: " + cat.other_stories);
+  if (comic.description) bits.push("Description: " + comic.description);
+  if (comic.issue_note) bits.push(comic.issue_note);
+  bits.push("From a comic photo scan. Waiting for approval in New Scans.");
+  return bits.join(". ").replace(/\.\./g, ".");
+}
+function queueComicScan(comic) {
+  const series = (comic.series || "").trim();
+  const issue = issueDigits(comic.issue);
+  const title = series + (issue ? " #" + issue : " (issue unreadable)");
+  const id = "ph-" + stamp() + "-" + rid();
+  const data = {
+    title,
+    category: "Comic",
+    platform: comic.publisher || "",
+    owned: "yes",
+    in_collection: true,
+    comic_series: series,
+    comic_issue: issue,
+    comic_publisher: comic.publisher || "",
+    comic_cover_date: comic.cover_date || "",
+    comic_series_year: comic.series_year || "",
+    comic_source: "Comic photo scan",
+    notes: catalogNotes(comic),
+  };
+  const cover = comic._coverChoice === "suggested" ? comic.suggested_cover : (comic._coverChoice === "photo" ? comic.photo_crop : (!comic.suggested_cover && comic.photo_crop ? comic.photo_crop : ""));
+  if (cover && cover.startsWith("data:image/") && cover.length <= 150000) {
+    data.cover_thumb = cover;
+    data.comic_cover_url = comic._coverChoice === "suggested" ? ((comic.catalog || {}).cover_url || "") : "";
+  }
+  queueChange("add", id, data);
+  return title;
+}
+function coverOfferHtml(c, i) {
+  if (!c.suggested_cover && !c.photo_crop) {
+    const why = c.catalog && c.catalog.reason ? c.catalog.reason : "";
+    return why ? '<div class="rsub small dim">Cover search: ' + esc(why) + '</div>' : "";
+  }
+  const owned = c._status === "owned" || c._status === "in_new_scans";
+  const pics = [];
+  if (c.photo_crop) pics.push('<figure style="margin:0;text-align:center"><img src="' + c.photo_crop + '" alt="" style="height:150px;max-width:120px;object-fit:contain;border:1px solid #888"><figcaption class="small dim">From your photo</figcaption></figure>');
+  if (c.suggested_cover) pics.push('<figure style="margin:0;text-align:center"><img src="' + c.suggested_cover + '" alt="" style="height:150px;max-width:120px;object-fit:contain;border:2px solid #f9a825"><figcaption class="small dim">Suggested cover (' + esc(c.suggested_cover_source || "catalog") + ')</figcaption></figure>');
+  let buttons = "";
+  if (c.suggested_cover && !owned) {
+    buttons = '<div class="actions"><button type="button" class="secondary" data-cover="suggested" data-ci="' + i + '">Use suggested cover</button>' +
+      (c.photo_crop ? '<button type="button" class="secondary" data-cover="photo" data-ci="' + i + '">Keep photo crop</button>' : "") + '</div>' +
+      '<div class="rsub small" ' + WRAP + ' data-covernote="' + i + '">' + (c._coverChoice === "suggested" ? "Suggested cover will be used if you add this comic." : c._coverChoice === "photo" ? "The photo crop will be used if you add this comic." : "No cover chosen yet. Pick one before adding, or add without a cover.") + '</div>';
+  } else if (c.suggested_cover && owned) {
+    buttons = '<div class="actions"><button type="button" class="secondary" data-keep="' + i + '">Keep my saved cover</button></div><div class="rsub small dim" ' + WRAP + ' data-keepnote="' + i + '">This comic is already saved. Its saved cover stays as it is unless you choose to replace it.</div>';
+  }
+  return '<div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:6px">' + pics.join("") + '</div>' + buttons;
+}
+
+/* GB-172 extras: batch summary, confidence note, corrections, skip, duplicates, readable details */
+const WRAP = 'style="white-space:normal;overflow:visible;text-overflow:clip"';
+let comicScanSeq = 0;
+function comicAddable(c) {
+  return !c._skip && !c._dupOf && !c._queued && !!issueDigits(c.issue) && (c._status === "not_in_collection" || c._status === "series_owned_other_issue");
+}
+function markComicDuplicates(comics) {
+  const seen = new Map();
+  comics.forEach((c) => {
+    c._dupOf = 0;
+    const key = normComic(c.series) + "#" + issueDigits(c.issue);
+    if (!normComic(c.series) || !issueDigits(c.issue)) return;
+    if (seen.has(key)) c._dupOf = seen.get(key) + 1; else seen.set(key, comics.indexOf(c));
+  });
+}
+function seriesOwnedIssues(series) {
+  const ns = normComic(series);
+  if (!ns) return [];
+  const set = new Set();
+  ITEMS.forEach((g) => {
+    if (!(g.category === "Comic" || g.comic_series)) return;
+    const gs = normComic(g.comic_series || g.title);
+    if (gs && (gs === ns || ((gs.includes(ns) || ns.includes(gs)) && Math.min(gs.length, ns.length) >= 6))) {
+      const n = issueDigits(g.comic_issue);
+      if (n) set.add(n);
+    }
+  });
+  return [...set].sort((a, b) => Number(a) - Number(b));
+}
+function comicBatchSummary(comics) {
+  const n = comics.length;
+  const owned = comics.filter((c) => c._status === "owned").length;
+  const waiting = comics.filter((c) => c._status === "in_new_scans").length;
+  const dup = comics.filter((c) => c._dupOf).length;
+  const skipped = comics.filter((c) => c._skip && !c._dupOf).length;
+  const queued = comics.filter((c) => c._queued).length;
+  const fresh = comics.filter(comicAddable).length;
+  const unread = comics.filter((c) => !c._dupOf && !c._skip && !c._queued && !issueDigits(c.issue)).length;
+  const bits = [n + " comic" + (n === 1 ? "" : "s") + " found", owned + " already owned"];
+  if (waiting) bits.push(waiting + " already in New Scans");
+  bits.push(fresh + " new");
+  if (queued) bits.push(queued + " added to New Scans");
+  if (unread) bits.push(unread + " with an unreadable issue");
+  if (dup) bits.push(dup + " shown twice in this photo");
+  if (skipped) bits.push(skipped + " left out");
+  return bits.join(" \u00b7 ");
+}
+function comicConfidenceHtml(c) {
+  if (c._corrected) return '<div class="rsub small" ' + WRAP + '>Corrected by you' + (c._correctedFrom ? " (was " + esc(c._correctedFrom) + ")" : "") + '.</div>';
+  if (c.issue_from === "matched to the catalog cover") {
+    const note = c.issue_note || (c.catalog && c.catalog.match_note) || "";
+    return '<div class="rsub small" ' + WRAP + ' style="white-space:normal;overflow:visible;color:#f9a825"><b>Please check:</b> the issue number was not read from the cover. It was found by comparing your photo with catalog covers.' + (note ? ' <span class="dim">' + esc(note) + '</span>' : "") + '</div>';
+  }
+  if (!issueDigits(c.issue)) return '<div class="rsub small" ' + WRAP + ' style="white-space:normal;overflow:visible;color:#f9a825"><b>Issue number unreadable.</b> Use Correct series or issue before adding this comic.</div>';
+  return "";
+}
+function comicEditHtml(c, i) {
+  if (c._queued) return "";
+  return '<div class="actions"><button type="button" class="secondary" data-edit="' + i + '">Correct series or issue</button>' +
+    ((c._skip || comicAddable(c)) ? '<button type="button" class="secondary" data-skip="' + i + '">' + (c._skip ? "Include this comic again" : "Leave this one out") + '</button>' : "") + '</div>' +
+    '<div data-editbox="' + i + '" hidden style="margin-top:6px">' +
+    '<label class="small">Series<br><input type="text" data-editseries="' + i + '" value="' + esc(c.series || "") + '" style="width:100%;box-sizing:border-box"></label>' +
+    '<label class="small">Issue<br><input type="text" inputmode="numeric" data-editissue="' + i + '" value="' + esc(issueDigits(c.issue)) + '" style="width:6em"></label> ' +
+    '<button type="button" class="primary" data-applyedit="' + i + '">Apply correction</button>' +
+    '<div class="rsub small dim" ' + WRAP + ' data-editnote="' + i + '">Fixes the series or issue before anything goes to New Scans. Your collection is not changed.</div></div>';
+}
+async function lookupCorrectedComic(c) {
+  if (!LOCAL) return null;
+  const ctl = new AbortController();
+  const t = setTimeout(() => ctl.abort(), 120000);
+  try {
+    const r = await fetch(COMIC_SCAN_LOCAL + "/comic-lookup", {
+      method: "POST", signal: ctl.signal, headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({series: c.series, issue: issueDigits(c.issue), photo_crop: c.photo_crop || ""}),
+    });
+    const j = await r.json();
+    return j && j.ok && j.comic ? j.comic : null;
+  } catch (e) { return null; }
+  finally { clearTimeout(t); }
+}
+function renderComicPhotoResults(result, sourceNote) {
+  const box = $("#phResults");
+  const comics = (result && result.comics) || [];
+  if (!comics.length) {
+    box.innerHTML = '<div class="product"><b>Couldn\'t identify a comic cover in this photo.</b><div class="small dim">' + esc(sourceNote) + ' Try a photo of the front covers, straight on, with the title and issue number visible.</div></div>';
+    return;
+  }
+  if (result._seq !== comicScanSeq) {
+    comicScanSeq++;
+    result._seq = comicScanSeq;
+    comics.forEach((c) => {
+      const local = phoneMatch(c);
+      c._status = c.status && c.status !== "not_in_collection" ? c.status : (c.status === "not_in_collection" && local.status !== "not_in_collection" ? local.status : (c.status || local.status));
+      if (local.status === "in_new_scans" && c._status !== "owned") c._status = "in_new_scans";
+    });
+  }
+  markComicDuplicates(comics);
+  const rows = comics.map((c, i) => {
+    const status = c._status;
+    const src = (f) => c[f + "_from"] ? " (" + c[f + "_from"] + ")" : "";
+    const details = [
+      c.publisher ? "Publisher: " + c.publisher + (c.publisher_from ? " (" + c.publisher_from + ")" : "") : "",
+      c.issue ? "Issue: " + c.issue + (c.issue_from ? " (" + c.issue_from + ")" : "") : "Issue: unreadable",
+      c.series_year ? "Series year: " + c.series_year + src("series_year") : "",
+      c.cover_date ? "Cover date: " + c.cover_date + (c.cover_date_from ? " (" + c.cover_date_from + ")" : "") : "",
+      c.price ? "Price: " + c.price + src("price") : "",
+      c.price_catalog ? "Catalog price: " + c.price_catalog : "",
+      c.price_from_photo ? "Price read from photo: " + c.price_from_photo : "",
+      c.writers ? "Creators: " + c.writers + src("creators") : "",
+      c.genre ? "Genre: " + c.genre : "",
+      c.page_count ? "Pages: " + c.page_count : "",
+      c.catalog && c.catalog.other_stories ? "Also in this issue: " + c.catalog.other_stories : "",
+      c.position ? "Position: " + c.position : "",
+    ].filter(Boolean).join(" · ");
+    const desc = c.description ? '<div class="rsub" ' + WRAP + '>' + esc(c.description) + (c.description_from ? ' <span class="dim">(' + esc(c.description_from) + ')</span>' : "") + '</div>' : "";
+    const willAdd = comicAddable(c);
+    const have = seriesOwnedIssues(c.series);
+    const haveLine = have.length ? '<div class="rsub small dim" ' + WRAP + '>Issues of this series you already have or that are waiting in New Scans: ' + esc(have.map((n) => "#" + n).join(", ")) + '</div>' : "";
+    const dupLine = c._dupOf ? '<div class="rsub small" ' + WRAP + ' style="white-space:normal;overflow:visible;color:#f9a825">Same comic as card #' + c._dupOf + ' in this photo. It will not be added twice.</div>' : "";
+    const skipLine = c._skip ? '<div class="rsub small" ' + WRAP + '>Left out. This comic will not be added.</div>' : "";
+    const addText = c._queued ? "" : willAdd ? " · will go to New Scans" : (!issueDigits(c.issue) && (status === "not_in_collection" || status === "series_owned_other_issue" || status === "series_owned_issue_unknown") ? " · not added until the issue is corrected" : "");
+    return '<div class="match" data-ci="' + i + '"' + (c._skip || c._dupOf ? ' style="opacity:.7"' : "") + '><div class="rmain"><div class="rtitle">' + esc(c.title || c.series || "Comic") + '</div><div class="rsub" ' + WRAP + '>' + esc(details) + '</div>' + desc + comicConfidenceHtml(c) + '<div class="rsub" ' + WRAP + '><b>' + esc(statusText(status)) + '</b>' + addText + '</div>' + dupLine + skipLine + haveLine + coverOfferHtml(c, i) + comicEditHtml(c, i) + '</div></div>';
+  }).join("");
+  box.innerHTML = '<p class="small dim">' + esc(sourceNote) + '</p><h3 class="dymh">' + comics.length + ' comic' + (comics.length === 1 ? "" : "s") + ' in this photo</h3>' +
+    '<p id="phComicSummary" style="margin:4px 0 8px"><b>' + esc(comicBatchSummary(comics)) + '</b></p>' + rows +
+    '<div class="actions"><button type="button" class="primary" id="phComicAdd">Add new ones to New Scans</button><button type="button" class="secondary" id="phComicCheck">Check only</button></div>' +
+    '<p class="small dim" id="phComicNote">New comics wait in New Scans for your approval. Comics already in your collection are not added again, and saved covers are not replaced.</p>';
+  box.querySelectorAll("button[data-cover]").forEach((b) => {
+    b.onclick = () => {
+      const c = comics[Number(b.dataset.ci)];
+      c._coverChoice = b.dataset.cover;
+      const note = box.querySelector('[data-covernote="' + b.dataset.ci + '"]');
+      if (note) note.textContent = c._coverChoice === "suggested" ? "Suggested cover will be used if you add this comic." : "The photo crop will be used if you add this comic.";
+    };
+  });
+  box.querySelectorAll("button[data-keep]").forEach((b) => {
+    b.onclick = () => { const n = box.querySelector('[data-keepnote="' + b.dataset.keep + '"]'); if (n) n.textContent = "Kept your saved cover. Nothing was changed."; };
+  });
+  const rerender = () => renderComicPhotoResults(result, sourceNote);
+  box.querySelectorAll("button[data-skip]").forEach((b) => {
+    b.onclick = () => { const c = comics[Number(b.dataset.skip)]; c._skip = !c._skip; rerender(); };
+  });
+  box.querySelectorAll("button[data-edit]").forEach((b) => {
+    b.onclick = () => { const e = box.querySelector('[data-editbox="' + b.dataset.edit + '"]'); if (e) { e.hidden = !e.hidden; if (!e.hidden) e.querySelector("input").focus(); } };
+  });
+  box.querySelectorAll("button[data-applyedit]").forEach((b) => {
+    b.onclick = async () => {
+      const i = Number(b.dataset.applyedit);
+      const c = comics[i];
+      const series = (box.querySelector('[data-editseries="' + i + '"]').value || "").trim();
+      const issue = issueDigits(box.querySelector('[data-editissue="' + i + '"]').value);
+      const note = box.querySelector('[data-editnote="' + i + '"]');
+      if (!series) { if (note) note.textContent = "Type the series name."; return; }
+      if (series === (c.series || "") && issue === issueDigits(c.issue)) { if (note) note.textContent = "Nothing changed."; return; }
+      if (!c._correctedFrom) c._correctedFrom = (c.series || "") + (issueDigits(c.issue) ? " #" + issueDigits(c.issue) : " (issue unreadable)");
+      b.disabled = true;
+      if (note) note.textContent = "Checking the corrected comic…";
+      const keep = {position: c.position, box: c.box, photo_crop: c.photo_crop, _skip: c._skip, _correctedFrom: c._correctedFrom};
+      const fresh = await lookupCorrectedComic({series, issue, photo_crop: c.photo_crop});
+      const finalIssue = issue || (fresh ? issueDigits(fresh.issue) : "");
+      const next = Object.assign({}, fresh || {}, keep, {series, issue: finalIssue, issue_readable: !!finalIssue, _corrected: true});
+      if (!fresh) {
+        // No PC answer: drop the old catalog details and suggested cover so nothing from the wrong comic stays.
+        next.publisher = ""; next.cover_date = ""; next.series_year = ""; next.price = ""; next.writers = "";
+        next.description = ""; next.genre = ""; next.page_count = ""; next.suggested_cover = ""; next.catalog = {};
+      }
+      if (issue) { delete next.issue_from; next.issue_note = ""; }
+      next.title = series + (finalIssue ? " #" + finalIssue : "");
+      const local = phoneMatch(next);
+      next._status = fresh && fresh.status && fresh.status !== "not_in_collection" ? fresh.status : local.status;
+      if (local.status === "in_new_scans" && next._status !== "owned") next._status = "in_new_scans";
+      else if (next._status === "not_in_collection" && local.status !== "not_in_collection") next._status = local.status;
+      next.status = next._status;
+      comics[i] = next;
+      rerender();
+      const nn = box.querySelector('[data-editnote="' + i + '"]');
+      if (nn && !fresh) nn.textContent = "Corrected. Your PC did not answer, so catalog details and the suggested cover were cleared.";
+    };
+  });
+  $("#phComicAdd").onclick = () => {
+    let n = 0;
+    comics.forEach((c) => {
+      if (!comicAddable(c)) return;
+      if (c._status === "not_in_collection" || c._status === "series_owned_other_issue") {
+        queueComicScan(c); c._queued = true; c._status = "queued"; n++;
+      }
+    });
+    const noteText = $("#phComicNote").textContent;
+    rerender();
+    $("#phComicNote").textContent = noteText;
+    const sum = $("#phComicSummary"); if (sum) sum.innerHTML = "<b>" + esc(comicBatchSummary(comics)) + "</b>";
+    $("#phComicNote").textContent = n ? (n + " new comic" + (n === 1 ? "" : "s") + " queued for New Scans. They reach the PC at the next sync, and stay there until you approve them.") : "No new comics to add. Everything identified is already in your collection, or the issue could not be checked.";
+  };
+  $("#phComicCheck").onclick = () => { $("#phComicNote").textContent = "Check only. Nothing was added."; };
+}
+async function readBarcodesFromPhoto(file) {
+  if (!("BarcodeDetector" in window)) return [];
+  try {
+    const det = new BarcodeDetector({formats: ["ean_13", "upc_a", "upc_e"]});
+    const bmp = await createImageBitmap(file);
+    const codes = await det.detect(bmp);
+    return (codes || []).map((c) => c.rawValue).filter(Boolean);
+  } catch (e) { return []; }
+}
+async function ocrRotations(file) {
+  const T = await loadTesseract();
+  const url = URL.createObjectURL(file);
+  const img = await new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = url; });
+  let best = {text: "", score: -999, angle: 0};
+  try {
+    for (const angle of [0, 90, 270, 180]) {
+      const c = document.createElement("canvas");
+      const swap = angle === 90 || angle === 270;
+      c.width = swap ? img.height : img.width;
+      c.height = swap ? img.width : img.height;
+      const ctx = c.getContext("2d");
+      ctx.translate(c.width / 2, c.height / 2);
+      ctx.rotate(angle * Math.PI / 180);
+      ctx.drawImage(img, -img.width / 2, -img.height / 2);
+      const r = await T.recognize(c, "eng");
+      const text = cleanOcr(r.data.text);
+      const conf = Number(r.data.confidence || 0);
+      const score = conf + (looksGarbled(text) ? -40 : 20);
+      if (score > best.score) best = {text, score, angle, conf};
+    }
+  } finally { URL.revokeObjectURL(url); }
+  return best;
+}
+async function runComicPhoto(file, forceComic) {
+  comicPhotoFile = file;
+  const st = $("#phStatus");
+  $("#phResults").innerHTML = "";
+  comicScanButton();
+  st.textContent = "Checking whether your PC can read this photo…";
+  let dataUrl = "";
+  try { dataUrl = await fileToDataUrl(file); } catch (e) { st.textContent = e.message; return; }
+  const pc = await askPc(dataUrl);
+  if (pc && pc.ok && Array.isArray(pc.comics)) {
+    st.textContent = pc.comics.length ? "Read on your PC with the local AI." : "Your PC looked at the photo but couldn't identify a comic cover.";
+    $("#phText").value = (pc.comics || []).map((c) => c.title || c.series).filter(Boolean).join("; ");
+    renderComicPhotoResults(pc, "Read on your PC with the local AI.");
+    return;
+  }
+  const why = pc && pc.unavailable ? pc.reason : "Your PC isn't available for photo scans right now";
+  st.textContent = why + ". Trying the best scan this phone can do by itself…";
+  const codes = await readBarcodesFromPhoto(file);
+  if (codes.length) {
+    st.textContent = why + ". This phone found " + codes.length + " barcode" + (codes.length === 1 ? "" : "s") + ".";
+    $("#phResults").innerHTML = '<div class="product"><b>Barcode' + (codes.length === 1 ? "" : "s") + ' found on this phone</b><div class="small dim">' + esc(codes.join(", ")) + '</div></div>';
+    return;
+  }
+  let best = {text: "", score: -999};
+  try { best = await ocrRotations(file); } catch (e) { best = {text: "", score: -999}; }
+  if (best.text && !looksGarbled(best.text)) {
+    $("#phText").value = best.text;
+    st.textContent = why + ". This phone read some text. Check it before searching.";
+    const comic = {series: best.text, issue: "", title: best.text, issue_readable: false};
+    renderComicPhotoResults({comics: [comic]}, why + ". This phone's text read is less reliable for comic covers.");
+  } else {
+    $("#phText").value = "";
+    st.textContent = why + ". This phone couldn't read the comic cover.";
+    $("#phResults").innerHTML = '<div class="product"><b>Couldn\'t read this comic on the phone.</b><div class="small dim">' + esc(why) + '. Turn the PC on, open My Library Launcher, and scan again for the better read. You can also type the series and issue.</div></div>';
+  }
+}
+const _readPhotoOrig = readPhoto;
+readPhoto = async function(file) {
+  comicPhotoFile = file;
+  comicScanButton();
+  if (photoCtx.comic) {
+    shrinkImage(file).then((t) => { photoThumb = t; });
+    if (photoUrl) URL.revokeObjectURL(photoUrl);
+    photoUrl = URL.createObjectURL(file);
+    $("#phImg").src = photoUrl; $("#phStage").hidden = false; $("#phPick").hidden = true; $("#phResults").innerHTML = "";
+    $("#phText").value = "";
+    await runComicPhoto(file, true);
+    return;
+  }
+  await _readPhotoOrig(file);
+  const txt = $("#phText").value;
+  if (looksGarbled(txt)) {
+    $("#phText").value = "";
+    $("#phStatus").textContent = "The text reader couldn't read this photo. If it is a comic cover, use Read comic covers in this photo.";
+    $("#phResults").innerHTML = "";
+  }
+};
+
 start();
 })();

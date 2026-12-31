@@ -1,4 +1,4 @@
-/* =====================  ALLEY SOCCER  v1.0.0  =====================
+/* =====================  ALLEY SOCCER  v1.0.1  =====================
    Small-sided soccer (3 v 3) in a fenced alley where the walls are in play,
    like futsal. Hitting windows, dumpsters or the fire escape earns style points,
    and a dog sometimes runs in and goes after the ball.
@@ -7,7 +7,7 @@
    Arthur's earlier sports games. */
 (()=>{
 'use strict';
-const VERSION='1.0.0';
+const VERSION='1.0.1';
 const QS=new URLSearchParams(location.search);
 const cv=document.getElementById('c'),cx=cv.getContext('2d');
 const $=id=>document.getElementById(id);
@@ -731,7 +731,7 @@ function finishMatch(){
 function totalStars(){return save.stars.reduce((a,b)=>a+b,0)}
 
 /* ======================= view / projection ======================= */
-const V={w:0,h:0,dpr:1,fx:0,fw:0,s:1,horizon:0,zc:26,yc:15,phone:true,camX:0,halfVis:30};
+const V={w:0,h:0,dpr:1,fx:0,fw:0,s:1,sy:1,horizon:0,zc:26,yc:15,phone:true,camX:0,halfVis:30};
 function resize(){
   const w=window.innerWidth,h=window.innerHeight;V.w=w;V.h=h;
   V.dpr=Math.min(2,window.devicePixelRatio||1);
@@ -760,11 +760,18 @@ function resize(){
     const kN2=1/V.zc;   // near edge z = ZN+2.2 -> d = V.zc
     V.horizon=h*0.66-V.yc*V.s*kN2;
     V.halfVis=V.fw/2/(V.s/(ZM+V.zc));
-  } else if(2*halfW*kw>V.fw*0.99){const f=V.fw*0.99/(2*halfW*kw);V.s*=f;V.horizon=botY-V.yc*V.s*kN;}
+    // v1.0.1: stretch the alley vertically so the pitch fills the tall empty sky,
+    // from just under the scoreboard down to just above the touch buttons
+    V.sy=V.s*1.7;
+    V.horizon=h*0.705-V.yc*V.sy/V.zc;
+  } else { if(2*halfW*kw>V.fw*0.99){const f=V.fw*0.99/(2*halfW*kw);V.s*=f;V.horizon=botY-V.yc*V.s*kN;}
+    // v1.0.1: desktop/landscape - taller alley, and bring the near fence up onto the screen
+    V.sy=V.s*1.45;
+    V.horizon=h*0.965-V.yc*V.sy/V.zc; }
   bg=null}
 window.addEventListener('resize',resize);
 function proj(x,y,z){const d=(ZN+2.2-z)+V.zc;   // larger z = nearer the camera
-const k=V.s/d;return {x:V.fx+V.fw/2+(x-V.camX)*k,y:V.horizon+(V.yc-y)*k,k}}
+const k=V.s/d,ky=(V.sy||V.s)/d;return {x:V.fx+V.fw/2+(x-V.camX)*k,y:V.horizon+(V.yc-y)*ky,k,ky}}
 function quad(pts,fill,stroke,lw){cx.beginPath();pts.forEach((p,i)=>i?cx.lineTo(p.x,p.y):cx.moveTo(p.x,p.y));cx.closePath();if(fill){cx.fillStyle=fill;cx.fill()}if(stroke){cx.strokeStyle=stroke;cx.lineWidth=lw||1;cx.stroke()}}
 function ell(x,y,rx,ry,fill){cx.beginPath();cx.ellipse(x,y,Math.max(0.1,rx),Math.max(0.1,ry),0,0,TAU);if(fill){cx.fillStyle=fill;cx.fill()}}
 function rrect(x,y,w,h,r,fill){r=Math.min(r,Math.abs(w)/2,Math.abs(h)/2);cx.beginPath();cx.moveTo(x+r,y);cx.arcTo(x+w,y,x+w,y+h,r);cx.arcTo(x+w,y+h,x,y+h,r);cx.arcTo(x,y+h,x,y,r);cx.arcTo(x,y,x+w,y,r);cx.closePath();if(fill){cx.fillStyle=fill;cx.fill()}}
@@ -957,6 +964,7 @@ function drawBall(){
 
 /* ---------- characters: illustrated adult players (~7.3 heads tall), Cul-de-Sac Sluggers v1.0.1 style ---------- */
 const CH_OL='rgba(26,20,38,.62)';
+const PLAYER_DRAW=0.66;   // v1.0.1: players drawn smaller so they fit the alley and have room to move
 function chGrad(x0,y0,x1,y1,stops){const g=cx.createLinearGradient(x0,y0,x1,y1);stops.forEach(s=>g.addColorStop(s[0],s[1]));return g}
 function chStroke(pts,col,lw){cx.beginPath();pts.forEach((p,i)=>i?cx.lineTo(p[0],p[1]):cx.moveTo(p[0],p[1]));cx.strokeStyle=col;cx.lineWidth=lw;cx.lineCap='round';cx.lineJoin='round';cx.stroke()}
 function chPolyPath(pts){cx.beginPath();pts.forEach((p,i)=>i?cx.lineTo(p[0],p[1]):cx.moveTo(p[0],p[1]));cx.closePath()}
@@ -991,7 +999,7 @@ const HAIRS=['#3e2614','#1c120c','#5a3a1e','#2a1a10','#6b4423','#4a4a4a'];
    o: kit, skin, pose (idle|run|kick|slide|stun|dive|hold|catch|cheer|sad), t, face, num, gk, scale, hair */
 function drawPlayer(x,z,o){
   const p=proj(x,0,z),k=p.k;
-  const S=k*1.0*(o.scale||1),u=v=>v*S,ol=Math.max(0.6,0.055*S);
+  const S=k*PLAYER_DRAW*(o.scale||1),u=v=>v*S,ol=Math.max(0.6,0.055*S);
   const kit=o.kit,sk=SKINS[(o.skin||0)%SKINS.length];const SK=sk[0],SKS=sk[1],SKH=sk[2];
   const hair=HAIRS[(o.hair!=null?o.hair:(o.skin||0))%HAIRS.length];
   const pose=o.pose||'idle';
@@ -1124,7 +1132,7 @@ function drawPlayer(x,z,o){
 
 /* ---------- dog ---------- */
 function drawDog(D){
-  const p=proj(D.x,0,D.z),k=p.k;const S=k*1.9,u=v=>v*S;
+  const p=proj(D.x,0,D.z),k=p.k;const S=k*1.9*PLAYER_DRAW/0.8,u=v=>v*S;
   cx.save();cx.translate(p.x,p.y);if(D.face<0)cx.scale(-1,1);
   ell(0,0,u(1.8),u(0.45),'rgba(0,0,0,.25)');
   const run=Math.sin(D.t*16);
@@ -1176,8 +1184,8 @@ function drawBanner(){
 function drawMarker(){
   if(st.mode!=='play')return;const p=st.players[st.ctrl];if(!p)return;
   const q=P(p.x,0,p.z);cx.save();cx.strokeStyle='#ffd23c';cx.lineWidth=Math.max(2,q.k*0.12);
-  cx.beginPath();cx.ellipse(q.x,q.y,q.k*1.5,q.k*0.5,0,0,TAU);cx.stroke();cx.restore();
-  const h=P(p.x,0,p.z);const top=h.y-13.6*h.k;const bob=Math.sin(st.anim*5)*h.k*0.15;
+  cx.beginPath();cx.ellipse(q.x,q.y,q.k*1.5*PLAYER_DRAW/0.8,q.ky*0.5*PLAYER_DRAW/0.8,0,0,TAU);cx.stroke();cx.restore();
+  const h=P(p.x,0,p.z);const top=h.y-13.6*PLAYER_DRAW*h.k;const bob=Math.sin(st.anim*5)*h.k*0.15;
   cx.fillStyle='#ffd23c';cx.strokeStyle='rgba(20,15,30,.7)';cx.lineWidth=1.5;
   cx.beginPath();cx.moveTo(h.x-h.k*0.45,top-h.k*0.8+bob);cx.lineTo(h.x+h.k*0.45,top-h.k*0.8+bob);cx.lineTo(h.x,top+bob);cx.closePath();cx.fill();cx.stroke();
 }

@@ -1,4 +1,4 @@
-/* =====================  ROOFTOP DODGEBALL  v1.0.0  =====================
+/* =====================  ROOFTOP DODGEBALL  v1.0.1  =====================
    3 v 3 dodgeball on a city rooftop. The roof is pitched: a ridge runs down the
    middle and both sides slant down toward the outer edges, so loose balls roll
    downhill and players move faster downhill than uphill. Air vents are cover
@@ -9,7 +9,7 @@
    Arthur's earlier sports games. */
 (()=>{
 'use strict';
-const VERSION='1.0.0';
+const VERSION='1.0.1';
 const QS=new URLSearchParams(location.search);
 const cv=document.getElementById('c'),cx=cv.getContext('2d');
 const $=id=>document.getElementById(id);
@@ -218,7 +218,15 @@ function pushOutOfObstacles(o,r){
     const dx=o.x-v.x,dz=o.z-v.z,px=v.hx+r-Math.abs(dx),pz=v.hz+r-Math.abs(dz);
     if(px>0&&pz>0){if(px<pz)o.x+=Math.sign(dx||1)*px;else o.z+=Math.sign(dz||1)*pz}}
   for(const t of TOWERS){const dx=o.x-t.x,dz=o.z-t.z,d=Math.hypot(dx,dz),m=t.r+r;
-    if(d<m){const nx=d>1e-4?dx/d:1,nz=d>1e-4?dz/d:0;o.x=t.x+nx*m;o.z=t.z+nz*m}}
+    if(d<m){const nx=d>1e-4?dx/d:1,nz=d>1e-4?dz/d:0;o.x=t.x+nx*m;o.z=t.z+nz*m}
+    // v1.0.1: the back edge is close behind each tower, so a player pushed backward ends up hidden behind it.
+    // Keep players on the camera side of the tower instead.
+    if(Math.abs(o.x-t.x)<=m+0.05 && o.z<t.z+0.35){
+      const side=Math.sqrt(Math.max(0,m*m-(o.x-t.x)*(o.x-t.x)));
+      o.z=t.z+Math.max(side,0.9);
+      // outer side of a tower is against the roof edge and the screen edge; step inward instead
+      if(Math.abs(o.x)>Math.abs(t.x)+0.2) o.x=t.x-Math.sign(t.x)*Math.min(m, Math.abs(o.x-t.x)+0.4);
+    }}
 }
 function slopeFactor(p,dx){ // downhill faster, uphill slower
   if(Math.abs(p.x)<0.3||Math.abs(dx)<0.05)return 1;
@@ -636,6 +644,8 @@ function resize(){
   document.documentElement.style.setProperty('--rx','0px');
   for(const el of document.querySelectorAll('.side'))el.style.display='none';
   V.zc=30;V.yc=13;
+  // v1.0.1: portrait phones look down more steeply so the roof court fills the tall empty sky.
+  // Near edge stays put (it is independent of yc); the far edge rises toward the HUD.
   // fit the roof width (HX + parapet) across the screen, and the roof depth vertically
   const kN=1/(ZN+1.6-ZN+V.zc), kF=1/(ZN+1.6-ZF+V.zc);
   const halfW=HX+1.6;
@@ -649,6 +659,22 @@ function resize(){
   if(V.phone){
     // keep the roof in the upper-middle, controls sit over the near edge
     V.s=sW*1.0;
+    V.horizon=h*0.71-V.yc*V.s*kN;
+    // Raise the camera until the water-tower tops sit just under the HUD, using the empty sky.
+    const hudBottom=h*0.145;
+    const towerTopY=7.4+2.3; // tank plus cone, world height above roof
+    const zT=2.3;
+    const kT=V.s/((ZN+1.6-zT)+V.zc);
+    // tower apex y = horizon + (yc - (roofH + towerTopY)) * kT, horizon = h*0.71 - yc*s*kN
+    // solve yc so apex is at hudBottom
+    const roofT=RIDGE-SLOPE*13.4;
+    const denom=(kT-V.s*kN);
+    // apex = h*0.71 - yc*V.s*kN + yc*kT - (roofT+towerTopY)*kT
+    // hudBottom = h*0.71 + yc*(kT - s*kN) - (roofT+towerTopY)*kT
+    if(denom<-0.0001){
+      const ycWant=(hudBottom - h*0.71 + (roofT+towerTopY)*kT)/denom;
+      V.yc=Math.max(13, Math.min(86, ycWant));
+    }
     V.horizon=h*0.71-V.yc*V.s*kN;
   }
   bg=null}

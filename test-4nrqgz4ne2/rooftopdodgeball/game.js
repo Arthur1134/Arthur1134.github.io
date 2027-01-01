@@ -1,4 +1,4 @@
-/* =====================  ROOFTOP DODGEBALL  v1.0.3  =====================
+/* =====================  ROOFTOP DODGEBALL  v1.0.4  =====================
    3 v 3 dodgeball on a city rooftop. The roof is pitched: a ridge runs down the
    middle and both sides slant down toward the outer edges, so loose balls roll
    downhill and players move faster downhill than uphill. Air vents are cover
@@ -9,7 +9,7 @@
    Arthur's earlier sports games. */
 (()=>{
 'use strict';
-const VERSION='1.0.3';
+const VERSION='1.0.4';
 const QS=new URLSearchParams(location.search);
 const cv=document.getElementById('c'),cx=cv.getContext('2d');
 const $=id=>document.getElementById(id);
@@ -949,27 +949,46 @@ function poseSpec(pose,t,o){
   const P={hipY:-3.55,lean:0.08,headTilt:0,feet:[[0.55,0],[-0.55,0]],
     handT:[0.75,-3.05],handO:[0.55,-3.25],bendT:1,bendO:1,crouch:0,lie:0,ballInHand:false,expr:'calm'};
   switch(pose){
-    case 'ready': // athletic ready stance, knees bent, hands up in front
-      P.hipY=-3.3;P.lean=0.2;P.feet=[[0.85,0],[-0.8,0]];P.handT=[1.25,-4.15];P.handO=[1.0,-3.75];P.expr='focus';break;
+    case 'ready': { // athletic ready stance, knees bent, hands up in front
+      // v1.0.4: ready players bounce lightly and keep their hands moving
+      const b=Math.sin(t*3.1);
+      P.hipY=-3.3+b*0.07;P.lean=0.2+b*0.03;P.feet=[[0.85,0],[-0.8,0]];P.handT=[1.25+b*0.08,-4.15-b*0.1];P.handO=[1.0-b*0.06,-3.75+b*0.08];P.expr='focus';break}
     case 'run': {
-      P.hipY=-3.4+Math.abs(sw)*0.08;P.lean=0.32;
-      P.feet=[[0.25+sw*0.95,Math.max(0,sw)*0.45],[-0.25+sw2*0.95,Math.max(0,sw2)*0.45]];
-      P.handT=[-0.55-sw*0.55,-3.55+Math.abs(sw)*0.1];P.handO=[0.75+sw*0.5,-4.05];
+      // v1.0.4: bigger stride, higher knee lift, stronger arm swing and a clearer bob
+      P.hipY=-3.45+Math.abs(sw)*0.2;P.lean=0.36;
+      P.feet=[[0.2+sw*1.45,Math.max(0,sw)*0.85],[-0.2+sw2*1.45,Math.max(0,sw2)*0.85]];
+      P.handT=[-0.6-sw*0.95,-3.6+Math.abs(sw)*0.15];P.handO=[0.8+sw*0.9,-4.15];
       break}
-    case 'hold': // holding a ball at the chest, ready
-      P.hipY=-3.32;P.lean=0.18;P.feet=[[0.8,0],[-0.75,0]];P.handT=[1.05,-4.25];P.handO=[1.25,-4.05];P.ballInHand=true;P.expr='focus';break;
+    case 'hold': { // holding a ball at the chest, ready
+      const b=Math.sin(t*3.1);
+      P.hipY=-3.32+b*0.06;P.lean=0.18;P.feet=[[0.8,0],[-0.75,0]];P.handT=[1.05,-4.25-b*0.06];P.handO=[1.25,-4.05-b*0.06];P.ballInHand=true;P.expr='focus';break}
     case 'holdrun': { // v1.0.3: running while holding a ball, hands keep the ball in front of the chest
-      P.hipY=-3.4+Math.abs(sw)*0.08;P.lean=0.24;
-      P.feet=[[0.25+sw*0.95,Math.max(0,sw)*0.45],[-0.25+sw2*0.95,Math.max(0,sw2)*0.45]];
+      P.hipY=-3.45+Math.abs(sw)*0.18;P.lean=0.28;
+      P.feet=[[0.2+sw*1.4,Math.max(0,sw)*0.8],[-0.2+sw2*1.4,Math.max(0,sw2)*0.8]];
       P.handT=[1.05,-4.25];P.handO=[1.25,-4.05];P.ballInHand=true;P.expr='focus';break}
     case 'windup': // arm cocked back behind the head
       P.hipY=-3.35;P.lean=-0.12;P.feet=[[0.55,0],[-0.95,0]];P.handT=[-1.25,-6.15];P.handO=[1.15,-4.6];P.ballInHand=true;P.expr='focus';break;
-    case 'release': // arm extended forward after the throw
-      P.hipY=-3.35;P.lean=0.38;P.feet=[[1.05,0],[-0.95,0.25]];P.handT=[2.15,-4.75];P.handO=[-0.75,-3.6];P.expr='effort';break;
+    case 'release': { // arm extended forward after the throw
+      // v1.0.4: the throw travels from the cocked arm through the release into the follow-through
+      const q=o.tp==null?0.45:Math.max(0,Math.min(1,o.tp));
+      const L=(a,b)=>a+(b-a)*q;
+      if(q<0.5){const k=q/0.5;
+        P.hipY=L(-3.35,-3.3);P.lean=-0.12+(0.38-(-0.12))*k;
+        P.feet=[[0.55+(1.05-0.55)*k,0],[-0.95,0.25*k]];
+        P.handT=[-1.25+(2.15-(-1.25))*k,-6.15+(-4.75-(-6.15))*k];
+        P.handO=[1.15+(-0.75-1.15)*k,-4.6+(-3.6-(-4.6))*k];
+      } else {const k=(q-0.5)/0.5;
+        P.hipY=-3.3;P.lean=0.38+0.16*k;
+        P.feet=[[1.05+0.15*k,0],[-0.95,0.25]];
+        P.handT=[2.15+0.25*k,-4.75+0.7*k];
+        P.handO=[-0.75-0.2*k,-3.6+0.15*k];
+      }
+      P.expr='effort';break}
     case 'catch': // both hands reaching out in front
-      P.hipY=-3.3;P.lean=0.22;P.feet=[[0.9,0],[-0.8,0]];P.handT=[1.85,-4.55];P.handO=[1.8,-4.05];P.expr='focus';break;
+      P.hipY=-3.22;P.lean=0.3;P.feet=[[1.05,0],[-0.95,0]];P.handT=[2.25,-4.7];P.handO=[2.15,-4.1];P.expr='focus';break;
     case 'dodge': // diving low, body stretched
-      P.hipY=-2.25;P.lean=0.95;P.feet=[[-1.5,0.55],[-1.9,0.15]];P.handT=[1.9,-2.9];P.handO=[1.5,-2.2];P.expr='effort';break;
+      // v1.0.4: lower and longer, arms reaching ahead
+      P.hipY=-1.85;P.lean=1.15;P.feet=[[-1.85,0.7],[-2.25,0.25]];P.handT=[2.35,-2.55];P.handO=[2.0,-1.9];P.expr='effort';break;
     case 'hit': // knocked back, arms flung up
       P.hipY=-3.4;P.lean=-0.45;P.headTilt=-0.3;P.feet=[[0.35,0],[-0.9,0.2]];P.handT=[-0.9,-5.9];P.handO=[-1.3,-4.9];P.expr='hurt';break;
     case 'sit': // sitting out on the bench, knees up
@@ -1129,7 +1148,7 @@ function poseFor(p){
   if(p.out)return 'sit';
   if(p.hitT>0)return 'hit';
   if(p.dodgeT>0)return 'dodge';
-  if(p.throwT>0)return p.throwT>0.16?'release':'release';
+  if(p.throwT>0)return 'release';   // v1.0.4: release is animated across throwT
   if(st.charging&&p.i===st.ctrl&&p.hold!=null)return 'windup';
   if(p.catchT>0)return 'catch';
   if(st.phase==='roundend'&&st.roundWinner===p.team&&!p.out)return 'cheer';
@@ -1225,7 +1244,7 @@ function render(){
     st.players.forEach((p,i)=>objs.push({z:p.z,f:()=>drawPlayer(p.x,p.z,{kit:teamKit(p.team),skin:p.skin,hair:p.hair,pose:['ready','hold','run'][i%3],t:st.anim*3+i,face:attackDir(p.team),num:p.num,scale:p.build,ball:i%3===1})}));
     objs.push({z:ZM,f:()=>{}});
   } else {
-    for(const p of st.players){if(p.out)continue;objs.push({z:p.z,f:()=>drawPlayer(p.x,p.z,{kit:teamKit(p.team),skin:p.skin,hair:p.hair,pose:poseFor(p),t:p.anim,face:p.face,num:p.num,scale:p.build,ball:false})})}  /* v1.0.3: held ball is drawn by the ball sprite, in the hands */
+    for(const p of st.players){if(p.out)continue;objs.push({z:p.z,f:()=>drawPlayer(p.x,p.z,{kit:teamKit(p.team),skin:p.skin,hair:p.hair,pose:poseFor(p),t:p.anim,face:p.face,num:p.num,scale:p.build,ball:false,tp:p.throwT>0?1-p.throwT/0.32:null})})}  /* v1.0.3: held ball is drawn by the ball sprite, in the hands */
     for(const b of st.balls){if(b.holder!=null)continue;objs.push({z:b.z+0.01,f:()=>drawBallSprite(b)})}
     for(const b of st.balls){if(b.holder==null)continue;const p=st.players[b.holder];objs.push({z:p.z+0.02,f:()=>drawBallSprite(b)})}
   }

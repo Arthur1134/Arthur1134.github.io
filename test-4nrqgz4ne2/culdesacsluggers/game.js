@@ -1,10 +1,10 @@
-/* =====================  CUL-DE-SAC SLUGGERS  v1.0.8  =====================
+/* =====================  CUL-DE-SAC SLUGGERS  v1.0.9  =====================
    Arcade home run derby in a suburban backyard. Timing swings, combos, distance
    meter, backyard bonus targets and power pitches. Original canvas art; music and
    sound effects edited from Arthur's licensed AudioHero library. */
 (()=>{
 'use strict';
-const VERSION='1.0.8';
+const VERSION='1.0.9';
 const QS=new URLSearchParams(location.search);
 const cv=document.getElementById('c'),cx=cv.getContext('2d');
 const $=id=>document.getElementById(id);
@@ -458,21 +458,21 @@ function drawBatter(){
   else if(st.phase==='pitch'&&st.ball&&!st.swung){const u=st.ball.t/st.ball.dur;sw=clamp((u-0.30)/0.62,0,1)*0.30}
   else if((st.phase==='ready'||st.phase==='windup')&&st.pitchNo>0)sw=0;
   swingPose(sw)}
-// v1.0.6: batter drawn from behind, three-quarter back, facing the pitcher, like the Wii Sports Baseball stance.
-// The camera is behind home plate, so we see his back, the bat held up beside the head on the plate side,
-// and both feet. Phases: stance, load, stride, contact, extension, follow-through.
-// Pose keys: t = swing progress, hx/hy = hands, ba = bat angle (radians, -PI/2 is straight up),
-// hip = hip shift (+ toward the plate), cr = crouch (lowers the hips), fx = front (left) foot x,
-// bx = back (right) foot x, fl = front foot lift, bp = back foot pivot onto the toe,
-// tw = torso turn, hd = head turn toward the pitcher.
+// v1.0.9: batter drawn from the side, in profile facing the plate and the pitcher (to the right).
+// Arthur asked for a sideways batter so both arms and both hands read clearly on the bat,
+// instead of the back view where the arms folded up behind the head.
+// Phases: stance, load, stride, contact, extension, follow-through.
+// Pose keys: t = swing progress, hx/hy = hands (grip centre), ba = bat angle (radians, 0 = barrel toward the pitcher, -PI/2 = straight up),
+// hip = hip shift (+ toward the plate), cr = crouch, fx = front (lead) foot x, bx = back foot x,
+// fl = front foot lift, bp = back foot pivot onto the toe, tw = unused (kept for the swing trail), hd = unused.
 const SWING_KEYS=[
-  {t:0.00,hx:1.42,hy:-13.15,ba:-1.68,hip:0.00,cr:0.85,fx:-1.28,bx:1.34,fl:0,   bp:0,   tw:0.00,hd:0.00},
-  {t:0.14,hx:1.62,hy:-13.48,ba:-1.92,hip:-0.18,cr:1.00,fx:-1.18,bx:1.38,fl:0.48,bp:0,   tw:-0.04,hd:0.00},
-  {t:0.30,hx:1.38,hy:-13.10,ba:-1.62,hip:-0.04,cr:0.90,fx:-1.52,bx:1.32,fl:0.04,bp:0.06,tw:0.02,hd:0.00},
-  {t:0.46,hx:2.15,hy:-10.35,ba:-0.08,hip:0.30,cr:0.62,fx:-1.48,bx:1.10,fl:0,   bp:0.50,tw:0.30,hd:0.00},
-  {t:0.64,hx:1.70,hy:-11.40,ba:-0.90,hip:0.42,cr:0.48,fx:-1.46,bx:0.86,fl:0,   bp:0.82,tw:0.55,hd:0.00},
-  {t:0.82,hx:-0.05,hy:-12.70,ba:-2.30,hip:0.30,cr:0.36,fx:-1.42,bx:0.50,fl:0,   bp:1.00,tw:0.80,hd:0.00},
-  {t:1.00,hx:-1.05,hy:-12.55,ba:-2.95,hip:0.16,cr:0.30,fx:-1.40,bx:0.22,fl:0,   bp:1.00,tw:1.00,hd:0.00}];
+  {t:0.00,hx:1.30,hy:-11.05,ba:-2.05,hip:0.00,cr:0.55,fx:1.35,bx:-1.30,fl:0,   bp:0,   tw:0,hd:0},
+  {t:0.14,hx:0.85,hy:-11.45,ba:-2.30,hip:-0.18,cr:0.75,fx:1.25,bx:-1.35,fl:0.50,bp:0,   tw:0,hd:0},
+  {t:0.30,hx:1.15,hy:-11.00,ba:-1.95,hip:0.02,cr:0.60,fx:1.70,bx:-1.30,fl:0.04,bp:0.08,tw:0,hd:0},
+  {t:0.46,hx:2.55,hy:-9.35, ba:0.02, hip:0.30,cr:0.40,fx:1.75,bx:-1.05,fl:0,   bp:0.50,tw:0,hd:0},
+  {t:0.64,hx:2.85,hy:-10.25,ba:-0.95,hip:0.42,cr:0.30,fx:1.72,bx:-0.80,fl:0,   bp:0.82,tw:0,hd:0},
+  {t:0.82,hx:1.55,hy:-12.35,ba:-2.35,hip:0.32,cr:0.22,fx:1.68,bx:-0.45,fl:0,   bp:1.00,tw:0,hd:0},
+  {t:1.00,hx:0.35,hy:-12.55,ba:-3.05,hip:0.18,cr:0.18,fx:1.65,bx:-0.15,fl:0,   bp:1.00,tw:0,hd:0}];
 function swingPoseAt(sw){
   sw=clamp(sw,0,1);let i=0;while(i<SWING_KEYS.length-2&&sw>SWING_KEYS[i+1].t)i++;
   const a=SWING_KEYS[i],b=SWING_KEYS[i+1];let f=(sw-a.t)/(b.t-a.t);f=clamp(f,0,1);f=f*f*(3-2*f);
@@ -482,141 +482,115 @@ function swingPose(sw){
   const S=k,u=v=>v*S,ol=Math.max(0.6,0.055*S);
   const SK='#e6b386',SKS='#bf835a',SKH='#f4cba2',BLU='#2a68e6',BLUS='#173f9e',BLUH='#5b93ff',PANT='#eeeeea',PANTS='#b9bdc7',HELM='#1e3a8a',HELMS='#12245c',HELMH='#3b63c9';
   const P=swingPoseAt(sw);
-  const hipX=P.hip, hipDrop=P.cr, tw=P.tw;
+  const hipX=P.hip, drop=P.cr*0.55;
   cx.save();cx.translate(p.x,p.y);
-  ell(u(hipX),0,3.1*k,0.78*k,'rgba(0,0,0,.2)');
+  ell(u(hipX),0,3.4*k,0.8*k,'rgba(0,0,0,.2)');
 
-  // ---- cleats seen from behind: heel toward the camera, toe pointing away and slightly out ----
-  const shoe=(x,y,side,pivot)=>{
-    cx.save();cx.translate(u(x),u(y));
-    if(pivot){cx.translate(0,u(-0.02));cx.rotate(-pivot*0.38);}
-    const s=side; // -1 left foot, +1 right foot
-    chPolyPath([
-      [u(-0.46),u(-0.18)],[u(-0.40),u(-0.78)],[u(-0.18),u(-1.02)],[u(0.22),u(-1.00)],
-      [u(0.48),u(-0.72)],[u(0.50+s*0.10),u(-0.16)],[u(0.42),u(0.10)],[u(-0.42),u(0.10)]]);
-    cx.fillStyle=chGrad(0,u(-1.0),0,u(0.1),[[0,'#3a404c'],[1,'#14161c']]);cx.fill();
+  // ---- cleats in profile, toe pointing toward the pitcher ----
+  const shoe=(x,lift,pivot,dark)=>{
+    cx.save();cx.translate(u(x),u(-lift));
+    if(pivot>0.01){cx.translate(u(0.55),0);cx.rotate(-pivot*0.75);cx.translate(-u(0.55),0)}
+    chPolyPath([[u(-0.62),u(-0.04)],[u(-0.66),u(-0.46)],[u(-0.36),u(-0.66)],[u(0.30),u(-0.60)],[u(0.92),u(-0.26)],[u(1.02),u(-0.04)],[u(0.86),u(0.07)],[u(-0.56),u(0.07)]]);
+    cx.fillStyle=chGrad(0,u(-0.66),0,u(0.07),dark?[[0,'#2c313b'],[1,'#101217']]:[[0,'#3d4350'],[1,'#16181e']]);cx.fill();
     cx.strokeStyle=CH_OL;cx.lineWidth=ol;cx.stroke();
-    chStroke([[u(-0.40),u(0.06)],[u(0.40),u(0.06)]],'#d5d8e0',Math.max(0.5,0.05*S));
-    chStroke([[u(-0.16),u(-0.72)],[u(0.18),u(-0.70)]],'rgba(255,255,255,.22)',Math.max(0.5,0.045*S));
-    for(let i=0;i<3;i++)chStroke([[u(-0.22+i*0.22),u(0.08)],[u(-0.22+i*0.22),u(0.20)]],'#9aa0aa',Math.max(0.5,0.035*S));
+    chStroke([[u(-0.58),u(0.04)],[u(0.9),u(0.04)]],'#d5d8e0',Math.max(0.5,0.05*S));
+    chStroke([[u(-0.2),u(-0.5)],[u(0.35),u(-0.42)]],'rgba(255,255,255,.25)',Math.max(0.5,0.045*S));
     cx.restore()};
 
-  const legTop=-6.55+hipDrop;
+  const hipY=-6.75+drop;
   const drawLeg=(lg,shade)=>{
-    chChain(lg,[u(0.72),u(0.52),u(0.34)],shade? '#e4e6eb':PANT, shade?'#b0b5c0':PANTS, CH_OL, ol);
-    const a=chAlong(lg,0.16),b=chAlong(lg,0.46);
-    chStroke([[a[0]+u(0.16),a[1]],[b[0]+u(0.12),b[1]]],'rgba(255,255,255,.45)',Math.max(0.5,0.06*S));
-    const s0=chAlong(lg,0.72),s1=chAlong(lg,0.86),s2=chAlong(lg,1.0);
-    chChain([s1,s2],[u(0.36),u(0.34)],'#f7f7f5','#d0d3da');
-    chChain([s0,s1],[u(0.40),u(0.38)],HELM,HELMS);
-    chStroke([[s1[0]-u(0.32),s1[1]],[s1[0]+u(0.32),s1[1]]],'#f28c28',Math.max(0.5,0.06*S))};
+    chChain(lg,[u(0.78),u(0.56),u(0.36)],shade?'#e2e4ea':PANT,shade?'#aeb3bf':PANTS,CH_OL,ol);
+    const s0=chAlong(lg,0.74),s1=chAlong(lg,0.88),s2=chAlong(lg,1.0);
+    chChain([s1,s2],[u(0.36),u(0.34)],shade?'#e9eaee':'#f7f7f5','#d0d3da');
+    chChain([s0,s1],[u(0.40),u(0.38)],shade?HELMS:HELM,HELMS);
+    chStroke([[s1[0]-u(0.3),s1[1]],[s1[0]+u(0.3),s1[1]]],'#f28c28',Math.max(0.5,0.06*S))};
 
-  // back foot (right): heel lifts and the foot turns onto the toe as the hips open
+  // back leg: straightens and the heel comes up onto the toe as the hips open
   const piv=P.bp;
-  const backAnkleX=P.bx-0.02-piv*0.10;
-  const backAnkleY=-0.62-piv*0.95;
-  const kneeBend=Math.min(P.cr,1.15);
-  // front leg (left): lifts in the load, short stride, then plants and straightens
-  const frontAnkleX=P.fx;
-  const frontAnkleY=-0.58-P.fl;
-  const straighten=clamp((sw-0.30)/0.40,0,1);
-  const frontKneeX=lerp(P.fx+0.16-kneeBend*0.04, P.fx+0.22, straighten);
-  const backKneeX=lerp(P.bx-0.16+kneeBend*0.04, P.bx-0.02, piv);
+  const bAx=P.bx-piv*0.05, bAy=-0.66-piv*0.55;
+  const bKnee=[(P.bx+hipX-0.25)/2-0.25+piv*0.35, -3.55+drop*0.5-piv*0.2];
+  // front leg: lifts in the load, strides toward the plate, then plants
+  const fAx=P.fx, fAy=-0.66-P.fl;
+  const fKnee=[(P.fx+hipX+0.25)/2+0.35, -3.55+drop*0.5-P.fl*0.6];
+  const legB=[[u(hipX-0.25),u(hipY)],[u(bKnee[0]),u(bKnee[1])],[u(bAx),u(bAy)]];
+  const legF=[[u(hipX+0.25),u(hipY)],[u(fKnee[0]),u(fKnee[1])],[u(fAx),u(fAy)]];
+  drawLeg(legB,true);
+  shoe(bAx-0.15,-bAy-0.66+0.0,piv,true);
+  drawLeg(legF,false);
+  shoe(fAx-0.15,P.fl,0,false);
 
-  const legF=[[u(-0.62+hipX),u(legTop)],[u(frontKneeX+hipX*0.25),u(-3.45+hipDrop*0.45-P.fl*0.25)],[u(frontAnkleX),u(frontAnkleY)]];
-  const legB=[[u(0.62+hipX),u(legTop)],[u(backKneeX+hipX*0.2),u(-3.40+hipDrop*0.45)],[u(backAnkleX),u(backAnkleY)]];
-  drawLeg(legF,true);
-  drawLeg(legB,false);
-  shoe(frontAnkleX, -0.02-P.fl, -1, 0);
-  shoe(backAnkleX, -0.02-piv*0.85, 1, piv);
+  // hips / pants in profile
+  chPolyPath([[u(hipX-1.25),u(-7.75+drop)],[u(hipX+1.2),u(-7.75+drop)],[u(hipX+1.3),u(-5.95+drop)],[u(hipX+0.25),u(-5.8+drop)],[u(hipX-0.05),u(-6.35+drop)],[u(hipX-0.35),u(-5.8+drop)],[u(hipX-1.3),u(-5.95+drop)]]);
+  cx.fillStyle=chGrad(u(hipX-1.3),0,u(hipX+1.3),0,[[0,PANTS],[0.5,PANT],[1,'#dcdfe6']]);cx.fill();
+  cx.strokeStyle=CH_OL;cx.lineWidth=ol;cx.stroke();
 
-  // hips / seat, seen from behind
-  const hw=1.26;
-  cx.save();cx.translate(u(hipX),u(hipDrop));cx.translate(0,u(-7.48));cx.rotate(tw*0.30);cx.translate(0,-u(-7.48));
-  chPolyPath([[u(-hw),u(-7.55)],[u(hw),u(-7.55)],[u(hw-0.04),u(-5.95)],[u(0.16),u(-6.22)],[u(-0.16),u(-6.22)],[u(-hw+0.04),u(-5.95)]]);
-  cx.fillStyle=chGrad(u(-hw),0,u(hw),0,[[0,PANTS],[0.45,PANT],[1,'#d5d8df']]);cx.fill();
-  chStroke([[u(-hw),u(-7.52)],[u(-hw-0.04),u(-5.9)]],CH_OL,ol);
-  chStroke([[u(hw),u(-7.52)],[u(hw+0.04),u(-5.9)]],CH_OL,ol);
-  chStroke([[u(0),u(-6.2)],[u(0.04),u(-7.15)]],'rgba(80,90,110,.28)',Math.max(0.5,0.05*S));
-  cx.restore();
-
-  // upper body turns at the waist and stays joined to the pants
-  const waistY=-7.48+hipDrop;
-  cx.save();cx.translate(u(hipX),u(hipDrop));cx.translate(0,u(-7.48));cx.rotate(tw*0.22);cx.translate(0,-u(-7.48));
-
-  // torso from behind: broad shoulders, narrower waist, back of the jersey
-  const twc=clamp(tw,0,1);
-  const sh=2.15-twc*0.55;
-  const shL2=sh-twc*0.25, shR2=sh+twc*0.10;
+  // torso in profile: chest toward the plate (+x), back on the left. Leans a little into the swing.
+  const lean=0.10+clamp((sw-0.3)/0.3,0,1)*0.12-clamp((sw-0.75)/0.25,0,1)*0.18;
+  const shY=-11.75+drop, waistY=-7.55+drop;
+  const shX=hipX+0.15+lean*1.2;
+  cx.save();
   chPolyPath([
-    [u(-shL2),u(-11.85+twc*0.22)],[u(-shL2+0.45),u(-12.55+twc*0.18)],[u(-0.55-twc*0.35),u(-12.78)],[u(0.55-twc*0.30),u(-12.78-twc*0.10)],[u(shR2-0.45-twc*0.25),u(-12.55-twc*0.12)],[u(shR2-twc*0.15),u(-11.85-twc*0.18)],
-    [u(shR2-0.28),u(-10.7)],[u(1.42-twc*0.10),u(-9.2)],[u(1.32),u(-7.42)],
-    [u(-1.32),u(-7.42)],[u(-1.42+twc*0.10),u(-9.2)],[u(-shL2+0.28),u(-10.7+twc*0.15)]]);
-  cx.fillStyle=chGrad(u(-sh),u(-12.7),u(sh),u(-7.5),[[0,BLUH],[0.42,BLU],[1,BLUS]]);cx.fill();
+    [u(shX-1.35),u(shY+0.25)],[u(shX-0.9),u(shY-0.35)],[u(shX+0.2),u(shY-0.5)],[u(shX+1.05),u(shY-0.15)],
+    [u(shX+1.35),u(shY+0.9)],[u(shX+1.25),u(shY+2.2)],[u(hipX+1.15),u(waistY)],
+    [u(hipX-1.2),u(waistY)],[u(hipX-1.45),u(shY+2.4)],[u(shX-1.5),u(shY+1.1)]]);
+  cx.fillStyle=chGrad(u(shX-1.5),u(shY),u(shX+1.4),u(waistY),[[0,BLUS],[0.45,BLU],[1,BLUH]]);cx.fill();
   cx.strokeStyle=CH_OL;cx.lineWidth=ol;cx.stroke();
-  // spine fold and shoulder seam
-  chStroke([[u(-0.05),u(-12.15)],[u(0.02),u(-8.1)]],'rgba(10,30,90,.22)',Math.max(0.5,0.06*S));
-  chStroke([[u(-sh+0.35),u(-11.55)],[u(sh-0.35),u(-11.55)]],'rgba(255,255,255,.22)',Math.max(0.5,0.07*S));
-  // back number
-  cx.fillStyle='#f4f7ff';cx.font='bold '+Math.max(7,1.7*S)+'px Arial';cx.textAlign='center';cx.textBaseline='middle';
-  cx.fillText('7',u(0.02+twc*0.42),u(-10.05));
-  // belt
-  cx.fillStyle='#23201c';cx.fillRect(u(-1.34),u(-7.70),u(2.68),u(0.34));
-  cx.fillStyle='#d9b24a';cx.fillRect(u(-0.18),u(-7.74),u(0.36),u(0.40));
+  // side seam and belt
+  chStroke([[u(shX-0.75),u(shY+0.3)],[u(hipX-0.7),u(waistY-0.2)]],'rgba(255,255,255,.20)',Math.max(0.5,0.07*S));
+  cx.fillStyle='#23201c';cx.fillRect(u(hipX-1.25),u(waistY-0.22),u(2.45),u(0.34));
+  cx.fillStyle='#d9b24a';cx.fillRect(u(hipX+0.75),u(waistY-0.26),u(0.36),u(0.42));
+  // number on the side of the jersey
+  cx.fillStyle='#f4f7ff';cx.font='bold '+Math.max(7,1.55*S)+'px Arial';cx.textAlign='center';cx.textBaseline='middle';
+  cx.fillText('7',u((shX+hipX)/2-0.05),u(shY+2.25));
 
-  // head stays looking out at the pitcher while the shoulders turn through the swing
-  cx.save();cx.translate(0,u(-12.7));cx.rotate(-tw*0.50);cx.translate(0,-u(-12.7));
-  // neck
-  chChain([[u(0),u(-12.55)],[u(P.hd*0.4),u(-13.15)]],[u(0.40),u(0.38)],SK,SKS);
-
-  // head from behind: back of the helmet, both ear flaps, no face
-  const hx0=P.hd*0.55, hy0=-14.22;
-  cx.beginPath();cx.ellipse(u(hx0-1.02),u(hy0+0.18),u(0.22),u(0.32),0,0,TAU);cx.fillStyle=SKS;cx.fill();
-  cx.beginPath();cx.ellipse(u(hx0+1.02),u(hy0+0.18),u(0.22),u(0.32),0,0,TAU);cx.fillStyle=SK;cx.fill();
-  cx.beginPath();cx.ellipse(u(hx0),u(hy0+0.05),u(1.02),u(1.18),0,0,TAU);
-  cx.fillStyle=chGrad(u(hx0-1),u(hy0-1.2),u(hx0+1),u(hy0+1.1),[[0,HELMH],[0.45,HELM],[1,HELMS]]);cx.fill();
+  // head in profile, looking toward the pitcher
+  const hdX=shX+0.35, hdY=shY-2.05;
+  chChain([[u(shX+0.1),u(shY-0.2)],[u(hdX-0.05),u(hdY+0.9)]],[u(0.42),u(0.40)],SK,SKS);
+  // face
+  chPolyPath([[u(hdX-0.95),u(hdY-0.2)],[u(hdX-0.85),u(hdY+0.75)],[u(hdX-0.35),u(hdY+1.15)],[u(hdX+0.35),u(hdY+1.1)],[u(hdX+0.72),u(hdY+0.75)],
+    [u(hdX+0.78),u(hdY+0.42)],[u(hdX+1.12),u(hdY+0.18)],[u(hdX+0.8),u(hdY-0.02)],[u(hdX+0.86),u(hdY-0.3)],[u(hdX+0.6),u(hdY-0.55)],[u(hdX-0.4),u(hdY-0.7)]]);
+  cx.fillStyle=chGrad(u(hdX-1),u(hdY-0.7),u(hdX+1.1),u(hdY+1.1),[[0,SKH],[0.6,SK],[1,SKS]]);cx.fill();
   cx.strokeStyle=CH_OL;cx.lineWidth=ol;cx.stroke();
-  // ear flaps
-  chPolyPath([[u(hx0-1.08),u(hy0-0.15)],[u(hx0-0.78),u(hy0-0.05)],[u(hx0-0.72),u(hy0+0.72)],[u(hx0-1.05),u(hy0+0.62)]]);
+  // ear
+  cx.beginPath();cx.ellipse(u(hdX-0.2),u(hdY+0.3),u(0.2),u(0.3),0,0,TAU);cx.fillStyle=SKS;cx.fill();cx.strokeStyle=CH_OL;cx.lineWidth=ol*0.8;cx.stroke();
+  // eye and brow looking at the pitch
+  chStroke([[u(hdX+0.32),u(hdY-0.12)],[u(hdX+0.72),u(hdY-0.14)]],'#3a2412',Math.max(0.6,0.07*S));
+  cx.beginPath();cx.ellipse(u(hdX+0.55),u(hdY+0.08),u(0.15),u(0.1),0,0,TAU);cx.fillStyle='#fff';cx.fill();
+  cx.beginPath();cx.arc(u(hdX+0.62),u(hdY+0.08),u(0.07),0,TAU);cx.fillStyle='#1d1a17';cx.fill();
+  chStroke([[u(hdX+0.42),u(hdY+0.72)],[u(hdX+0.7),u(hdY+0.7)]],'#8a4a3a',Math.max(0.5,0.05*S));
+  // helmet shell with a brim pointing toward the pitcher, and an ear flap on the side
+  chPolyPath([[u(hdX-1.12),u(hdY+0.35)],[u(hdX-1.15),u(hdY-0.45)],[u(hdX-0.75),u(hdY-1.12)],[u(hdX+0.05),u(hdY-1.38)],[u(hdX+0.8),u(hdY-1.05)],
+    [u(hdX+1.02),u(hdY-0.62)],[u(hdX+1.75),u(hdY-0.5)],[u(hdX+1.8),u(hdY-0.22)],[u(hdX+0.98),u(hdY-0.2)],[u(hdX+0.2),u(hdY-0.32)],[u(hdX-0.55),u(hdY-0.1)],[u(hdX-0.7),u(hdY+0.4)]]);
+  cx.fillStyle=chGrad(u(hdX-1.1),u(hdY-1.4),u(hdX+1.2),u(hdY+0.3),[[0,HELMH],[0.5,HELM],[1,HELMS]]);cx.fill();
+  cx.strokeStyle=CH_OL;cx.lineWidth=ol;cx.stroke();
+  chPolyPath([[u(hdX-0.62),u(hdY-0.05)],[u(hdX+0.05),u(hdY-0.12)],[u(hdX+0.02),u(hdY+0.78)],[u(hdX-0.55),u(hdY+0.72)]]);
   cx.fillStyle=HELMS;cx.fill();cx.strokeStyle=CH_OL;cx.lineWidth=ol;cx.stroke();
-  chPolyPath([[u(hx0+1.08),u(hy0-0.15)],[u(hx0+0.78),u(hy0-0.05)],[u(hx0+0.72),u(hy0+0.72)],[u(hx0+1.05),u(hy0+0.62)]]);
-  cx.fillStyle=HELMS;cx.fill();cx.strokeStyle=CH_OL;cx.lineWidth=ol;cx.stroke();
-  // helmet ridge
-  chStroke([[u(hx0-0.15),u(hy0-1.05)],[u(hx0),u(hy0+0.85)]],'rgba(8,20,60,.28)',Math.max(0.5,0.06*S));
-  chStroke([[u(hx0-0.55),u(hy0-0.85)],[u(hx0-0.15),u(hy0-1.02)],[u(hx0+0.35),u(hy0-0.82)]],'rgba(255,255,255,.32)',Math.max(0.6,0.07*S));
-  // hair at the nape
-  chPolyPath([[u(hx0-0.42),u(hy0+0.78)],[u(hx0+0.42),u(hy0+0.78)],[u(hx0+0.28),u(hy0+1.08)],[u(hx0-0.28),u(hy0+1.08)]]);
-  cx.fillStyle='#3a2412';cx.fill();
+  chStroke([[u(hdX-0.7),u(hdY-0.95)],[u(hdX-0.1),u(hdY-1.2)],[u(hdX+0.55),u(hdY-0.95)]],'rgba(255,255,255,.35)',Math.max(0.6,0.07*S));
   cx.restore();
 
-  // ---- arms and bat ----
-  const hx=u(P.hx), hy=u(P.hy);
-  const arm=(sh,el,hd,ws,far)=>{
-    const Pp=[sh,[(sh[0]+el[0])/2,(sh[1]+el[1])/2],el,[(el[0]+hd[0])/2,(el[1]+hd[1])/2],hd];
-    chLimb2(Pp,ws,far?'#d39f74':SK,SKS,CH_OL,ol,'both');
-    const S2=[Pp[0],Pp[1],Pp[2],[Pp[2][0]+(Pp[3][0]-Pp[2][0])*0.18,Pp[2][1]+(Pp[3][1]-Pp[2][1])*0.18]];
-    chLimb2(S2,[ws[0]*1.15,ws[1]*1.12,ws[2]*1.08,ws[2]*1.02],far?'#2456c4':BLU,BLUS,null,0,'start');
-    const g=chChainGeo(S2,[ws[0]*1.15,ws[1]*1.12,ws[2]*1.08,ws[2]*1.02]);
-    chStroke(g.Lf,CH_OL,ol);chStroke(g.Rt,CH_OL,ol);chStroke([g.Lf[3],g.Rt[3]],CH_OL,ol*0.9)};
-  const elbow=(sx,sy,bend,side)=>{const mx=(sx+hx)/2,my=(sy+hy)/2;const dx=hx-sx,dy=hy-sy;const L=Math.hypot(dx,dy)||1;return [mx+(-dy/L)*bend*side,my+(dx/L)*bend*side]};
-  const ext=clamp((sw-0.30)/0.28,0,1);
-  const bend=u(1.05-0.55*ext);
-  // left shoulder (front arm) and right shoulder (back arm)
-  const shL=[u(-1.55+twc*0.30),u(-11.55+twc*0.20)], shR=[u(1.55-twc*0.55),u(-11.55-twc*0.15)];
-  // v1.0.8: each arm ends in its own glove on the bat handle. The left (front) hand grips
-  // nearer the knob, the right (back) hand just above it, spaced along the bat so both read clearly.
+  // ---- arms and bat, both in front of the body so the grip reads from the side ----
+  const hx=u(P.hx+hipX*0.6), hy=u(P.hy);
   const bcx=Math.cos(P.ba), bsy=Math.sin(P.ba);
-  const lhx=hx-bcx*u(0.40), lhy=hy-bsy*u(0.40);   // left hand, toward the knob
-  const rhx=hx+bcx*u(0.42), rhy=hy+bsy*u(0.42);   // right hand, toward the barrel
+  // right (top) hand toward the barrel, left (bottom) hand nearer the knob
+  const rhx=hx+bcx*u(0.40), rhy=hy+bsy*u(0.40);
+  const lhx=hx-bcx*u(0.42), lhy=hy-bsy*u(0.42);
+  const shF=[u(shX+0.55),u(shY+0.55)];   // near shoulder (front of body)
+  const shB=[u(shX-0.55),u(shY+0.6)];    // far shoulder
   const elbowTo=(sx,sy,gx,gy,bend,side)=>{const mx=(sx+gx)/2,my=(sy+gy)/2;const dx=gx-sx,dy=gy-sy;const L=Math.hypot(dx,dy)||1;return [mx+(-dy/L)*bend*side,my+(dx/L)*bend*side]};
-  // left elbow: out to the batter's left and a little down, so the forearm visibly climbs to the left glove
-  const eL0=elbowTo(shL[0],shL[1],lhx,lhy,bend,-1);
-  const eL=eL0;
-  const eR=elbowTo(shR[0],shR[1],rhx,rhy,bend*0.85,1);
-  arm(shL,eL,[lhx,lhy],[u(0.58),u(0.50),u(0.42),u(0.34),u(0.28)],true);
-  arm(shR,eR,[rhx,rhy],[u(0.62),u(0.54),u(0.46),u(0.36),u(0.30)],false);
+  const ext=clamp((sw-0.30)/0.2,0,1)*(1-clamp((sw-0.7)/0.3,0,1)*0.6);
+  const bend=u(1.15-0.7*ext);
+  const arm=(sh,el,hd,far)=>{
+    const Pp=[sh,[(sh[0]+el[0])/2,(sh[1]+el[1])/2],el,[(el[0]+hd[0])/2,(el[1]+hd[1])/2],hd];
+    const ws=[u(0.56),u(0.48),u(0.40),u(0.33),u(0.27)];
+    chLimb2(Pp,ws,far?SKS:SK,far?'#a8704c':SKS,CH_OL,ol,'both');
+    const S2=[Pp[0],Pp[1],[Pp[2][0]+(Pp[3][0]-Pp[2][0])*0.12,Pp[2][1]+(Pp[3][1]-Pp[2][1])*0.12]];
+    chLimb2(S2,[ws[0]*1.18,ws[1]*1.14,ws[2]*1.08],far?'#2149a8':BLU,BLUS,CH_OL,ol,'start')};
+  // elbows bend down and out, away from the bat, so both forearms are visible leading into the hands
+  const eB=elbowTo(shB[0],shB[1],lhx,lhy,bend,1);
+  const eF=elbowTo(shF[0],shF[1],rhx,rhy,bend*0.9,1);
+  arm(shB,eB,[lhx,lhy],true);
 
-  // bat first, then gloves over the handle so the hands stay on the bat
+  // bat, then the near arm, then both gloves over the handle
   cx.save();cx.translate(hx,hy);cx.rotate(P.ba);
   const bl=8.0*k;const bgc=cx.createLinearGradient(0,0,bl,0);bgc.addColorStop(0,'#8a5a2b');bgc.addColorStop(0.3,'#c68a4a');bgc.addColorStop(1,'#e0a866');
   cx.fillStyle=bgc;cx.beginPath();cx.moveTo(-0.35*k,-0.22*k);cx.lineTo(bl*0.6,-0.34*k);cx.lineTo(bl,-0.72*k);cx.lineTo(bl,0.72*k);cx.lineTo(bl*0.6,0.34*k);cx.lineTo(-0.35*k,0.22*k);cx.closePath();cx.fill();
@@ -625,26 +599,23 @@ function swingPose(sw){
   if(st.fireBat>0){cx.globalCompositeOperation='lighter';for(let i=0;i<8;i++){const fx=bl*(0.3+0.7*i/8),fy=Math.sin(st.anim*20+i)*0.4*k;const r=(0.8+0.5*Math.sin(st.anim*15+i*2))*k;const fg=cx.createRadialGradient(fx,fy,0,fx,fy,r*1.6);fg.addColorStop(0,'rgba(255,240,150,.9)');fg.addColorStop(0.5,'rgba(255,120,20,.6)');fg.addColorStop(1,'rgba(255,60,0,0)');cx.fillStyle=fg;cx.beginPath();cx.arc(fx,fy,r*1.6,0,TAU);cx.fill()}cx.globalCompositeOperation='source-over'}
   cx.restore();
 
-  // v1.0.8: two separate batting gloves wrapped around the handle, left hand below right hand
+  arm(shF,eF,[rhx,rhy],false);
+
   const glove=(gx,gy,fill)=>{
     cx.save();cx.translate(gx,gy);cx.rotate(P.ba+Math.PI/2);
-    cx.beginPath();cx.ellipse(0,0,u(0.36),u(0.46),0,0,TAU);cx.fillStyle=fill;cx.fill();cx.strokeStyle=CH_OL;cx.lineWidth=ol;cx.stroke();
+    cx.beginPath();cx.ellipse(0,0,u(0.37),u(0.47),0,0,TAU);cx.fillStyle=fill;cx.fill();cx.strokeStyle=CH_OL;cx.lineWidth=ol;cx.stroke();
     for(const ky of [-0.16,0.02,0.20])chStroke([[-u(0.26),u(ky)],[u(0.26),u(ky)]],'#b9bec9',Math.max(0.5,0.035*S));
     cx.restore()};
   glove(lhx,lhy,'#e6e9ef');
-  glove(rhx,rhy,'#f4f4f6');
+  glove(rhx,rhy,'#f7f7f9');
 
-  cx.restore(); // torso
   cx.restore(); // batter
 
   // swing trail follows the bat barrel
   if(sw>0&&sw<1){cx.save();cx.globalAlpha=(1-sw)*0.5;cx.strokeStyle=st.fireBat>0?'#ff9a1f':'#ffffff';cx.lineWidth=Math.max(3,0.7*k);cx.beginPath();
     let started=false;
     for(let v=Math.max(0.40,sw-0.22);v<=sw+0.0001;v+=0.02){const q=swingPoseAt(v);
-      const lx=u(q.hx)+Math.cos(q.ba)*blTrail(k), ly=u(q.hy)+Math.sin(q.ba)*blTrail(k);
-      const waistAbs=-7.48+q.cr, rot=q.tw*0.22;
-      const rx=lx, ry=ly-u(waistAbs);
-      const tx=p.x+u(q.hip)+rx*Math.cos(rot)-ry*Math.sin(rot), ty=p.y+u(waistAbs)+rx*Math.sin(rot)+ry*Math.cos(rot);
+      const tx=p.x+u(q.hx+q.hip*0.6)+Math.cos(q.ba)*blTrail(k), ty=p.y+u(q.hy)+Math.sin(q.ba)*blTrail(k);
       if(!started){cx.moveTo(tx,ty);started=true}else cx.lineTo(tx,ty)}
     cx.stroke();cx.restore()}
 }

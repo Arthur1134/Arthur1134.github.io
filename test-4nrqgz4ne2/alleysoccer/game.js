@@ -1,4 +1,4 @@
-/* =====================  ALLEY SOCCER  v1.0.3  =====================
+/* =====================  ALLEY SOCCER  v1.0.4  =====================
    Small-sided soccer (3 v 3) in a fenced alley where the walls are in play,
    like futsal. Hitting windows, dumpsters or the fire escape earns style points,
    and a dog sometimes runs in and goes after the ball.
@@ -7,7 +7,7 @@
    Arthur's earlier sports games. */
 (()=>{
 'use strict';
-const VERSION='1.0.3';
+const VERSION='1.0.4';
 const QS=new URLSearchParams(location.search);
 const cv=document.getElementById('c'),cx=cv.getContext('2d');
 const $=id=>document.getElementById(id);
@@ -1059,8 +1059,9 @@ function drawPlayer(x,z,o){
   const face=(o.face||1)<0?-1:1;
   cx.save();cx.translate(p.x,p.y);
   // v1.0.2: side view. The figure is drawn facing right and flipped to face the direction of travel.
-  if(pose==='slide'){cx.rotate(-face*1.15);cx.translate(u(0.2),-u(0.6))}
-  else if(pose==='dive'){cx.rotate(-face*1.2);cx.translate(0,-u(0.9))}
+  // v1.0.4: slide and dive are drawn as their own low poses instead of tipping the standing figure over
+  if(pose==='slide'){cx.translate(u(0.1),0)}
+  else if(pose==='dive'){cx.translate(0,0)}
   else if(pose==='stun'){cx.rotate(-face*0.45)}
   else if(pose==='getup'){cx.rotate(-face*0.28)}
   if(face<0)cx.scale(-1,1);
@@ -1070,6 +1071,9 @@ function drawPlayer(x,z,o){
   const SH=kit.shorts,SHS=kit.shortsS,SO=gk?'#1f2937':kit.socks,SOS=shade(SO,-0.3);
   const run=pose==='run';
   const sw=run?Math.sin(t*2.2):0;
+  const idle=!run&&(pose==='idle');
+  const bob=run?Math.abs(Math.cos(t*2.2))*0.28:0;   // v1.0.4: runners rise and fall with each stride
+  const sway=idle?Math.sin(st.anim*1.7+(o.skin||0)):0;
   const breathe=Math.sin(st.anim*2.2+(o.skin||0))*0.05;
   const cleat=(sx,sy,rot,col)=>{cx.save();cx.translate(u(sx),u(sy||0));cx.rotate(rot||0);
     chPolyPath([[u(-0.45),u(-0.48)],[u(0.25),u(-0.5)],[u(0.78),u(-0.14)],[u(0.72),u(0.02)],[u(-0.48),u(0.02)]]);
@@ -1080,20 +1084,22 @@ function drawPlayer(x,z,o){
   const hipY=-6.0;
   let farLeg,nearLeg,farFoot,nearFoot;
   if(pose==='slide'){
-    farLeg=[[u(-0.1),u(hipY)],[u(1.3),u(-4.2)],[u(2.6),u(-2.6)]];farFoot=[2.6,-2.6];
-    nearLeg=[[u(0.15),u(hipY)],[u(1.7),u(-4.6)],[u(3.2),u(-3.4)]];nearFoot=[3.2,-3.4];
+    // v1.0.4: seated slide, lead leg stretched forward along the ground, trailing leg tucked
+    farLeg=[[u(-0.95),u(-2.15)],[u(-2.2),u(-1.25)],[u(-1.5),u(-0.45)]];farFoot=[-1.5,-0.45];
+    nearLeg=[[u(-0.75),u(-2.05)],[u(1.25),u(-1.15)],[u(3.2),u(-0.5)]];nearFoot=[3.2,-0.5];
   } else if(pose==='kick'){
     farLeg=[[u(-0.1),u(hipY)],[u(-0.35),u(-3.3)],[u(-0.45),u(-0.45)]];farFoot=[-0.45,-0.45];
     nearLeg=[[u(0.15),u(hipY)],[u(1.25),u(-3.9)],[u(2.15),u(-2.6)]];nearFoot=[2.15,-2.6];
   } else if(pose==='dive'){
-    farLeg=[[u(-0.1),u(hipY)],[u(-0.9),u(-3.6)],[u(-1.7),u(-1.4)]];farFoot=[-1.7,-1.4];
-    nearLeg=[[u(0.15),u(hipY)],[u(-0.5),u(-3.3)],[u(-1.1),u(-0.6)]];nearFoot=[-1.1,-0.6];
+    // v1.0.4: keeper stretched out horizontally, legs trailing behind with knees bent
+    farLeg=[[u(-1.55),u(-3.05)],[u(-3.1),u(-2.35)],[u(-4.4),u(-3.25)]];farFoot=[-4.4,-3.25];
+    nearLeg=[[u(-1.45),u(-2.9)],[u(-2.9),u(-1.7)],[u(-4.3),u(-2.35)]];nearFoot=[-4.3,-2.35];
   } else {
     const a=run?sw:0;
-    const fLift=run?Math.max(0,-sw)*0.7:0, nLift=run?Math.max(0,sw)*0.7:0;
+    const fLift=run?Math.max(0,-sw)*1.15:0, nLift=run?Math.max(0,sw)*1.15:0;
     // far leg swings opposite the near leg; knee always sits forward of the hip-ankle line
     const fHip=-0.12, nHip=0.12;
-    const fAnkle=fHip-a*1.05, nAnkle=nHip+a*1.05;
+    const fAnkle=fHip-a*1.6, nAnkle=nHip+a*1.6;   // v1.0.4: longer stride
     const fKnee=(fHip+fAnkle)/2+0.42+Math.abs(a)*0.1, nKnee=(nHip+nAnkle)/2+0.42+Math.abs(a)*0.1;
     farLeg=[[u(fHip),u(hipY)],[u(fKnee),u(-3.3-fLift*0.5)],[u(fAnkle),u(-0.42-fLift)]];farFoot=[fAnkle,-0.42-fLift];
     nearLeg=[[u(nHip),u(hipY)],[u(nKnee),u(-3.3-nLift*0.5)],[u(nAnkle),u(-0.42-nLift)]];nearFoot=[nAnkle,-0.42-nLift];
@@ -1107,6 +1113,12 @@ function drawPlayer(x,z,o){
   };
   leg(farLeg,farFoot,SKS,SOS,'#2b3140');
   leg(nearLeg,nearFoot,SK,SO,'#3b4252');
+  // v1.0.4: for the slide and the dive the upper body is laid back or stretched forward from the hips,
+  // while the legs stay in ground space, so the figure is no longer a standing sprite tipped over.
+  const upperLow=(pose==='slide'||pose==='dive');
+  if(upperLow){cx.save();
+    if(pose==='slide'){cx.translate(u(-0.85),u(-2.15));cx.rotate(-1.0);cx.translate(0,u(6.0))}
+    else {cx.translate(u(-1.55),u(-3.05));cx.rotate(1.32);cx.translate(0,u(6.0))}}
   // shorts in profile
   chPolyPath([[u(-0.95),u(-7.1)],[u(0.95),u(-7.1)],[u(1.05),u(-5.25)],[u(-1.0),u(-5.25)]]);
   cx.fillStyle=chGrad(u(-1),0,u(1),0,[[0,SHS],[0.5,SH],[1,SHS]]);cx.fill();cx.strokeStyle=CH_OL;cx.lineWidth=ol;cx.stroke();
@@ -1119,14 +1131,16 @@ function drawPlayer(x,z,o){
     cx.beginPath();cx.ellipse(h[0],h[1],u(0.27),u(0.29),0,0,TAU);cx.fillStyle=gk?'#e5e7eb':skin;cx.fill();cx.strokeStyle=CH_OL;cx.lineWidth=ol*0.8;cx.stroke();
   };
   let fE,fH,nE,nH;
-  if(run){fE=[u(0.1-sw*0.9),u(-8.8)];fH=[u(0.55-sw*1.5),u(-7.9)];nE=[u(0.1+sw*0.9),u(-8.8)];nH=[u(0.6+sw*1.5),u(-7.9)]}
+  if(run){fE=[u(0.1-sw*1.1),u(-8.7+bob)];fH=[u(0.5-sw*2.0),u(-8.2+bob)];nE=[u(0.1+sw*1.1),u(-8.7+bob)];nH=[u(0.55+sw*2.0),u(-8.2+bob)]}
+  else if(pose==='slide'){fE=[u(-1.9),u(-4.6)];fH=[u(-2.9),u(-5.4)];nE=[u(-1.6),u(-4.2)];nH=[u(-2.6),u(-3.4)]}
+  else if(pose==='dive'){fE=[u(1.6),u(-4.6)];fH=[u(3.0),u(-5.0)];nE=[u(1.8),u(-4.0)];nH=[u(3.3),u(-4.3)]}
   else if(pose==='kick'){fE=[u(-1.0),u(-9.2)];fH=[u(-1.7),u(-9.8)];nE=[u(0.9),u(-9.0)];nH=[u(1.6),u(-8.4)]}
   else if(pose==='cheer'){fE=[u(-0.5),u(-11.2)];fH=[u(-0.7),u(-12.8)];nE=[u(0.7),u(-11.2)];nH=[u(1.0),u(-12.8)]}
   else if(pose==='sad'){fE=[u(-0.4),u(-9.2)];fH=[u(0.3),u(-10.3)];nE=[u(0.5),u(-9.2)];nH=[u(0.2),u(-10.4)]}
   else if(pose==='slide'||pose==='dive'){fE=[u(1.0),u(-10.6)];fH=[u(1.9),u(-11.4)];nE=[u(1.3),u(-10.2)];nH=[u(2.3),u(-10.6)]}
   else if(pose==='hold'||pose==='catch'){fE=[u(0.8),u(-9.0)];fH=[u(1.6),u(-8.3)];nE=[u(1.0),u(-8.9)];nH=[u(1.8),u(-8.2)]}
   else if(pose==='stun'||pose==='getup'){fE=[u(-0.9),u(-9.4)];fH=[u(-1.5),u(-10.2)];nE=[u(1.0),u(-9.3)];nH=[u(1.7),u(-9.9)]}
-  else {const a=Math.sin(st.anim*2+(o.skin||0))*0.08;fE=[u(-0.55),u(-8.9)];fH=[u(-0.35),u(-7.6+a)];nE=[u(0.55),u(-8.9)];nH=[u(0.8),u(-7.55-a)]}
+  else {const a=sway*0.12;fE=[u(-0.55+sway*0.08),u(-8.9)];fH=[u(-0.3+sway*0.18),u(-7.6+a)];nE=[u(0.55-sway*0.06),u(-8.9)];nH=[u(0.85-sway*0.16),u(-7.55-a)]}
   // far arm behind torso
   arm([u(-0.15),u(-10.05)],fE,fH,JS,SKS);
   cx.save();cx.translate(0,u(breathe));
@@ -1177,6 +1191,7 @@ function drawPlayer(x,z,o){
   cx.fillStyle='rgba(50,35,25,.14)';cx.beginPath();cx.ellipse(u(hx+0.25),u(hy0+0.78),u(0.4),u(0.2),0,0,Math.PI);cx.fill();
   cx.restore();
   cx.restore();
+  if(upperLow)cx.restore();
 }
 
 /* ---------- dog ---------- */

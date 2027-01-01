@@ -78,7 +78,7 @@ p{margin:6px 0;line-height:1.35;color:#34507a}
 #h-left{left:calc(var(--fx,0px) + 12px)}
 #h-right{right:calc(var(--rx,0px) + 12px)}
 @media (max-width:380px){.mv{width:64px;height:64px;font-size:32px}}
-#toast{position:absolute;left:50%;top:18%;transform:translateX(-50%);padding:10px 16px;border-radius:14px;background:rgba(10,30,60,.9);border:2px solid #ffd23c;color:#fff;font:bold 16px "Trebuchet MS",Arial;display:none;pointer-events:none;max-width:86vw;text-align:center;z-index:40}
+#toast{position:absolute;left:50%;top:max(10px,env(safe-area-inset-top));transform:translateX(-50%);padding:10px 16px;border-radius:14px;background:#0a1e3c;border:2px solid #ffd23c;color:#fff;font:bold 16px "Trebuchet MS",Arial;display:none;pointer-events:none;max-width:94vw;white-space:nowrap;text-align:center;z-index:40}
 #toast.on{display:block}
 .side{position:absolute;top:0;bottom:0;width:calc(var(--fx,0px) - 24px);display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#fff;font-size:15px;pointer-events:none;padding:0 10px;box-sizing:border-box;text-shadow:0 2px 4px rgba(0,0,0,.4)}
 #sideL{left:0}#sideR{right:0}

@@ -1,4 +1,4 @@
-/* =====================  ROOFTOP DODGEBALL  v1.0.1  =====================
+/* =====================  ROOFTOP DODGEBALL  v1.0.2  =====================
    3 v 3 dodgeball on a city rooftop. The roof is pitched: a ridge runs down the
    middle and both sides slant down toward the outer edges, so loose balls roll
    downhill and players move faster downhill than uphill. Air vents are cover
@@ -9,7 +9,7 @@
    Arthur's earlier sports games. */
 (()=>{
 'use strict';
-const VERSION='1.0.1';
+const VERSION='1.0.2';
 const QS=new URLSearchParams(location.search);
 const cv=document.getElementById('c'),cx=cv.getContext('2d');
 const $=id=>document.getElementById(id);
@@ -244,7 +244,8 @@ function movePlayer(p,dx,dz,dt){
   // standing still on a slope: slow slide downhill
   if(L<0.1&&Math.abs(p.x)>0.5)p.vx+=Math.sign(p.x)*SLOPE*9*dt;
   p.x+=p.vx*dt;p.z+=p.vz*dt;
-  if(Math.abs(dx)>0.2)p.face=dx>0?1:-1;
+  // v1.0.2: players keep facing the other team instead of turning their back when moving sideways or back.
+  p.face=attackDir(p.team);
   boundPlayer(p);
   p.spd=Math.hypot(p.vx,p.vz);
 }
@@ -329,7 +330,7 @@ function startDodge(p){
   p.dodgeDX=dx/L;p.dodgeDZ=dz/L;
   p.dodgeT=0.34+(p.team===0?0.04*(save.up.dodge||0):0);
   p.dodgeCool=1.1-(p.team===0?0.15*(save.up.dodge||0):0.3*st.diff);
-  p.face=p.dodgeDX!==0?(p.dodgeDX>0?1:-1):p.face;
+  p.face=attackDir(p.team); // v1.0.2: stay facing the opponents while dodging
   Snd.play('slide',0.45,1.3);
 }
 function knockOut(p,byTeam,label,col){
@@ -455,7 +456,9 @@ function updateHuman(dt){
   if(!p||p.team!==0||p.out)return;
   if(p.dodgeT>0){p.x+=p.dodgeDX*15*dt;p.z+=p.dodgeDZ*15*dt;boundPlayer(p);return}
   if(p.hitT>0)return;
-  movePlayer(p,IN.mx,IN.my,dt);
+  // v1.0.2: up on the keys, stick or joystick is +IN.my, but larger z is nearer and lower on screen.
+  // Negate so up moves the player up the screen. Aim and dodge already use -IN.my and are left alone.
+  movePlayer(p,IN.mx,-IN.my,dt);
   tryPickup(p);
   if(st.charging&&p.hold!=null){st.charge=Math.min(1,st.charge+dt*1.25);p.face=1}
 }
@@ -1008,8 +1011,8 @@ function drawPlayer(x,z,o){
     const ankle=[fx-0.12, -(fl+0.28)];
     const hp=[hip[0]+(back?-0.12:0.08),hip[1]+0.1];
     let knee;
-    if(P.sit){knee=[fx-0.25,-1.95]}
-    else knee=ik(hp,ankle,1.75,1.7,1);
+    if(P.sit){knee=[fx+0.05,-1.95]} // v1.0.2: seated knee points forward
+    else knee=ik(hp,ankle,1.75,1.7,-1); // v1.0.2: knees bend forward (toward the facing direction)
     const col=back?PNS:PN, colS=back?shade(PNS,-0.2):PNS;
     chChain([[u(hp[0]),u(hp[1])],[u(knee[0]),u(knee[1])],[u(ankle[0]),u(ankle[1])]],[u(0.5),u(0.36),u(0.25)],col,colS,CH_OL,ol);
     // shoe
@@ -1035,7 +1038,7 @@ function drawPlayer(x,z,o){
     chFill([[u(0.08),u(-0.16)],[u(0.3),u(-0.34)],[u(0.4),u(-0.26)],[u(0.2),u(-0.08)]],back?SKS:SKH,CH_OL,ol*0.7);
     cx.restore();
     return el};
-  arm(P.handO,true,-1);
+  arm(P.handO,true,1); // v1.0.2: elbow bends backward, not forward
 
   leg(P.feet[0],false);
 

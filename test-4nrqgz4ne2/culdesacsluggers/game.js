@@ -1,10 +1,10 @@
-/* =====================  CUL-DE-SAC SLUGGERS  v1.0.7  =====================
+/* =====================  CUL-DE-SAC SLUGGERS  v1.0.8  =====================
    Arcade home run derby in a suburban backyard. Timing swings, combos, distance
    meter, backyard bonus targets and power pitches. Original canvas art; music and
    sound effects edited from Arthur's licensed AudioHero library. */
 (()=>{
 'use strict';
-const VERSION='1.0.7';
+const VERSION='1.0.8';
 const QS=new URLSearchParams(location.search);
 const cv=document.getElementById('c'),cx=cv.getContext('2d');
 const $=id=>document.getElementById(id);
@@ -603,10 +603,18 @@ function swingPose(sw){
   const bend=u(1.05-0.55*ext);
   // left shoulder (front arm) and right shoulder (back arm)
   const shL=[u(-1.55+twc*0.30),u(-11.55+twc*0.20)], shR=[u(1.55-twc*0.55),u(-11.55-twc*0.15)];
-  const eL=elbow(shL[0],shL[1],bend, -1);
-  const eR=elbow(shR[0],shR[1],bend*0.85, 1);
-  arm(shL,eL,[hx-u(0.16),hy+u(0.10)],[u(0.58),u(0.50),u(0.42),u(0.34),u(0.28)],true);
-  arm(shR,eR,[hx+u(0.14),hy-u(0.04)],[u(0.62),u(0.54),u(0.46),u(0.36),u(0.30)],false);
+  // v1.0.8: each arm ends in its own glove on the bat handle. The left (front) hand grips
+  // nearer the knob, the right (back) hand just above it, spaced along the bat so both read clearly.
+  const bcx=Math.cos(P.ba), bsy=Math.sin(P.ba);
+  const lhx=hx-bcx*u(0.40), lhy=hy-bsy*u(0.40);   // left hand, toward the knob
+  const rhx=hx+bcx*u(0.42), rhy=hy+bsy*u(0.42);   // right hand, toward the barrel
+  const elbowTo=(sx,sy,gx,gy,bend,side)=>{const mx=(sx+gx)/2,my=(sy+gy)/2;const dx=gx-sx,dy=gy-sy;const L=Math.hypot(dx,dy)||1;return [mx+(-dy/L)*bend*side,my+(dx/L)*bend*side]};
+  // left elbow: out to the batter's left and a little down, so the forearm visibly climbs to the left glove
+  const eL0=elbowTo(shL[0],shL[1],lhx,lhy,bend,-1);
+  const eL=eL0;
+  const eR=elbowTo(shR[0],shR[1],rhx,rhy,bend*0.85,1);
+  arm(shL,eL,[lhx,lhy],[u(0.58),u(0.50),u(0.42),u(0.34),u(0.28)],true);
+  arm(shR,eR,[rhx,rhy],[u(0.62),u(0.54),u(0.46),u(0.36),u(0.30)],false);
 
   // bat first, then gloves over the handle so the hands stay on the bat
   cx.save();cx.translate(hx,hy);cx.rotate(P.ba);
@@ -617,10 +625,14 @@ function swingPose(sw){
   if(st.fireBat>0){cx.globalCompositeOperation='lighter';for(let i=0;i<8;i++){const fx=bl*(0.3+0.7*i/8),fy=Math.sin(st.anim*20+i)*0.4*k;const r=(0.8+0.5*Math.sin(st.anim*15+i*2))*k;const fg=cx.createRadialGradient(fx,fy,0,fx,fy,r*1.6);fg.addColorStop(0,'rgba(255,240,150,.9)');fg.addColorStop(0.5,'rgba(255,120,20,.6)');fg.addColorStop(1,'rgba(255,60,0,0)');cx.fillStyle=fg;cx.beginPath();cx.arc(fx,fy,r*1.6,0,TAU);cx.fill()}cx.globalCompositeOperation='source-over'}
   cx.restore();
 
-  // batting gloves stacked on the handle
-  cx.beginPath();cx.ellipse(hx-u(0.10),hy+u(0.16),u(0.40),u(0.34),0.3,0,TAU);cx.fillStyle='#f4f4f6';cx.fill();cx.strokeStyle=CH_OL;cx.lineWidth=ol;cx.stroke();
-  cx.beginPath();cx.ellipse(hx+u(0.16),hy-u(0.16),u(0.38),u(0.32),0.3,0,TAU);cx.fillStyle='#e6e9ef';cx.fill();cx.stroke();
-  chStroke([[hx-u(0.28),hy+u(0.18)],[hx+u(0.06),hy+u(0.22)]],'#b9bec9',Math.max(0.5,0.035*S));
+  // v1.0.8: two separate batting gloves wrapped around the handle, left hand below right hand
+  const glove=(gx,gy,fill)=>{
+    cx.save();cx.translate(gx,gy);cx.rotate(P.ba+Math.PI/2);
+    cx.beginPath();cx.ellipse(0,0,u(0.36),u(0.46),0,0,TAU);cx.fillStyle=fill;cx.fill();cx.strokeStyle=CH_OL;cx.lineWidth=ol;cx.stroke();
+    for(const ky of [-0.16,0.02,0.20])chStroke([[-u(0.26),u(ky)],[u(0.26),u(ky)]],'#b9bec9',Math.max(0.5,0.035*S));
+    cx.restore()};
+  glove(lhx,lhy,'#e6e9ef');
+  glove(rhx,rhy,'#f4f4f6');
 
   cx.restore(); // torso
   cx.restore(); // batter
@@ -766,11 +778,21 @@ function swing(){
     if(st.meter.q==='ok'){st.meter.q='miss';strikeOut('OFF THE END!',false);return}
     st.meter.q=st.meter.q==='perfect'?'good':'ok'}
   contact(dt,st.meter.q)}
+// v1.0.8: the miss tip depends on where the batter stands. If he is already as far as the box
+// allows toward the pitch, don't tell him to move toward it; say which way the pitch went instead.
+function reachTip(){
+  const px=st.pitch?st.pitch.targetX:0, bx=st.bx||0;
+  const dx=px-bx;
+  const side=dx<0?'inside':'outside';
+  const atLimitToward = dx<0 ? bx<=-BOX_RANGE+0.12 : dx>0 ? bx>=BOX_RANGE-0.12 : true;
+  if(Math.abs(dx)<=REACH_EDGE) return 'Good spot, time the swing';
+  if(atLimitToward) return 'Too far '+side+' to reach from here';
+  return dx<0?'Move left toward the pitch':'Move right toward the pitch'}
 function strikeOut(label,taken){
   st.phase='result';st.shot=null;st.phaseT=0;st.combo=0;
   st.results.push({hr:false,pts:0,dist:0});
   const locMiss=label==='OUT OF REACH!'||label==='OFF THE END!';
-  st.banner={title:taken?'STRIKE!':label==='TOO EARLY!'||locMiss?label:'SWING & MISS!',sub:taken?'You didn\'t swing':locMiss?'Move toward the pitch':label,col:'#f87171',t:0};
+  st.banner={title:taken?'STRIKE!':label==='TOO EARLY!'||locMiss?label:'SWING & MISS!',sub:taken?'You didn\'t swing':locMiss?reachTip():label,col:'#f87171',t:0};
   Snd.play(taken?'catch': 'swing',0.9,taken?1:1.2);vib(40);
   if(st.ball){st.ball.mode='caught';st.ball.x=2.2;st.ball.y=2.2;st.ball.z=-1.5}
   HUD.update()}
@@ -792,7 +814,7 @@ function contact(dt,q){
   b.mode='fly';b.x=-0.6;b.z=CONTACT_Z;b.y=3.0;
   st.phase='flight';st.phaseT=0;st.ff=false;st.slowmo=q==='perfect'?0.35:1;
   st.hitStop=q==='perfect'?0.07:0.03;
-  st.shot={landT:null,q,dt,bonus:[],bonusPts:0,hr:false,maxZ:0,dist:0,landed:false,hits:0,fire,star,giant,pool:false,t:0,bounces:0,settled:0,mult:star?2:1};
+  st.shot={grounder:elev<15,maxY:3.0,landT:null,q,dt,bonus:[],bonusPts:0,hr:false,maxZ:0,dist:0,landed:false,hits:0,fire,star,giant,pool:false,t:0,bounces:0,settled:0,mult:star?2:1};
   st.trail=[];
   const cp=proj(b.x,b.y,b.z);
   if(q==='perfect'){Snd.play('perfect',1);st.shake=10;st.flash=0.35;st.flashCol='#fff';vib([20,30,40]);ring(b.x,b.y,b.z,'#fff',6);floatText('PERFECT!',b.x,b.y+3,b.z+2,'#ffd23c',1.3)}
@@ -863,7 +885,7 @@ function stepFlight(dt){
     if(s.landed&&s.landT==null)s.landT=s.t;
     if(s.landed&&s.hr&&b.z>FENCE_Z+4&&s.landT!=null&&s.t>s.landT+0.9){s.settled=1;break}
   }
-  s.maxZ=Math.max(s.maxZ,b.z);
+  s.maxZ=Math.max(s.maxZ,b.z);s.maxY=Math.max(s.maxY||0,b.y);
   const done=b.mode==='pool'||s.settled>0.35||s.t>9||(b.mode==='roll'&&Math.hypot(b.vx,b.vz)<2.5&&s.settled>0.35);
   if(done&&st.phase==='flight')finishShot()}
 function inPoolCheck(b){const P=WD.pool;return b.x>P.x0&&b.x<P.x1&&b.z>P.z0&&b.z<P.z1}
@@ -921,7 +943,7 @@ function finishShot(){
     pts=Math.round(((100+dist*2.2)*mult*s.mult)+s.bonusPts*s.mult);
     title=dist>=400?'MONSTER BLAST!':s.q==='perfect'?'PERFECT HOME RUN!':'HOME RUN!';col='#ffd23c';
     st.longest=Math.max(st.longest,dist);Snd.play('applause',0.6)}
-  else{st.combo=0;pts=Math.round(dist*0.4)+s.bonusPts;title=s.landed&&lz<25?'WEAK HIT':(b.z>=FENCE_Z-1?'OFF THE FENCE!':'FLY OUT');col='#e2e8f0';
+  else{st.combo=0;pts=Math.round(dist*0.4)+s.bonusPts;title=s.landed&&lz<25?'WEAK HIT':(b.z>=FENCE_Z-1?'OFF THE FENCE!':((s.grounder||(s.maxY||0)<9)?'GROUND OUT':'FLY OUT'));col='#e2e8f0';  // v1.0.8: ground balls are ground outs
     if(s.bonusPts>0)title='NICE SHOT!';Snd.play('bounce',0.5,0.8)}
   pts=Math.round(pts*yard().mult);s.pts=pts;st.score+=pts;
   if(s.bonus.length)st.bonusHits=(st.bonusHits||0)+s.bonus.length;

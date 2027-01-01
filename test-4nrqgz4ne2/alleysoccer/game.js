@@ -1,4 +1,4 @@
-/* =====================  ALLEY SOCCER  v1.0.2  =====================
+/* =====================  ALLEY SOCCER  v1.0.3  =====================
    Small-sided soccer (3 v 3) in a fenced alley where the walls are in play,
    like futsal. Hitting windows, dumpsters or the fire escape earns style points,
    and a dog sometimes runs in and goes after the ball.
@@ -7,7 +7,7 @@
    Arthur's earlier sports games. */
 (()=>{
 'use strict';
-const VERSION='1.0.2';
+const VERSION='1.0.3';
 const QS=new URLSearchParams(location.search);
 const cv=document.getElementById('c'),cx=cv.getContext('2d');
 const $=id=>document.getElementById(id);
@@ -416,8 +416,9 @@ function boundPlayer(p){
   // keep players off the near fence strip so they stand on the pitch behind it
   if(p.z>ZN-1.0)p.z=ZN-1.0;
 }
+const RUN_BOOST=1.2;   // v1.0.3: everyone runs about 20% faster (players asked for a bit more pace)
 function baseSpeed(p){
-  let s=p.role==='gk'?4.8:7.3;
+  let s=(p.role==='gk'?4.8:7.3)*RUN_BOOST;
   if(p.team===0)s*=speedMul();else s*=0.9+st.diff*0.2;
   return s}
 

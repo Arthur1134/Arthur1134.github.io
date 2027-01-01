@@ -1,4 +1,4 @@
-/* =====================  ROOFTOP DODGEBALL  v1.0.2  =====================
+/* =====================  ROOFTOP DODGEBALL  v1.0.3  =====================
    3 v 3 dodgeball on a city rooftop. The roof is pitched: a ridge runs down the
    middle and both sides slant down toward the outer edges, so loose balls roll
    downhill and players move faster downhill than uphill. Air vents are cover
@@ -9,7 +9,7 @@
    Arthur's earlier sports games. */
 (()=>{
 'use strict';
-const VERSION='1.0.2';
+const VERSION='1.0.3';
 const QS=new URLSearchParams(location.search);
 const cv=document.getElementById('c'),cx=cv.getContext('2d');
 const $=id=>document.getElementById(id);
@@ -370,7 +370,13 @@ function stepBalls(dt){
   for(const b of st.balls){
     if(b.holder!=null){
       const p=st.players[b.holder];const dir=p.face;
-      b.x=p.x+dir*0.95;b.z=p.z+0.35;b.y=roofH(p.x)+(p.throwT>0.15?5.6:3.9);
+      // v1.0.3: put the held ball in the hands, in front of the chest (matches the hold pose hands)
+      const wind=st.charging&&p.i===st.ctrl;
+      const bob=p.spd>1.2?Math.abs(Math.sin((p.anim||0)*2.4))*0.08:0;
+      const bs=0.98*(p.build||1);
+      if(wind){b.x=p.x+dir*(-1.35)*bs;b.y=roofH(p.x)+6.5*bs}
+      else{b.x=p.x+dir*1.40*bs;b.y=roofH(p.x)+4.15*bs}
+      b.z=p.z+0.35;
       continue}
     const px=b.x,py=b.y,pz=b.z;
     b.vy-=GRAV*dt;
@@ -594,13 +600,13 @@ function finishMatch(){
       if(st.match===NM-1&&!save.seasonDone){save.seasonDone=1}
       coins+=60+st.match*15+(st.rounds[1]===0?30:0);
       Snd.play('sting',0.8);Snd.play('applause',0.6);
-    } else Snd.play('buzzer',0.6);
+    } else Snd.play('buzzer',0.28);
     if(totalStars()>=12&&!save.outfits.includes(1)){save.outfits.push(1);gearUnlocked.push('PIGEON GREY KIT')}
   } else {
     if(won){st.endless.round++;coins+=50+st.endless.round*10;Snd.play('sting',0.8);
       if(st.endless.round>save.endlessBest){save.endlessBest=st.endless.round;r.newBest=true}
       r.endlessWin=true}
-    else {r.endlessOver=true;save.endlessRuns++;Snd.play('buzzer',0.6)}
+    else {r.endlessOver=true;save.endlessRuns++;Snd.play('buzzer',0.28)}
   }
   r.stars=stars;r.unlocked=unlocked;
   st.coinsEarned=coins;save.coins+=coins;
@@ -952,6 +958,10 @@ function poseSpec(pose,t,o){
       break}
     case 'hold': // holding a ball at the chest, ready
       P.hipY=-3.32;P.lean=0.18;P.feet=[[0.8,0],[-0.75,0]];P.handT=[1.05,-4.25];P.handO=[1.25,-4.05];P.ballInHand=true;P.expr='focus';break;
+    case 'holdrun': { // v1.0.3: running while holding a ball, hands keep the ball in front of the chest
+      P.hipY=-3.4+Math.abs(sw)*0.08;P.lean=0.24;
+      P.feet=[[0.25+sw*0.95,Math.max(0,sw)*0.45],[-0.25+sw2*0.95,Math.max(0,sw2)*0.45]];
+      P.handT=[1.05,-4.25];P.handO=[1.25,-4.05];P.ballInHand=true;P.expr='focus';break}
     case 'windup': // arm cocked back behind the head
       P.hipY=-3.35;P.lean=-0.12;P.feet=[[0.55,0],[-0.95,0]];P.handT=[-1.25,-6.15];P.handO=[1.15,-4.6];P.ballInHand=true;P.expr='focus';break;
     case 'release': // arm extended forward after the throw
@@ -1123,8 +1133,8 @@ function poseFor(p){
   if(st.charging&&p.i===st.ctrl&&p.hold!=null)return 'windup';
   if(p.catchT>0)return 'catch';
   if(st.phase==='roundend'&&st.roundWinner===p.team&&!p.out)return 'cheer';
+  if(p.hold!=null)return p.spd>1.2?'holdrun':'hold';  // v1.0.3: keep holding the ball in front while moving
   if(p.spd>1.2)return 'run';
-  if(p.hold!=null)return 'hold';
   if(st.phase==='play'||st.phase==='count')return 'ready';
   return 'idle'}
 
@@ -1215,7 +1225,7 @@ function render(){
     st.players.forEach((p,i)=>objs.push({z:p.z,f:()=>drawPlayer(p.x,p.z,{kit:teamKit(p.team),skin:p.skin,hair:p.hair,pose:['ready','hold','run'][i%3],t:st.anim*3+i,face:attackDir(p.team),num:p.num,scale:p.build,ball:i%3===1})}));
     objs.push({z:ZM,f:()=>{}});
   } else {
-    for(const p of st.players){if(p.out)continue;objs.push({z:p.z,f:()=>drawPlayer(p.x,p.z,{kit:teamKit(p.team),skin:p.skin,hair:p.hair,pose:poseFor(p),t:p.anim,face:p.face,num:p.num,scale:p.build,ball:p.hold!=null})})}
+    for(const p of st.players){if(p.out)continue;objs.push({z:p.z,f:()=>drawPlayer(p.x,p.z,{kit:teamKit(p.team),skin:p.skin,hair:p.hair,pose:poseFor(p),t:p.anim,face:p.face,num:p.num,scale:p.build,ball:false})})}  /* v1.0.3: held ball is drawn by the ball sprite, in the hands */
     for(const b of st.balls){if(b.holder!=null)continue;objs.push({z:b.z+0.01,f:()=>drawBallSprite(b)})}
     for(const b of st.balls){if(b.holder==null)continue;const p=st.players[b.holder];objs.push({z:p.z+0.02,f:()=>drawBallSprite(b)})}
   }
